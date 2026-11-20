@@ -3,8 +3,20 @@ use adc_core::audit::verify::{verify_chain, VerifyError};
 use std::path::PathBuf;
 use std::process::ExitCode;
 
-const USAGE: &str =
-    "usage: adc-core verify --db <audit.db> (--pubkey <hex> | --pubkey-file <path>)";
+use adc_core::audit::sign::Ed25519Signer;
+use adc_core::audit::AuditLog;
+use adc_core::hitl::token::ApprovalToken;
+use adc_core::hitl::{authorize, ApprovalPolicy, ApprovalRequest, HitlError};
+use ed25519_dalek::{SigningKey, VerifyingKey};
+use std::io::Read;
+
+const USAGE: &str = "usage:
+  adc-core verify --db <audit.db> (--pubkey <hex> | --pubkey-file <path>)
+  adc-core audit-append --db <audit.db> --audit-key-file <seed-hex> --event-type <t> --actor <a> --payload <json>
+  adc-core pubkey --key-stdin   (Public Key als Hex zum Seed auf stdin)
+  adc-core sign-approval --issue <id> --diff-hash <h> --approver <id> --ttl-secs <n> --key-stdin   (Seed als Hex auf stdin)
+  adc-core approve --db <audit.db> --audit-key-file <seed-hex> (--approver-pubkey <hex> | --approver-pubkey-file <p>)
+                   [--approver-id hakan] --issue <id> --diff-hash <h> --author <a> (--token-stdin | --token-file <p>)";
 
 fn arg(args: &[String], name: &str) -> Option<String> {
     args.iter()
@@ -40,10 +52,177 @@ fn verify(args: &[String]) -> ExitCode {
     }
 }
 
+fn seed_key(hex_seed: &str) -> Option<SigningKey> {
+    let seed: [u8; 32] = hex::decode(hex_seed.trim()).ok()?.try_into().ok()?;
+    Some(SigningKey::from_bytes(&seed))
+}
+
+fn read_stdin() -> String {
+    let mut s = String::new();
+    let _ = std::io::stdin().read_to_string(&mut s);
+    s
+}
+
+fn audit_key(args: &[String]) -> Option<SigningKey> {
+    seed_key(&std::fs::read_to_string(arg(args, "--audit-key-file")?).ok()?)
+}
+
+fn audit_append(args: &[String]) -> ExitCode {
+    let (Some(db), Some(key), Some(ev), Some(actor), Some(payload)) = (
+        arg(args, "--db"),
+        audit_key(args),
+        arg(args, "--event-type"),
+        arg(args, "--actor"),
+        arg(args, "--payload"),
+    ) else {
+        eprintln!("{USAGE}");
+        return ExitCode::from(2);
+    };
+    match AuditLog::open(&PathBuf::from(db))
+        .and_then(|l| l.append(&Ed25519Signer::new(key), &ev, &actor, &payload))
+    {
+        Ok(seq) => {
+            println!("{seq}");
+            ExitCode::SUCCESS
+        }
+        Err(e) => {
+            eprintln!("ERROR: {e}");
+            ExitCode::from(2)
+        }
+    }
+}
+
+fn now_secs() -> u64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_secs())
+        .unwrap_or(0)
+}
+
+fn pubkey() -> ExitCode {
+    let Some(key) = seed_key(&read_stdin()) else {
+        eprintln!("{USAGE}");
+        return ExitCode::from(2);
+    };
+    println!("{}", hex::encode(key.verifying_key().to_bytes()));
+    ExitCode::SUCCESS
+}
+
+fn sign_approval(args: &[String]) -> ExitCode {
+    let ttl = arg(args, "--ttl-secs").and_then(|t| t.parse::<u64>().ok());
+    let key = args
+        .iter()
+        .any(|a| a == "--key-stdin")
+        .then(|| seed_key(&read_stdin()))
+        .flatten();
+    let (Some(issue), Some(hash), Some(approver), Some(ttl), Some(key)) = (
+        arg(args, "--issue"),
+        arg(args, "--diff-hash"),
+        arg(args, "--approver"),
+        ttl,
+        key,
+    ) else {
+        eprintln!("{USAGE}");
+        return ExitCode::from(2);
+    };
+    let mut nonce = [0u8; 16];
+    if std::fs::File::open("/dev/urandom")
+        .and_then(|mut f| f.read_exact(&mut nonce))
+        .is_err()
+    {
+        eprintln!("ERROR: no randomness");
+        return ExitCode::from(2);
+    }
+    let t = ApprovalToken::sign(
+        &Ed25519Signer::new(key),
+        &issue,
+        &hash,
+        &approver,
+        &hex::encode(nonce),
+        now_secs() + ttl,
+    );
+    println!("{}", t.to_json());
+    ExitCode::SUCCESS
+}
+
+fn approve(args: &[String]) -> ExitCode {
+    let pk = arg(args, "--approver-pubkey").or_else(|| {
+        arg(args, "--approver-pubkey-file").and_then(|p| std::fs::read_to_string(p).ok())
+    });
+    let approver_key = pk.and_then(|h| {
+        let b: [u8; 32] = hex::decode(h.trim()).ok()?.try_into().ok()?;
+        VerifyingKey::from_bytes(&b).ok()
+    });
+    let token_src = if args.iter().any(|a| a == "--token-stdin") {
+        Some(read_stdin())
+    } else {
+        arg(args, "--token-file").and_then(|p| std::fs::read_to_string(p).ok())
+    };
+    let (Some(db), Some(key), Some(approver_key), Some(issue), Some(hash), Some(author), Some(src)) = (
+        arg(args, "--db"),
+        audit_key(args),
+        approver_key,
+        arg(args, "--issue"),
+        arg(args, "--diff-hash"),
+        arg(args, "--author"),
+        token_src,
+    ) else {
+        eprintln!("{USAGE}");
+        return ExitCode::from(2);
+    };
+    let db = PathBuf::from(db);
+    let Ok(log) = AuditLog::open(&db) else {
+        eprintln!("ERROR: cannot open audit db");
+        return ExitCode::from(2);
+    };
+    let Some(token) = ApprovalToken::from_json(&src) else {
+        eprintln!("REJECTED: malformed_token");
+        return ExitCode::from(1);
+    };
+    let agents = [key.verifying_key()];
+    let approver_id = arg(args, "--approver-id").unwrap_or_else(|| "hakan".into());
+    let policy = ApprovalPolicy {
+        approver_id: &approver_id,
+        approver_key: &approver_key,
+        agent_keys: &agents,
+    };
+    let req = ApprovalRequest {
+        issue_id: &issue,
+        diff_hash: &hash,
+        author: &author,
+    };
+    match authorize(
+        &db,
+        &log,
+        &Ed25519Signer::new(key),
+        &policy,
+        &req,
+        &token,
+        now_secs(),
+    ) {
+        Ok(()) => {
+            println!("APPROVED: {issue}");
+            ExitCode::SUCCESS
+        }
+        Err(HitlError::Rejected(r)) => {
+            eprintln!("REJECTED: {r}");
+            ExitCode::from(1)
+        }
+        Err(HitlError::Db(e)) => {
+            eprintln!("ERROR: {e}");
+            ExitCode::from(2)
+        }
+    }
+}
+
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
     match args.first().map(String::as_str) {
         Some("verify") => verify(&args),
+        Some("audit-append") => audit_append(&args),
+        Some("pubkey") => pubkey(),
+        Some("sign-approval") => sign_approval(&args),
+        Some("approve") => approve(&args),
         _ => {
             eprintln!("{USAGE}");
             ExitCode::from(2)

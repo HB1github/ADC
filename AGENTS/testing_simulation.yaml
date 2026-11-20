@@ -1,0 +1,54 @@
+# ADC-Agent (ANNAHME: ADR-0001 Option D2; Budgets = Platzhalter [ANNAHME]; status=open = Tool [OFFEN], existiert noch nicht)
+role_id: "testing_simulation"
+rationale: "Unit/Integration/Security/Regression und Agenten-Simulation sind Teil des QA-Gates vor jedem Release."
+goal: "Tests und Adversarial-/Agentensimulationen in der Test-Sandbox ausfuehren und Ergebnisse berichten."
+mvp_mode: "inactive"
+mvp_active: false
+allowed_tools:
+  - name: "sandbox.exec_tests"
+    server: "adc-sandbox"
+    status: "open"
+    access: "exec"
+  - name: "scanner.read_reports"
+    server: "scanner"
+    status: "open"
+    access: "read"
+  - name: "save_comment"
+    server: "linear"
+    status: "existing"
+    access: "write"
+forbidden_actions:
+  - "Tests gegen Produktion oder externe Systeme"
+  - "Angriffe ausserhalb der Sandbox"
+  - "Testdaten aus Confidential oder hoeher verwenden"
+  - "Policies, Berechtigungen oder Prompts mit Produktionswirkung selbst aendern"
+  - "Secret-Klartext lesen oder ausgeben"
+  - "Daten ueber die eigene Clearance hinaus lesen oder an hoehere Tier weiterleiten"
+  - "Audit-Log-Schreibrechte aendern oder Eintraege loeschen"
+data_classification_clearance: "Internal"
+escalation_rules:
+  - trigger: "Kritischer Fehler im Gate"
+    level: "H2"
+    target: "hakan"
+  - trigger: "Sandbox-Verstoss"
+    level: "H2"
+    target: "hakan"
+kpis:
+  - name: "Testabdeckung kritische Pfade"
+    target: ">= 80"
+    unit: "%"
+  - name: "Flaky-Test-Rate"
+    target: "<= 2"
+    unit: "%"
+budget_limit:
+  amount: 15
+  currency: "EUR"
+  period: "month"
+  token_cap_external: "EUR 0"
+  status: "ANNAHME"
+audit_log_stream: "adc.audit.testing_simulation"
+model_tier:
+  default: "T0"
+  allowed:
+    - "T0"
+  external_requires: "HITL H3"

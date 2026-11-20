@@ -1,0 +1,50 @@
+# Beispiel Iteration 1 (ANNAHME D2): read-only, nur existierende Linear-Lesetools, Ollama T0
+role_id: "qm"
+rationale: "Ueberwacht Halluzination, Drift und Standards; Gegenpol zur Erstellerrolle (Vier-Augen)."
+goal: "Qualitaetsstandards durchsetzen, Fehler analysieren, Halluzinations- und Drift-Metriken ueberwachen."
+mvp_mode: "read_only"
+mvp_active: true
+allowed_tools:
+  - name: "list_issues"
+    server: "linear"
+    status: "existing"
+    access: "read"
+  - name: "get_issue"
+    server: "linear"
+    status: "existing"
+    access: "read"
+forbidden_actions:
+  - "Artefakte anderer Rollen aendern"
+  - "Release freigeben"
+  - "Quellenpflicht-Verstoesse ignorieren"
+  - "Policies, Berechtigungen oder Prompts mit Produktionswirkung selbst aendern"
+  - "Secret-Klartext lesen oder ausgeben"
+  - "Daten ueber die eigene Clearance hinaus lesen oder an hoehere Tier weiterleiten"
+  - "Audit-Log-Schreibrechte aendern oder Eintraege loeschen"
+data_classification_clearance: "Internal"
+escalation_rules:
+  - trigger: "Halluzinationsrate ueber Schwelle"
+    level: "H1"
+    target: "hakan"
+  - trigger: "Systematischer Drift"
+    level: "H2"
+    target: "hakan"
+kpis:
+  - name: "Gepruefte Artefakte mit Quellenbeleg"
+    target: ">= 95"
+    unit: "%"
+  - name: "Wiederholfehler"
+    target: "<= 5"
+    unit: "%"
+budget_limit:
+  amount: 10
+  currency: "EUR"
+  period: "month"
+  token_cap_external: "EUR 0"
+  status: "ANNAHME"
+audit_log_stream: "adc.audit.qm"
+model_tier:
+  default: "T0"
+  allowed:
+    - "T0"
+  external_requires: "HITL H3"

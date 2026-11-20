@@ -30,7 +30,8 @@ xmllint --noout *.bpmn && python3 -I validate_bpmn.py *.bpmn
 ```
 
 - [FAKT] Beide Dateien wohlgeformt (`xmllint`), alle `sequenceFlow`-Referenzen aufgelöst, jedes Flow-Element, jede Lane und jeder Flow hat Shape/Edge (Stand 2026-11-20).
-- [OFFEN] Öffnen/Rendering im Camunda Modeler nicht getestet (nicht installiert). Layout ist automatisch erzeugt, Kanten können sich überlappen; manuelles Aufräumen im Modeler nötig.
+- [FAKT] `adc_master_process.bpmn` wurde am 2026-11-20 im Camunda Modeler 5.42.0 (MIT) geöffnet und von Hakan geprüft: Diagramm wird korrekt angezeigt, kleine Überlappungen bei Beschriftungen (kosmetisch, akzeptiert). Der Modeler-Indexer meldet `Not a Camunda 8 BPMN file`: erwartet, da reines BPMN 2.0 ohne Zeebe-Attribute (ADR-005).
+- [OFFEN] `hitl_approval.bpmn` im Modeler nicht geprüft.
 - [OFFEN] `isExecutable="false"`; Zeitwerte (48 h, 24 h, 7 Tage, Wochenzyklus) sind [ANNAHME], keine Engine-Anbindung festgelegt.
 - [OFFEN] Escalation-Codes (`ADC-HITL-OVERDUE`, `ADC-INCIDENT`) und Signatur-Algorithmus (PQC) sind Platzhalter bis zum jeweiligen ADR.
 

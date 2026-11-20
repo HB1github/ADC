@@ -1,0 +1,14 @@
+# Paperclip-Pin fuer ADC Iteration 1 (WP6). Stand 2026-11-20. Nur in der QEMU-VM (~/paperclip, Detached HEAD).
+repo=https://github.com/paperclipai/paperclip
+tag=v2026.1117.0
+commit=c0f132898d2a2677312d8c72096187b27a3d9a38
+tag_type=lightweight, unsigniert (git tag -v nicht moeglich); GitHub "latest release" am 2026-11-20 = v2026.1117.0 (veroeffentlicht 2026-11-18)
+commit_date=2026-11-18T19:19:03Z
+node=24.22.3 (~/opt/node, nur Home von deb)
+pnpm=9.15.4 (corepack, COREPACK_HOME=~/opt/corepack)
+install=pnpm install --frozen-lockfile (6 min 20 s)
+instance_home=~/paperclip-wp6-home (frische Instanz; alte Testdaten ~/paperclip-home unveraendert)
+mode=authenticated, exposure=private, bind=loopback 127.0.0.1:3100, telemetry.enabled=false, updates.checkEnabled=false
+env=PAPERCLIP_TELEMETRY_DISABLED=1 DO_NOT_TRACK=1
+frueherer_teststand=f7db7312b4bef3d7790304701a7256cc2538a9fb (master 2026-11-20, nur Test 0b)
+# Advisories: Belege siehe docs/iteration-1/FORTSCHRITT.md (WP6)

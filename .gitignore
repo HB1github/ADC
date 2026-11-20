@@ -1,0 +1,11 @@
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.qcow2
+node_modules/
+target/
+__pycache__/
+.venv/
+*.log

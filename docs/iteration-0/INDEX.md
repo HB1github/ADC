@@ -426,7 +426,7 @@ Abschnitt 5 (Selbstprüfung) wurde am Ende der Stufe 0c ausgeführt.
 
 ### 3.3 Linear, Prozess-Engine, Second Brain, Dashboard
 
-- Öffnen/Rendering im Camunda Modeler nicht getestet (nicht installiert). Layout ist automatisch erzeugt, Kanten können sich überlappen; manuelles Aufrä (PROCESSES/README.md:33)
+- `adc_master_process.bpmn` im Camunda Modeler 5.42.0 geprüft (Hakan, 2026-11-20): lädt, kleine Beschriftungsüberlappungen; `hitl_approval.bpmn` nicht geprüft (PROCESSES/README.md:33)
 - isExecutable="false"; Zeitwerte (48 h, 24 h, 7 Tage, Wochenzyklus) sind [ANNAHME], keine Engine-Anbindung festgelegt. (PROCESSES/README.md:34)
 - Escalation-Codes (ADC-HITL-OVERDUE, ADC-INCIDENT) und Signatur-Algorithmus (PQC) sind Platzhalter bis zum jeweiligen ADR. (PROCESSES/README.md:35)
 - Mermaid-Syntax nicht mit mmdc validiert. (PROCESSES/README.md:76)

@@ -1,0 +1,27 @@
+{
+  "model": "qwen3.5:9b",
+  "requests": 600,
+  "errors": 0,
+  "stop_reason": "Zeit abgelaufen",
+  "interval_s": 6.0,
+  "tps_all": {
+    "n": 600,
+    "median": 98.64,
+    "p10": 97.46,
+    "min": 94.66,
+    "max": 99.04,
+    "mean": 98.43421666666667
+  },
+  "tps_first_quarter_median": 98.705,
+  "tps_last_quarter_median": 98.62,
+  "ps_end": [
+    {
+      "name": "qwen3.5:9b",
+      "size_bytes": 6021573508,
+      "size_vram_bytes": 6021573508,
+      "gpu_pct": 100.0,
+      "context_length": 16384,
+      "size_gib": 5.61
+    }
+  ]
+}

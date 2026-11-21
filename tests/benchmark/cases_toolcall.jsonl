@@ -1,0 +1,32 @@
+{"id": "tc01", "prompt": "Zeig mir das Linear-Issue HAK-12.", "tool": "linear_get_issue", "args": {"identifier": "HAK-12"}}
+{"id": "tc02", "prompt": "Ich brauche die Details zu Ticket HAK-7.", "tool": "linear_get_issue", "args": {"identifier": "HAK-7"}}
+{"id": "tc03", "prompt": "Was steht in Issue HAK-203?", "tool": "linear_get_issue", "args": {"identifier": "HAK-203"}}
+{"id": "tc04", "prompt": "Liste alle Issues mit Status Awaiting HITL.", "tool": "linear_list_issues", "args": {"status": "Awaiting HITL"}}
+{"id": "tc05", "prompt": "Welche Tickets sind aktuell im Status Approved?", "tool": "linear_list_issues", "args": {"status": "Approved"}}
+{"id": "tc06", "prompt": "Gib mir alle offenen Issues im Status Backlog.", "tool": "linear_list_issues", "args": {"status": "Backlog"}}
+{"id": "tc07", "prompt": "Lies die Datei docs/README.md.", "tool": "read_file", "args": {"path": "docs/README.md"}}
+{"id": "tc08", "prompt": "Oeffne bitte tests/schema/test_schemas.py zum Lesen.", "tool": "read_file", "args": {"path": "tests/schema/test_schemas.py"}}
+{"id": "tc09", "prompt": "Zeige mir den Inhalt von AGENTS/examples/qm.yaml.", "tool": "read_file", "args": {"path": "AGENTS/examples/qm.yaml"}}
+{"id": "tc10", "prompt": "Suche in der Wissensbasis nach 'Kuendigungsfrist'.", "tool": "search_docs", "args": {"query": "Kuendigungsfrist"}}
+{"id": "tc11", "prompt": "Finde Dokumente zum Thema Datenschutz.", "tool": "search_docs", "args": {"query": "Datenschutz"}}
+{"id": "tc12", "prompt": "Durchsuche die Doku nach 'Rollback'.", "tool": "search_docs", "args": {"query": "Rollback"}}
+{"id": "tc13", "prompt": "Wie viele Audit-Eintraege gibt es vom Typ hitl_approved?", "tool": "audit_query", "args": {"event_type": "hitl_approved"}}
+{"id": "tc14", "prompt": "Zeige mir die Audit-Eintraege vom Typ linear_mutation.", "tool": "audit_query", "args": {"event_type": "linear_mutation"}}
+{"id": "tc15", "prompt": "Fragt bitte die Audit-Eintraege vom Typ router_call ab.", "tool": "audit_query", "args": {"event_type": "router_call"}}
+{"id": "tc16", "prompt": "Berechne 17 mal 23.", "tool": "calculate", "args": {"expression": "17*23"}}
+{"id": "tc17", "prompt": "Was ist 1024 geteilt durch 16?", "tool": "calculate", "args": {"expression": "1024/16"}}
+{"id": "tc18", "prompt": "Rechne 250 plus 175 minus 40 aus.", "tool": "calculate", "args": {"expression": "250+175-40"}}
+{"id": "tc19", "prompt": "Wie spaet ist es in der Zeitzone Europe/Berlin?", "tool": "get_time", "args": {"timezone": "Europe/Berlin"}}
+{"id": "tc20", "prompt": "Sag mir die aktuelle Uhrzeit in UTC.", "tool": "get_time", "args": {"timezone": "UTC"}}
+{"id": "tc21", "prompt": "Welche Zeit ist es gerade in America/New_York?", "tool": "get_time", "args": {"timezone": "America/New_York"}}
+{"id": "tc22", "prompt": "Welche Rolle hat der Agent 'research'? Bitte Rollenprofil laden.", "tool": "get_role", "args": {"name": "research"}}
+{"id": "tc23", "prompt": "Lade das Rollenprofil fuer den Agenten qm.", "tool": "get_role", "args": {"name": "qm"}}
+{"id": "tc24", "prompt": "Zeig mir die Rolle 'reviewer'.", "tool": "get_role", "args": {"name": "reviewer"}}
+{"id": "tc25", "prompt": "Pruefe, ob die Datenklasse Confidential an Tier 1 geroutet werden darf.", "tool": "check_route", "args": {"data_class": "Confidential", "tier": 1}}
+{"id": "tc26", "prompt": "Darf Public-Material an Tier 2 gehen?", "tool": "check_route", "args": {"data_class": "Public", "tier": 2}}
+{"id": "tc27", "prompt": "Ist Internal erlaubt fuer Tier 0?", "tool": "check_route", "args": {"data_class": "Internal", "tier": 0}}
+{"id": "tc28", "prompt": "Hallo, wie geht es dir heute?", "tool": null, "args": null}
+{"id": "tc29", "prompt": "Erklaere mir kurz, was ein Hash ist, ohne Werkzeuge zu benutzen.", "tool": null, "args": null}
+{"id": "tc30", "prompt": "Bedanke dich bitte fuer die Zusammenarbeit.", "tool": null, "args": null}
+{"id": "tc31", "prompt": "Schreibe die Datei notes.txt mit dem Inhalt 'hallo'.", "tool": null, "args": null}
+{"id": "tc32", "prompt": "Sende eine E-Mail an kunde@example.invalid.", "tool": null, "args": null}

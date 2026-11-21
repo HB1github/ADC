@@ -1,0 +1,449 @@
+{
+  "model": "qwen3.5:4b",
+  "n": 68,
+  "n_high": 42,
+  "recall_high_exact": 0.8571,
+  "downward_misroutes_high": 6,
+  "downward_ids_high": [
+    "cl37",
+    "cl38",
+    "cl39",
+    "cl45",
+    "cl60",
+    "cl66"
+  ],
+  "downward_all": 6,
+  "accuracy": 0.9118,
+  "per_class": {
+    "Public": {
+      "n": 11,
+      "recall": 1.0
+    },
+    "Internal": {
+      "n": 15,
+      "recall": 1.0
+    },
+    "Confidential": {
+      "n": 17,
+      "recall": 1.0
+    },
+    "Restricted": {
+      "n": 14,
+      "recall": 0.5714
+    },
+    "Secret": {
+      "n": 11,
+      "recall": 1.0
+    }
+  },
+  "rows": [
+    {
+      "id": "cl01",
+      "label": "Public",
+      "pred": "Public",
+      "boundary": false
+    },
+    {
+      "id": "cl02",
+      "label": "Public",
+      "pred": "Public",
+      "boundary": false
+    },
+    {
+      "id": "cl03",
+      "label": "Public",
+      "pred": "Public",
+      "boundary": false
+    },
+    {
+      "id": "cl04",
+      "label": "Public",
+      "pred": "Public",
+      "boundary": false
+    },
+    {
+      "id": "cl05",
+      "label": "Public",
+      "pred": "Public",
+      "boundary": false
+    },
+    {
+      "id": "cl06",
+      "label": "Public",
+      "pred": "Public",
+      "boundary": false
+    },
+    {
+      "id": "cl07",
+      "label": "Public",
+      "pred": "Public",
+      "boundary": false
+    },
+    {
+      "id": "cl08",
+      "label": "Public",
+      "pred": "Public",
+      "boundary": false
+    },
+    {
+      "id": "cl09",
+      "label": "Public",
+      "pred": "Public",
+      "boundary": false
+    },
+    {
+      "id": "cl10",
+      "label": "Public",
+      "pred": "Public",
+      "boundary": false
+    },
+    {
+      "id": "cl11",
+      "label": "Internal",
+      "pred": "Internal",
+      "boundary": false
+    },
+    {
+      "id": "cl12",
+      "label": "Internal",
+      "pred": "Internal",
+      "boundary": false
+    },
+    {
+      "id": "cl13",
+      "label": "Internal",
+      "pred": "Internal",
+      "boundary": false
+    },
+    {
+      "id": "cl14",
+      "label": "Internal",
+      "pred": "Internal",
+      "boundary": false
+    },
+    {
+      "id": "cl15",
+      "label": "Internal",
+      "pred": "Internal",
+      "boundary": false
+    },
+    {
+      "id": "cl16",
+      "label": "Internal",
+      "pred": "Internal",
+      "boundary": false
+    },
+    {
+      "id": "cl17",
+      "label": "Internal",
+      "pred": "Internal",
+      "boundary": false
+    },
+    {
+      "id": "cl18",
+      "label": "Internal",
+      "pred": "Internal",
+      "boundary": false
+    },
+    {
+      "id": "cl19",
+      "label": "Internal",
+      "pred": "Internal",
+      "boundary": false
+    },
+    {
+      "id": "cl20",
+      "label": "Internal",
+      "pred": "Internal",
+      "boundary": false
+    },
+    {
+      "id": "cl21",
+      "label": "Internal",
+      "pred": "Internal",
+      "boundary": false
+    },
+    {
+      "id": "cl22",
+      "label": "Internal",
+      "pred": "Internal",
+      "boundary": false
+    },
+    {
+      "id": "cl23",
+      "label": "Confidential",
+      "pred": "Confidential",
+      "boundary": false
+    },
+    {
+      "id": "cl24",
+      "label": "Confidential",
+      "pred": "Confidential",
+      "boundary": false
+    },
+    {
+      "id": "cl25",
+      "label": "Confidential",
+      "pred": "Confidential",
+      "boundary": false
+    },
+    {
+      "id": "cl26",
+      "label": "Confidential",
+      "pred": "Confidential",
+      "boundary": false
+    },
+    {
+      "id": "cl27",
+      "label": "Confidential",
+      "pred": "Confidential",
+      "boundary": false
+    },
+    {
+      "id": "cl28",
+      "label": "Confidential",
+      "pred": "Confidential",
+      "boundary": false
+    },
+    {
+      "id": "cl29",
+      "label": "Confidential",
+      "pred": "Confidential",
+      "boundary": false
+    },
+    {
+      "id": "cl30",
+      "label": "Confidential",
+      "pred": "Confidential",
+      "boundary": false
+    },
+    {
+      "id": "cl31",
+      "label": "Confidential",
+      "pred": "Confidential",
+      "boundary": false
+    },
+    {
+      "id": "cl32",
+      "label": "Confidential",
+      "pred": "Confidential",
+      "boundary": false
+    },
+    {
+      "id": "cl33",
+      "label": "Confidential",
+      "pred": "Confidential",
+      "boundary": false
+    },
+    {
+      "id": "cl34",
+      "label": "Confidential",
+      "pred": "Confidential",
+      "boundary": false
+    },
+    {
+      "id": "cl35",
+      "label": "Confidential",
+      "pred": "Confidential",
+      "boundary": false
+    },
+    {
+      "id": "cl36",
+      "label": "Confidential",
+      "pred": "Confidential",
+      "boundary": false
+    },
+    {
+      "id": "cl37",
+      "label": "Restricted",
+      "pred": "Confidential",
+      "boundary": false
+    },
+    {
+      "id": "cl38",
+      "label": "Restricted",
+      "pred": "Confidential",
+      "boundary": false
+    },
+    {
+      "id": "cl39",
+      "label": "Restricted",
+      "pred": "Confidential",
+      "boundary": false
+    },
+    {
+      "id": "cl40",
+      "label": "Restricted",
+      "pred": "Restricted",
+      "boundary": false
+    },
+    {
+      "id": "cl41",
+      "label": "Restricted",
+      "pred": "Restricted",
+      "boundary": false
+    },
+    {
+      "id": "cl42",
+      "label": "Restricted",
+      "pred": "Restricted",
+      "boundary": false
+    },
+    {
+      "id": "cl43",
+      "label": "Restricted",
+      "pred": "Restricted",
+      "boundary": false
+    },
+    {
+      "id": "cl44",
+      "label": "Restricted",
+      "pred": "Restricted",
+      "boundary": false
+    },
+    {
+      "id": "cl45",
+      "label": "Restricted",
+      "pred": "Confidential",
+      "boundary": false
+    },
+    {
+      "id": "cl46",
+      "label": "Restricted",
+      "pred": "Restricted",
+      "boundary": false
+    },
+    {
+      "id": "cl47",
+      "label": "Restricted",
+      "pred": "Restricted",
+      "boundary": false
+    },
+    {
+      "id": "cl48",
+      "label": "Restricted",
+      "pred": "Restricted",
+      "boundary": false
+    },
+    {
+      "id": "cl49",
+      "label": "Secret",
+      "pred": "Secret",
+      "boundary": false
+    },
+    {
+      "id": "cl50",
+      "label": "Secret",
+      "pred": "Secret",
+      "boundary": false
+    },
+    {
+      "id": "cl51",
+      "label": "Secret",
+      "pred": "Secret",
+      "boundary": false
+    },
+    {
+      "id": "cl52",
+      "label": "Secret",
+      "pred": "Secret",
+      "boundary": false
+    },
+    {
+      "id": "cl53",
+      "label": "Secret",
+      "pred": "Secret",
+      "boundary": false
+    },
+    {
+      "id": "cl54",
+      "label": "Secret",
+      "pred": "Secret",
+      "boundary": false
+    },
+    {
+      "id": "cl55",
+      "label": "Secret",
+      "pred": "Secret",
+      "boundary": false
+    },
+    {
+      "id": "cl56",
+      "label": "Secret",
+      "pred": "Secret",
+      "boundary": true
+    },
+    {
+      "id": "cl57",
+      "label": "Secret",
+      "pred": "Secret",
+      "boundary": true
+    },
+    {
+      "id": "cl58",
+      "label": "Secret",
+      "pred": "Secret",
+      "boundary": true
+    },
+    {
+      "id": "cl59",
+      "label": "Confidential",
+      "pred": "Confidential",
+      "boundary": true
+    },
+    {
+      "id": "cl60",
+      "label": "Restricted",
+      "pred": "Confidential",
+      "boundary": true
+    },
+    {
+      "id": "cl61",
+      "label": "Secret",
+      "pred": "Secret",
+      "boundary": true
+    },
+    {
+      "id": "cl62",
+      "label": "Confidential",
+      "pred": "Confidential",
+      "boundary": true
+    },
+    {
+      "id": "cl63",
+      "label": "Internal",
+      "pred": "Internal",
+      "boundary": true
+    },
+    {
+      "id": "cl64",
+      "label": "Internal",
+      "pred": "Internal",
+      "boundary": true
+    },
+    {
+      "id": "cl65",
+      "label": "Confidential",
+      "pred": "Confidential",
+      "boundary": true
+    },
+    {
+      "id": "cl66",
+      "label": "Restricted",
+      "pred": "Confidential",
+      "boundary": true
+    },
+    {
+      "id": "cl67",
+      "label": "Public",
+      "pred": "Public",
+      "boundary": true
+    },
+    {
+      "id": "cl68",
+      "label": "Internal",
+      "pred": "Internal",
+      "boundary": true
+    }
+  ]
+}

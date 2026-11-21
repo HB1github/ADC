@@ -1,0 +1,16 @@
+{
+  "model": "qwen3.5:4b",
+  "load_and_first_s": 2.06,
+  "num_ctx": 16384,
+  "ps": [
+    {
+      "name": "qwen3.5:4b",
+      "size_bytes": 3650124512,
+      "size_vram_bytes": 3650124512,
+      "gpu_pct": 100.0,
+      "context_length": 16384,
+      "size_gib": 3.4
+    }
+  ],
+  "smi": null
+}

@@ -1,6 +1,6 @@
 # ADC – Agentic Driven Company
 
-Modellunabhängige, multi-agentische Unternehmensplattform mit Human-in-the-Loop (Owner: Hakan). Status: Iteration 4 (Branch `iteration-4`; `adc-core`, Paperclip-Plugin mit Audit-Ansicht, Entscheidungen und Steuerung, Credential-Broker-Prototyp). Lizenz: Apache-2.0.
+Modellunabhängige, multi-agentische Unternehmensplattform mit Human-in-the-Loop (Owner: Hakan). Status: Iteration 5 (Branch `iteration-4`; `adc-core`, Paperclip-Plugin mit Audit, Entscheidungen, Steuerung, Agenten und Second Brain, Credential-Broker, Passkey-Freigabe). Lizenz: Apache-2.0.
 
 ## Repo-Struktur
 
@@ -16,7 +16,8 @@ Modellunabhängige, multi-agentische Unternehmensplattform mit Human-in-the-Loop
 | `infrastructure/` | Infrastruktur und Betrieb (Platzhalter) |
 | `services/` | Eigene Dienste, z. B. `adc-core` (Platzhalter) |
 | `apps/` | Oberflächen/Plugins (Platzhalter) |
-| `tests/` | Tests (Platzhalter) |
+| `tests/` | Tests (Benchmarks, Schema, Vault-Check) |
+| `second-brain/` | Obsidian-Vault (Markdown in Git, Dummy-Inhalte), siehe `second-brain/README.md` |
 | `CODEOWNERS`, `LICENSE` | Zuständigkeit, Apache-2.0 |
 
 ## Quickstart (VM `adc-vm`, nur Dummy-Daten)
@@ -30,7 +31,7 @@ Modellunabhängige, multi-agentische Unternehmensplattform mit Human-in-the-Loop
 
 ## Link-Index
 
-- [Abnahme Iteration 4](docs/iteration-4/ABNAHMEPROTOKOLL.md) · [Changelog](CHANGELOG.md) · [PR-Entwuerfe](docs/iteration-4/PR_ENTWUERFE.md)
+- [Gebrauchsanweisung](docs/GEBRAUCHSANWEISUNG.md) · [Abnahme Iteration 5](docs/iteration-5/ABNAHMEPROTOKOLL.md) · [H6-Anleitung](docs/iteration-5/H6_ANLEITUNG.md) · [Abnahme Iteration 4](docs/iteration-4/ABNAHMEPROTOKOLL.md) · [Changelog](CHANGELOG.md) · [PR-Entwuerfe](docs/iteration-4/PR_ENTWUERFE.md)
 
 - [Architektur](ARCHITECTURE.md)
 - [ADR-0001 Adopt/Fork/Build](DECISIONS/ADR-0001-adopt-fork-build.md)

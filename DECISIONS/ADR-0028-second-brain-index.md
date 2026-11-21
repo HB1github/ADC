@@ -17,5 +17,8 @@ Iteration 5 baut ein Second Brain (Obsidian-Vault in Git). Der Master-Prompt nen
 ## 3. Empfehlung
 Option A fuers MVP, Schnittstelle (`search(query, max_class, k)`) so schneiden, dass B spaeter austauschbar ist. Jeder Chunk traegt `data_class` der Notiz; Suche filtert vor dem Ranking nach der Klassengrenze des Aufrufers. Index enthaelt Chunks (lokal) und Hashes; Audit nur mit Hashes.
 
-## 4. Entscheidung
-Offen (Hakan).
+## 4. Vault-Zuschnitt (Hakan, 2026-11-21: "Einverstanden")
+Ein Vault und ein Index je Projekt/Mandant (Mandantentrennung, getrennte Loeschung und Klassengrenzen); kein gemeinsamer Vault fuer mehrere Projekte. ADC-Vault bei echten Daten als eigenes privates Repo. Die Broker-Konfiguration (`brain.index`, `brain.vault`) ist je Vault getrennt, es ist keine Code-Aenderung noetig.
+
+## 5. Entscheidung Index (Option A)
+Offen (Hakan); Empfehlung: annehmen.

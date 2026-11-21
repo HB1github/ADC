@@ -22,3 +22,6 @@ Plugin-Seite `/ADC/adc-brain` (lesend) mit Indexstand, Klassenverteilung, Zugrif
 
 ## WP7 Bedienung/H6 (2026-11-21)
 Gebrauchsanweisung um Second Brain erweitert. `H6_ANLEITUNG.md`: Erstanker, Anker-/Freigabe-Schluessel, Rotation, Ablage - alle Befehle ohne Anzeige von Geheimnissen (Schluessel nur per `< datei`/SSH-Eingabe). Luecke geschlossen: `adc-core verify --anchors` konnte Anker nur mit dem Ketten-Schluessel pruefen; neue Optionen `--anchor-pubkey`/`--anchor-pubkey-file` (Test `anchors_signed_by_separate_key_need_anchor_pubkey`, 9/9), `adc_anchor.sh` angepasst. Befund dokumentiert: Demo-Freigabeschluessel liegt in der VM (Token faelschbar durch VM-Zugriff; Passkey nicht betroffen); Audit-Schluessel-Rotation noch nicht unterstuetzt [OFFEN]. Stufen/Batch-Freigabe weiterhin ohne Designwort nicht umgesetzt.
+
+## Vault-Zuschnitt (2026-11-21)
+Entscheid Hakan ("Einverstanden"): ein Vault und ein Index je Projekt/Mandant, ADC-Vault bei echten Daten als eigenes privates Repo; in README, `second-brain/README.md` und ADR-0028 vermerkt. `.obsidian/` im Repo-Wurzelordner (Obsidian dort versehentlich geoeffnet) ist per `.gitignore` ausgeschlossen. CHANGELOG/README auf Iteration 5 aktualisiert.

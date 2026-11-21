@@ -11,3 +11,6 @@ Gemeinsames Gedaechtnis fuer Menschen und Agenten. Reines Markdown mit Frontmatt
 - `99-Archive` wird nicht indexiert. `templates/` und `.obsidian/` auch nicht.
 - Pruefen: `python3 tests/brain/check_vault.py second-brain` (Exit 0 = sauber).
 - Obsidian: kein Sync/Publish, Community-Plugins nur nach Pruefung.
+
+## Ein Vault je Projekt/Mandant
+Dieser Vault ist das Second Brain von ADC. Andere Projekte bekommen **eigene Vaults** (eigener Ordner, eigenes Git-Repo, eigener Index, eigene Broker-Konfiguration); Obsidian oeffnet Vaults einzeln (`Open folder as vault`). Grund: Mandantentrennung, getrennte Loeschung (DSGVO), getrennte Klassengrenzen. Obsidian immer nur auf `second-brain/` oeffnen, nicht auf den Repo-Wurzelordner. Mit echten Unternehmensdaten wird der Vault ein eigenes privates Repo (nicht im Code-Repo).

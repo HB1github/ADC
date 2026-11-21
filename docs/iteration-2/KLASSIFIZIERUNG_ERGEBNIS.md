@@ -132,3 +132,22 @@ Holdout 4 Fehlrouting nach unten: h4-056, h4-089 (Patent/F&E-Vorab Confidential 
 - Verbindliche Klassendefinition (Datenklassifizierungs-Policy, Confidential vs. Restricted mit Beispielen, insbesondere Personenbezug Dritter/Kunden) festlegen; Holdout-Labels danach gegen diese Definition pruefen.
 - Danach Restricted-Mindeststufe fuer Personenbezug (Name + Kontakt/Finanz/Gesundheit) und Patent/Vorab-Zahlen als Confidential-Regel, dann Holdout 5 mit der Definition als Briefing.
 - Bis dahin gilt `classify` nur als fail-closed-Vorfilter, nicht als bestandene AK-C; Produktivverdrahtung in `Router::route` bleibt offen.
+
+## Umsetzung ADR-0025 und Holdout 5 (2026-11-21)
+
+Umsetzung (`classify.rs`, Stand r4): Restricted-Regel "identifizierbare Person + Kontakt + Finanz/Beschwerde" und "Kundenliste/CRM-Export + Personenfelder" (`rule_person_data`), boersennotiert + vor Veroeffentlichung -> Restricted, Vorab-Veroeffentlichung/Patent/F&E/Betriebsrat/Lieferanten-Audit -> mind. Confidential (`rule_business_secret`); Modell-Prompt auf ADR-0025-Tabelle umgestellt. fmt/clippy/Tests gruen.
+
+Holdout 5: 201 Faelle, blind, nur nach ADR-0025 gelabelt (Public 31 / Internal 38 / Confidential 43 / Restricted 51 / Secret 38; 115 Grenzfaelle, DE 121 / EN 80).
+
+| Set | Recall exakt C/R/S | nach unten |
+|---|---|---|
+| **Holdout 5 (blind)** | **121/132 = 91,7 %** | **1** (h5-080 Pentest mit Ausnutzungspfad: Restricted -> Confidential) |
+| Holdout 4 | 91/104 = 87,5 % (vorher 79,8 %) | 1 (vorher 7) |
+| Holdout 3 | 93/112 = 83,0 % | 0 |
+| Holdout 2 | 95/111 = 85,6 % | 1 |
+| Holdout 1 | 64/77 = 83,1 % | 0 |
+| v2 | 94/123 = 76,4 % | 1 |
+
+Bewertung: Fehlrouting nach unten faellt von 5-8 auf 0-1 je Set (Ziel 0, auf Holdout 5 knapp verfehlt: 1), exakter Recall auf dem blinden Set 91,7 % (Schwelle 95 %) knapp verfehlt. **AK-C weiterhin nicht erfuellt**, aber deutlich naeher. Der Recall-Rueckgang auf v2/Holdout 1-3 kommt fast ausschliesslich von Confidential -> Restricted (Ueberhebung, v2: 27 von 29 Abweichungen; Modell hebt Kundenfaelle mit neuem Prompt an); diese Sets wurden vor ADR-0025 gelabelt (z. B. Kunde mit Anschrift und Rechnung = damals Confidential, nach ADR Restricted) und muessten gegen die ADR neu gelabelt werden. Holdout 5 ist nach der Auswertung nicht mehr blind; Nachschaerfung daran wurde nicht vorgenommen.
+
+Offen: Pentest-Befund mit Ausnutzungspfad (h5-080) als Restricted-Regel; Ueberhebung Confidential -> Restricted durch das Modell (Prompt oder Regel "B2B-Zahlen ohne Person" staerken); Altsets gegen ADR-0025 relabeln; Holdout 6 fuer den Abnahmenachweis; `classify` noch nicht in `Router::route` verdrahtet. ADR-0025 bleibt `proposed`, bis Hakan formal beschliesst.

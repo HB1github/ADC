@@ -47,3 +47,6 @@ Holdout 3: 86,6 %, 8 nach unten -> Begriffsfamilien + Prompt; Holdout 4 (blind):
 
 ## WP5 Spike 3 Rest (2026-11-21)
 Wegwerf-Instanz in VM: Nicht-Mitglied-Zugriff auf 2 Firmen durchgehend 403, Host-Header 403; Befunde: Sign-up offen, Bootstrap-Claim durch erste Session, keine MFA, Skill-Policy default allow. Details in docs/iteration-1/SPIKE_ERGEBNISSE.md. Empfehlung: disableSignUp=true, Skill-Policy deny+Allowlist.
+
+## WP3f ADR-0025 umgesetzt + Holdout 5 (2026-11-21)
+Regeln/Prompt nach ADR-0025; Holdout 5 (201, blind): Recall 91,7 %, 1 nach unten (Pentest-Befund). Holdout 4 von 79,8 % auf 87,5 %, nach unten 7 -> 1. AK-C knapp verfehlt; Details/Offenes in KLASSIFIZIERUNG_ERGEBNIS.md.

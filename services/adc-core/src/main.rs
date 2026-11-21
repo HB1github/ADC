@@ -1,3 +1,4 @@
+use adc_core::audit::anchor::{make_anchor, verify_anchors, AnchorError};
 use adc_core::audit::sign::Ed25519Verifier;
 use adc_core::audit::verify::{verify_chain, VerifyError};
 use std::path::PathBuf;
@@ -11,7 +12,8 @@ use ed25519_dalek::{SigningKey, VerifyingKey};
 use std::io::Read;
 
 const USAGE: &str = "usage:
-  adc-core verify --db <audit.db> (--pubkey <hex> | --pubkey-file <path>)
+  adc-core verify --db <audit.db> (--pubkey <hex> | --pubkey-file <path>) [--anchors <anchors.jsonl>]
+  adc-core anchor --db <audit.db> --key-file <seed-hex> --out <anchors.jsonl>   (haengt signierten Checkpoint an)
   adc-core audit-append --db <audit.db> --audit-key-file <seed-hex> --event-type <t> --actor <a> --payload <json>
   adc-core pubkey --key-stdin   (Public Key als Hex zum Seed auf stdin)
   adc-core sign-approval --issue <id> --diff-hash <h> --approver <id> --ttl-secs <n> --key-stdin   (Seed als Hex auf stdin)
@@ -36,9 +38,24 @@ fn verify(args: &[String]) -> ExitCode {
         eprintln!("invalid or missing public key\n{USAGE}");
         return ExitCode::from(2);
     };
-    match verify_chain(&PathBuf::from(db), &verifier) {
+    let db = PathBuf::from(db);
+    match verify_chain(&db, &verifier) {
         Ok(n) => {
-            println!("OK: {n} entries verified");
+            if let Some(a) = arg(args, "--anchors") {
+                match verify_anchors(&db, &PathBuf::from(a), &verifier) {
+                    Ok(k) => println!("OK: {n} entries verified, {k} anchors verified"),
+                    Err(AnchorError::Io(e)) => {
+                        eprintln!("ERROR: {e}");
+                        return ExitCode::from(2);
+                    }
+                    Err(e) => {
+                        eprintln!("TAMPERED: {e}");
+                        return ExitCode::from(1);
+                    }
+                }
+            } else {
+                println!("OK: {n} entries verified");
+            }
             ExitCode::SUCCESS
         }
         Err(VerifyError::Db(e)) => {
@@ -48,6 +65,39 @@ fn verify(args: &[String]) -> ExitCode {
         Err(e) => {
             eprintln!("TAMPERED: {e}");
             ExitCode::from(1)
+        }
+    }
+}
+
+fn anchor(args: &[String]) -> ExitCode {
+    let key = arg(args, "--key-file")
+        .and_then(|p| std::fs::read_to_string(p).ok())
+        .and_then(|s| seed_key(&s));
+    let (Some(db), Some(key), Some(out)) = (arg(args, "--db"), key, arg(args, "--out")) else {
+        eprintln!("{USAGE}");
+        return ExitCode::from(2);
+    };
+    let ts = now_secs() as i64 * 1000;
+    let line = match make_anchor(&PathBuf::from(db), &Ed25519Signer::new(key), ts) {
+        Ok(l) => l,
+        Err(e) => {
+            eprintln!("ERROR: {e}");
+            return ExitCode::from(2);
+        }
+    };
+    let res = std::fs::OpenOptions::new()
+        .create(true)
+        .append(true)
+        .open(&out)
+        .and_then(|mut f| std::io::Write::write_all(&mut f, format!("{line}\n").as_bytes()));
+    match res {
+        Ok(()) => {
+            println!("{line}");
+            ExitCode::SUCCESS
+        }
+        Err(e) => {
+            eprintln!("ERROR: {e}");
+            ExitCode::from(2)
         }
     }
 }
@@ -219,6 +269,7 @@ fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
     match args.first().map(String::as_str) {
         Some("verify") => verify(&args),
+        Some("anchor") => anchor(&args),
         Some("audit-append") => audit_append(&args),
         Some("pubkey") => pubkey(),
         Some("sign-approval") => sign_approval(&args),

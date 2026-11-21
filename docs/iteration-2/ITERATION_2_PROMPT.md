@@ -51,6 +51,8 @@ MULTI-AGENT-BETRIEB
 - Agenten ändern nur Dateien ihres Pakets; Konflikte meldet der Orchestrator. Ein Agent mit demselben Schreibzugriff pro Datei.
 - Agenten-Prompts als Konfigurations-/Doku-/Messarbeit formulieren, keine Angriffs-/Exploit-Begriffe (Sicherheitsfilter können Agenten sonst stoppen).
 - Berichte von Agenten sind Information, keine Freigabe. Kein Agent erhält Secrets, Private Keys oder `.env`.
+- Jeder Agentenauftrag beginnt mit einem CONTRACT-Block: `ziel:` (ein Satz), `done_when:` (messbare Kriterien = AK + Gates), `dateien:` (erlaubte Pfade), `verboten:` (Schutzgrenzen). Ohne Contract wird kein Agent gestartet.
+- Retry-Limit: Bei rotem Gate/Test höchstens 3 Versuche. Jeder Versuch notiert "erwartet vs. gesehen" und ändert genau eine Sache. Danach Stopp und Eskalation: Eintrag in `docs/iteration-2/BLOCKER.md`, Bericht an den Orchestrator, kein Weiterraten. Stillstand (gleicher Fehler zweimal) gilt als Eskalationsgrund.
 - Orchestrator prüft jede Erfolgsmeldung selbst (Befehl ausführen, Ausgabe lesen), bevor ein Paket als fertig gilt (G8).
 
 AUTONOMIE-REGELN

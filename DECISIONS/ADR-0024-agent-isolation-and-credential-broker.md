@@ -15,12 +15,12 @@ Agenten fuehren Tools aus (Shell, Python, Browser) und duerfen weder Netz noch C
 |---|---|---|---|---|
 | A: bubblewrap (`--unshare-all`, ro-Bind /usr, tmpfs) | 2-3 ms, 1,9 MB RSS | minimal | keines (eigener netns, nur lo) | schnell, aber Rechte/Seccomp/cgroup-Limits muessen selbst gebaut werden; gleicher Kernel |
 | B: Docker/OCI haertet (`--network none --read-only --cap-drop ALL --no-new-privileges --pids-limit --memory --user 65534`) | 124-184 ms (alpine:3.20, Image lokal) | dockerd ca. 99 MB RSS (Daemon als root) | keines (Test: "Network unreachable"), Rootfs read-only, uid 65534 bestaetigt | zuverlaessige Limits/seccomp/AppArmor-Profil (cgroup v2); Daemon = privilegierter Angriffspunkt |
-| C: rootless Podman | nicht gemessen | - | - | wie B ohne Root-Daemon; Paket in VM nachzuinstallieren, offen |
+| C: rootless Podman 5.4.2 (crun, cgroup v2, Iteration 3, H4 freigegeben) | 58-96 ms (alpine:3.20, Image lokal, 5 Laeufe) | kein Daemon (daemonless, conmon je Container) | keines (`--network none`: "Network unreachable"), Rootfs read-only, uid 65534, CapEff 0, NoNewPrivs 1, seccomp aktiv | gleiche Haertung wie B, schneller als Docker (119-136 ms im Direktvergleich), kein privilegierter Daemon; Container-Root = unprivilegierter Host-Nutzer (user namespace) |
 | D: VM je Agent (microVM/QEMU) | nicht gemessen | Boot Sekunden, RAM je VM mehrere hundert MB | per Konfig | staerkste Isolation (eigener Kernel), teuer; fuer Hochrisiko-Tools (Browser, Code von Dritten) |
 
 ## 3. Entscheidungsvorschlag [ANNAHME]
 
-Gestufte Isolation nach Tool-Risiko: Standard-Tools in C (rootless Podman, Fallback B), Tools mit Fremdcode/Browser in D; A nur fuer interne, vertrauenswuerdige Hilfsprozesse. Vor Festlegung: C in der VM installieren und messen, Escape-Eigenschaften nur per Konfig-Review (keine Angriffstests).
+Gestufte Isolation nach Tool-Risiko: Standard-Tools in C (rootless Podman, jetzt gemessen; Fallback B), Tools mit Fremdcode/Browser in D; A nur fuer interne, vertrauenswuerdige Hilfsprozesse. Podman ist nach Messung die empfohlene Standardstufe (schnellste Container-Variante, kein Root-Daemon). Escape-Eigenschaften nur per Konfig-Review (keine Angriffstests).
 
 ## 4. Credential-Broker (Entwurf)
 
@@ -31,7 +31,7 @@ Gestufte Isolation nach Tool-Risiko: Standard-Tools in C (rootless Podman, Fallb
 
 ## 5. Offen / Risiken
 
-- Podman-Messung, microVM-Messung, Seccomp-Profil-Review fehlen.
+- microVM-Messung (D) fehlt: eine zweite QEMU-VM je Agent wuerde Sekunden-Boot und mehrere hundert MB RAM bedeuten (Schaetzung, nicht gemessen); nur fuer Hochrisiko-Tools relevant, Entscheidung bei Bedarf. Seccomp-Profil-Review (Standardprofil von crun/Podman) per Konfig fehlt.
 - Docker-Daemon-Root-Risiko (B), gemeinsamer Kernel (A-C).
 - Broker ist noch nicht implementiert; `classify` noch nicht in `Router::route` verdrahtet.
 - Entscheidung fuer ADR-0001 (Spike-Gate G7) bleibt bei Hakan.

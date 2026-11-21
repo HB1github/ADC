@@ -19,3 +19,6 @@ Zwei-Mitglieder-Test bestanden, Sign-up per Config geschlossen (400), Skill-Poli
 
 ## WP7 CI (Trockenlauf, 2026-11-21)
 `.github/workflows/ci.yml` um Jobs `python` (ruff 0.17.6, pytest 9.2.0) und `mermaid` (mmdc via npx, Mermaid-Bloecke in Markdown) erweitert; gitleaks laeuft bereits in `secret-scan.yml`, cargo deny im Job `deps`. YAML-Syntax in der VM geprueft. Realer CI-Lauf nur nach Push-Freigabe H7 (offen); bekannte 9 ruff-Stilfunde (TOOLING_GATES.md) koennen den Job rot machen und sind vorher zu bereinigen oder per Konfig zu behandeln.
+
+## WP6 Isolation (2026-11-21, H4 freigegeben)
+Podman 5.4.2 rootless in der VM installiert (apt) und gemessen: 58-96 ms Start (Docker 119-136 ms, bwrap 2 ms), Netz none, read-only, uid 65534, CapEff 0, NoNewPrivs; ADR-0024 aktualisiert (Empfehlung: Podman als Standardstufe). microVM nicht gemessen (begruendet).

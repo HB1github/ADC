@@ -113,6 +113,9 @@ Das Second Brain ist ein Obsidian-Vault in Git (`second-brain/`, Markdown mit Pf
 - **Notiz loeschen (DSGVO):** Datei im Vault loeschen oder nach `99-Archive` verschieben und neu indexieren, oder sofort `adc-core brain-forget --index <index.db> --db <audit.db> --audit-key-file <Schluesseldatei> --path <Pfad>`; Inhalte werden physisch ueberschrieben.
 - **Wenn ein Agent nichts findet:** Seite "ADC Second Brain" -> "Blockierte Zugriffe" zeigt den Grund (z. B. `class_too_high`: die Notiz hat eine hoehere Klasse als die Freigabe des Agenten).
 
+## 9b. Agentenrollen (Freigabe und Tools je Rolle)
+Die Rolle eines Agenten steht in `AGENTS/<rolle>.yaml` (Freigabestufe, erlaubte Tools, Aktivstatus). Nach jeder Aenderung `python3 tests/roles/build_roles.py` ausfuehren (erzeugt `AGENTS/roles.json`, die CI prueft sie). Der Broker erzwingt die Rollen, wenn seine Konfiguration `"roles_file": "<Pfad>/AGENTS/roles.json"` enthaelt; ohne diesen Eintrag gilt nur die Klassengrenze der Konfiguration. Stand 2026-11-21: `research_innovation` und `qm` sind aktiv (nur lesend), Freigabe `Internal`, nur Tier T0, beide duerfen das Second Brain lesen. Ablehnungsgruende im Audit/der Seite "Second Brain": `role_missing`, `role_unknown`, `role_inactive`, `tool_not_in_role`, `class_exceeds_role`.
+
 ## 10. Betrieb (nur Admin)
 
 - **Snapshot vor Aenderungen:** VM ausschalten (`$ ssh -i ~/.ssh/adc_vm_key -p 2223 deb@127.0.0.1 'sudo poweroff'`, dann `$ while pgrep -x qemu-system-x86 >/dev/null; do sleep 2; done`), `$ qemu-img snapshot -c <name> /home/hb/adc-vm.qcow2`, `$ qemu-img snapshot -l /home/hb/adc-vm.qcow2`, VM wieder starten. Zurueck: `qemu-img snapshot -a <name> ...` (VM aus).

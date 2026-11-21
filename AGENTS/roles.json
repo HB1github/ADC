@@ -168,7 +168,7 @@
       }
     },
     "qm": {
-      "active": false,
+      "active": true,
       "budget_eur_month": 10,
       "clearance": "Internal",
       "default_tier": "T0",
@@ -182,23 +182,25 @@
         "Daten ueber die eigene Clearance hinaus lesen oder an hoehere Tier weiterleiten",
         "Audit-Log-Schreibrechte aendern oder Eintraege loeschen"
       ],
-      "mode": "inactive",
+      "mode": "read_only",
       "tiers": [
         "T0"
       ],
       "tools": {
         "adc-audit.read_log": "read",
+        "adc-db.vector_search": "read",
         "get_issue": "read",
         "list_issues": "read",
+        "obsidian.read_note": "read",
         "scanner.read_reports": "read"
       }
     },
     "research_innovation": {
-      "active": false,
+      "active": true,
       "budget_eur_month": 20,
-      "clearance": "Public",
+      "clearance": "Internal",
       "default_tier": "T0",
-      "external_requires": "keine (nur Public), Caps pro Key",
+      "external_requires": "keine externen Tiers (nur T0 lokal); T1/T2 erst nach Klassifizierungs-Gate (AK-O) und Hakans Freigabe",
       "forbidden_actions": [
         "Interne oder vertrauliche Daten an externe Dienste senden",
         "Vorschlaege produktiv umsetzen",
@@ -208,14 +210,13 @@
         "Daten ueber die eigene Clearance hinaus lesen oder an hoehere Tier weiterleiten",
         "Audit-Log-Schreibrechte aendern oder Eintraege loeschen"
       ],
-      "mode": "inactive",
+      "mode": "read_only",
       "tiers": [
-        "T0",
-        "T1",
-        "T2"
+        "T0"
       ],
       "tools": {
-        "obsidian.write_draft": "write",
+        "adc-db.vector_search": "read",
+        "obsidian.read_note": "read",
         "web.fetch_public": "read"
       }
     },

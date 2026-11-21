@@ -10,3 +10,6 @@ Plugin: `humanroles.ts` (Matrix: viewer nichts, operator pausieren/ablehnen/Kill
 
 ## Entscheid (2026-11-21)
 Hakan: ADR-0029 angenommen ("Ja, passt, nehme ich an"). Rollen-YAMLs/`roles_file` im produktiven Broker unveraendert, bis Hakan die Rollen-Anpassung fuer die Demo-Agenten entscheidet.
+
+## Rollen-Anpassung (2026-11-21)
+Hakan: "Ich folge deinen Vorschlaegen". `research_innovation`: Internal, aktiv, read_only, nur T0, Schreibtool entfernt (Schema: aktive Rollen nur lesend), Lesezugriff aufs Second Brain; `qm`: aktiv, read_only, Lesezugriff aufs Second Brain. `roles.json` neu erzeugt, Schema-/Rollen-Tests 12/12, E2E mit den echten Rollen PASS (34 Eintraege verify OK).

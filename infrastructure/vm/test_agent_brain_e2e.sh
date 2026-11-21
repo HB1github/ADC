@@ -30,10 +30,15 @@ echo "$R2" | python3 -c "import json,sys;d=json.loads(sys.stdin.read());print('C
 echo "$R1" | grep -q 'kaffee.md' && ! echo "$R1" | grep -q 'budget.md' || { echo "FAIL: Internal-Lauf muss nur kaffee.md zitieren"; fail=1; }
 echo "$R2" | grep -q 'budget.md' && echo "$R2" | grep -q '"data_class": "Confidential"' && echo "$R2" | grep -q '"tier": "T0"' || { echo "FAIL: Confidential-Lauf: budget.md, Klasse Confidential, Tier T0 erwartet"; fail=1; }
 grep -q 'Wissensquellen' "$D/w/out/research-e2e-Internal.md" || { echo "FAIL: Wissensquellen fehlen in der Ausgabe"; fail=1; }
-# Rollen (Iteration 6): Broker mit roles_file; research_innovation darf suchen (Internal), qm hat das Tool nicht
-cat > "$D/roles.json" <<'J'
-{"version":1,"roles":{"research_innovation":{"clearance":"Internal","active":true,"tools":{"adc-db.vector_search":"read"}},"qm":{"clearance":"Internal","active":true,"tools":{"list_issues":"read"}}}}
-J
+# Rollen (Iteration 6): Broker mit roles_file; research_innovation darf suchen (Internal), qm hat hier (Test) die Vektorsuche nicht
+# echte Rollen (AGENTS/roles.json): research_innovation und qm sind aktiv, Internal, lesend; das Rollenmodell wird gegen sie geprueft
+cp "$HERE/../../AGENTS/roles.json" "$D/roles.json"
+python3 - "$D/roles.json" <<'P'
+import json,sys
+p=sys.argv[1]; d=json.load(open(p))
+d["roles"]["qm"]["tools"].pop("adc-db.vector_search",None)  # qm ohne Vektorsuche: tool_not_in_role pruefen
+json.dump(d,open(p,"w"))
+P
 run_role() { # $1 = Wrapper-Rolle
   printf '{"brain":{"index":"%s","vault":"%s","max_class":"Confidential","model":"bge-m3","ollama":"%s"},"roles_file":"%s"}' "$D/idx.db" "$D/vault" "$OLLAMA" "$D/roles.json" > "$D/cfg.json"; echo '{}' > "$D/creds.json"
   rm -f "$D/b.sock"; $B broker --socket "$D/b.sock" --config "$D/cfg.json" --creds "$D/creds.json" --db "$D/audit.db" --audit-key-file "$D/key.hex" --max-requests 1 & BROKER=$!

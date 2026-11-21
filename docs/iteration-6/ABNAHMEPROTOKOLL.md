@@ -14,6 +14,6 @@ Gates: `cargo test --workspace` 71 ok, clippy/fmt ok, ruff ok, pytest (brain/rol
 
 ## [OFFEN] / Entscheidung Hakan
 - ADR-0029 ist angenommen. Folge fuer die Rollen-YAMLs (nicht geaendert, offen): Rollen-YAMLs anpassen (Demo-Agenten: `research_innovation` hat `Public`, `qm` ist `mvp_active: false`; mit `roles_file` im Broker wuerden sie abgelehnt bzw. nur Public sehen).
-- `roles_file` im produktiven Broker erst nach dieser Anpassung aktivieren (heute nicht gesetzt, Verhalten unveraendert).
-- Test mit zweitem Konto (Einladung, Operator-Eintrag) und Screenshot "Deine Rolle".
+- Rollen-YAMLs angepasst (Hakan: "Ich folge deinen Vorschlaegen"): `research_innovation` Internal/aktiv/read_only/T0, `qm` aktiv/read_only, beide mit Lesezugriff aufs Second Brain; E2E gegen die echten `roles.json` PASS. `roles_file` ist im Betrieb noch nicht gesetzt (kein Broker im Paperclip-Betrieb).
+- Test mit zweitem Konto (Hakan: Ja, offen; Konto-Anlage bei geschlossenem Sign-up noetig).
 - Budget je Rolle wird noch nicht durchgesetzt.

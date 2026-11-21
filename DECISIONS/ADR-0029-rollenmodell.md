@@ -19,4 +19,4 @@ Rollen standen bisher nur als YAML (`AGENTS/*.yaml`, Schema geprueft) und wurden
 - Nicht Teil: Abteilungs-/Mandantenrollen, Rollen aus einem externen Verzeichnis (SSO), eigene Budget-Erzwingung (Budget steht in `roles.json`, wird noch nicht durchgesetzt).
 
 ## 4. Entscheidung
-Angenommen durch Hakan (2026-11-21: "Ja, passt, nehme ich an"). Die Rollen-YAMLs bleiben unveraendert; `roles_file` wird im produktiven Broker erst nach einer ausdruecklichen Rollen-Anpassung (Demo-Agenten) gesetzt.
+Angenommen durch Hakan (2026-11-21: "Ja, passt, nehme ich an"). Rollen-Anpassung fuer die Demo-Agenten (Hakan: "Ich folge deinen Vorschlaegen", 2026-11-21): `research_innovation` Public -> Internal, aktiv und read_only (Schreibzugriff `obsidian.write_draft` entfernt, da aktive Rollen nur lesen duerfen), nur T0; `qm` aktiv und read_only; beide erhalten Lesezugriff auf das Second Brain (`obsidian.read_note`, `adc-db.vector_search`). Im Betrieb laeuft heute kein Broker mit `roles_file` (die Paperclip-Agenten nutzen den Broker noch nicht); die Erzwingung ist getestet und einsatzbereit.

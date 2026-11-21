@@ -2,17 +2,21 @@
 role_id: "research_innovation"
 rationale: "SOTA-Scan und Technology Radar speisen die Selbstoptimierung (nur Vorschlaege, Sandbox, Freigabe durch Hakan)."
 goal: "SOTA-Scan, Technology Radar und Quartalsevaluierung auf oeffentlichen Quellen; Vorschlaege mit Quellen."
-mvp_mode: "inactive"
-mvp_active: false
+mvp_mode: "read_only"
+mvp_active: true
 allowed_tools:
   - name: "web.fetch_public"
     server: "web-fetch"
     status: "open"
     access: "read"
-  - name: "obsidian.write_draft"
+  - name: "obsidian.read_note"
     server: "obsidian-mcp"
-    status: "open"
-    access: "write"
+    status: "existing"
+    access: "read"
+  - name: "adc-db.vector_search"
+    server: "adc-db"
+    status: "existing"
+    access: "read"
 forbidden_actions:
   - "Interne oder vertrauliche Daten an externe Dienste senden"
   - "Vorschlaege produktiv umsetzen"
@@ -21,7 +25,7 @@ forbidden_actions:
   - "Secret-Klartext lesen oder ausgeben"
   - "Daten ueber die eigene Clearance hinaus lesen oder an hoehere Tier weiterleiten"
   - "Audit-Log-Schreibrechte aendern oder Eintraege loeschen"
-data_classification_clearance: "Public"
+data_classification_clearance: "Internal"
 escalation_rules:
   - trigger: "Empfehlung mit Sicherheits- oder Lizenzrisiko"
     level: "H2"
@@ -47,6 +51,4 @@ model_tier:
   default: "T0"
   allowed:
     - "T0"
-    - "T1"
-    - "T2"
-  external_requires: "keine (nur Public), Caps pro Key"
+  external_requires: "keine externen Tiers (nur T0 lokal); T1/T2 erst nach Klassifizierungs-Gate (AK-O) und Hakans Freigabe"

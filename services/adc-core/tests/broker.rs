@@ -262,3 +262,153 @@ mod brain_tools {
         verify_chain(&audit, &Ed25519Verifier::new(key.verifying_key())).unwrap();
     }
 }
+
+mod role_enforcement {
+    use adc_core::audit::sign::{Ed25519Signer, Ed25519Verifier};
+    use adc_core::audit::verify::verify_chain;
+    use adc_core::audit::AuditLog;
+    use adc_core::brain::index_vault;
+    use adc_core::broker::Broker;
+    use adc_core::roles::Roles;
+    use adc_core::router::client::{ClientError, LlmClient};
+    use ed25519_dalek::SigningKey;
+    use std::fs;
+
+    struct Embedder;
+    impl LlmClient for Embedder {
+        fn endpoint(&self) -> &str {
+            "http://127.0.0.1:1"
+        }
+        fn generate(&self, _m: &str, _p: &str) -> Result<String, ClientError> {
+            Err(ClientError("unused".into()))
+        }
+        fn embed(&self, _m: &str, input: &str) -> Result<Vec<f32>, ClientError> {
+            let mut v = vec![0f32; 64];
+            for w in input.to_lowercase().split(|c: char| !c.is_alphanumeric()) {
+                if !w.is_empty() {
+                    let h = w
+                        .bytes()
+                        .fold(7usize, |a, b| a.wrapping_mul(31).wrapping_add(b as usize));
+                    v[h % 64] += 1.0;
+                }
+            }
+            Ok(v)
+        }
+    }
+
+    const ROLES: &str = r#"{"version":1,"roles":{
+      "reader":{"clearance":"Internal","active":true,"tools":{"adc-db.vector_search":"read","obsidian.read_note":"read"}},
+      "public_reader":{"clearance":"Public","active":true,"tools":{"brain.search":"read"}},
+      "noreader":{"clearance":"Internal","active":true,"tools":{"list_issues":"read"}},
+      "sleeper":{"clearance":"Internal","active":false,"tools":{"brain.search":"read"}}}}"#;
+
+    #[test]
+    fn roles_decide_who_may_call_which_tool_with_which_class() {
+        let d = tempfile::tempdir().unwrap();
+        let (vault, index, audit) = (
+            d.path().join("v"),
+            d.path().join("i.db"),
+            d.path().join("a.db"),
+        );
+        fs::create_dir_all(vault.join("10-Operations")).unwrap();
+        fs::write(
+            vault.join("10-Operations/p.md"),
+            "---\ndata_class: Internal\nowner: b\nsource: T\nupdated: 2026-11-21\n---\n# Kaffee\nDer Kaffee kommt montags.\n",
+        )
+        .unwrap();
+        let mut seed = [0u8; 32];
+        getrandom::fill(&mut seed).unwrap();
+        let key = SigningKey::from_bytes(&seed);
+        let (log, signer) = (
+            AuditLog::open(&audit).unwrap(),
+            Ed25519Signer::new(key.clone()),
+        );
+        index_vault(&vault, &index, &Embedder, "bge-m3", &log, &signer).unwrap();
+        let cfg = format!(
+            "{{\"brain\":{{\"index\":\"{}\",\"vault\":\"{}\",\"max_class\":\"Confidential\",\"model\":\"bge-m3\"}}}}",
+            index.display(),
+            vault.display()
+        );
+        let mut broker = Broker::from_json(&cfg, "{}").unwrap();
+        broker.set_embedder(Box::new(Embedder));
+        broker.set_roles(Roles::from_json(ROLES).unwrap());
+        let ask = |r: &str| broker.handle(r, &log, &signer).unwrap();
+        let err = |v: &serde_json::Value| v["error"].as_str().unwrap_or("").to_string();
+
+        let ok = ask(
+            r#"{"tool":"brain.search","query":"Kaffee","role":"reader","class":"Internal","run_id":"r1"}"#,
+        );
+        assert_eq!(ok["ok"], true, "{ok}");
+        let read = ask(
+            r#"{"tool":"brain.read","path":"10-Operations/p.md","role":"reader","class":"Internal"}"#,
+        );
+        assert_eq!(read["ok"], true, "{read}");
+
+        let cases = [
+            (
+                r#"{"tool":"brain.search","query":"x","class":"Internal"}"#,
+                "denied:role_missing",
+            ),
+            (
+                r#"{"tool":"brain.search","query":"x","role":"ghost","class":"Internal"}"#,
+                "denied:role_unknown",
+            ),
+            (
+                r#"{"tool":"brain.search","query":"x","role":"sleeper","class":"Internal"}"#,
+                "denied:role_inactive",
+            ),
+            (
+                r#"{"tool":"brain.search","query":"x","role":"noreader","class":"Internal"}"#,
+                "denied:tool_not_in_role",
+            ),
+            (
+                r#"{"tool":"brain.read","path":"10-Operations/p.md","role":"public_reader","class":"Public"}"#,
+                "denied:tool_not_in_role",
+            ),
+            (
+                r#"{"tool":"brain.search","query":"x","role":"public_reader","class":"Internal"}"#,
+                "denied:class_exceeds_role",
+            ),
+            (
+                r#"{"tool":"brain.search","query":"x","role":"reader","class":"Confidential"}"#,
+                "denied:class_exceeds_role",
+            ),
+        ];
+        for (req, want) in cases {
+            assert_eq!(err(&ask(req)), want, "{req}");
+        }
+        let all: String = rusqlite::Connection::open(&audit)
+            .unwrap()
+            .prepare("SELECT payload FROM audit WHERE event_type='broker_call'")
+            .unwrap()
+            .query_map([], |r| r.get::<_, String>(0))
+            .unwrap()
+            .flatten()
+            .collect();
+        assert!(all.contains("\"role\":\"reader\"") && all.contains("\"role\":\"ghost\""));
+        verify_chain(&audit, &Ed25519Verifier::new(key.verifying_key())).unwrap();
+    }
+
+    #[test]
+    fn without_roles_behaviour_is_unchanged() {
+        let cfg =
+            r#"{"brain":{"index":"/nonexistent","vault":"/nonexistent","max_class":"Internal"}}"#;
+        let broker = Broker::from_json(cfg, "{}").unwrap();
+        let d = tempfile::tempdir().unwrap();
+        let log = AuditLog::open(&d.path().join("a.db")).unwrap();
+        let mut seed = [0u8; 32];
+        getrandom::fill(&mut seed).unwrap();
+        let signer = Ed25519Signer::new(SigningKey::from_bytes(&seed));
+        let r = broker
+            .handle(
+                r#"{"tool":"brain.read","path":"x.md","class":"Confidential"}"#,
+                &log,
+                &signer,
+            )
+            .unwrap();
+        assert_eq!(
+            r["error"], "denied:class_too_high",
+            "ohne Rollen gilt nur die Konfigurationsgrenze"
+        );
+    }
+}

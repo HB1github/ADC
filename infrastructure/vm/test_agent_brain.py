@@ -68,6 +68,19 @@ class T(unittest.TestCase):
         self.assertNotIn("Wissensbasis", sent[0]["prompt"])
         self.assertEqual((info["sources"], info["context_class"], info["brain_error"]), ([], None, None))
 
+    def test_role_id_and_role_clearance_are_sent_to_the_broker(self):
+        roles = self.base / "roles.json"
+        roles.write_text(json.dumps({"version": 1, "roles": {"research_innovation": {"clearance": "Public"}}}))
+        b = FakeBroker({"ok": True, "hits": []})
+        rc, _, _ = self.run_agent({"ADC_BRAIN_SOCKET": b.path, "ADC_ROLES_FILE": str(roles), "ADC_BRAIN_CLASS": "Confidential"})
+        self.assertFalse(rc)
+        self.assertEqual((b.seen[0]["role"], b.seen[0]["class"]), ("research_innovation", "Public"))
+
+    def test_unreadable_roles_file_falls_back_to_lowest_class(self):
+        b = FakeBroker({"ok": True, "hits": []})
+        self.run_agent({"ADC_BRAIN_SOCKET": b.path, "ADC_ROLES_FILE": "/nonexistent/roles.json"})
+        self.assertEqual(b.seen[0]["class"], "Public")
+
     def test_hits_become_context_with_sources_and_class_limit(self):
         b = FakeBroker({"ok": True, "hits": [HIT]})
         rc, sent, info = self.run_agent({"ADC_BRAIN_SOCKET": b.path, "ADC_BRAIN_CLASS": "Internal"})

@@ -42,16 +42,30 @@ def classify_prompt(prompt, run, role):
 
 
 ORDER = ["Public", "Internal", "Confidential", "Restricted", "Secret"]
+# Wrapper-Rolle -> Rollen-ID in AGENTS/roles.json
+ROLE_IDS = {"research": "research_innovation", "qm": "qm"}
 
 
-def brain_search(query, run):
+def role_clearance(role_id):
+    """Freigabestufe der Rolle aus ADC_ROLES_FILE (AGENTS/roles.json); sonst ADC_BRAIN_CLASS bzw. Internal.
+    Massgeblich ist die Pruefung im Broker; der Wert hier ist nur die Anfrage."""
+    path = os.environ.get("ADC_ROLES_FILE")
+    if path:
+        try:
+            return json.loads(Path(path).read_text())["roles"][role_id]["clearance"]
+        except (OSError, ValueError, KeyError):
+            return "Public"  # Rolle nicht lesbar/unbekannt -> niedrigste Stufe (der Broker lehnt ohnehin ab)
+    return os.environ.get("ADC_BRAIN_CLASS", "Internal")
+
+
+def brain_search(query, run, role_id=None):
     """Wissensbasis (Second Brain) nur ueber den Broker (ADC_BRAIN_SOCKET): Klasse = Freigabegrenze dieses Agenten.
     Fehler/Ablehnung -> keine Treffer (der Lauf geht ohne Kontext weiter, nie mit ungeprueftem Kontext)."""
     path = os.environ.get("ADC_BRAIN_SOCKET")
     if not path:
         return [], None
     req = {"tool": "brain.search", "query": query[:1000], "k": int(os.environ.get("ADC_BRAIN_K", "4")),
-           "class": os.environ.get("ADC_BRAIN_CLASS", "Internal"), "run_id": run}
+           "class": role_clearance(role_id), "role": role_id, "run_id": run}
     try:
         with socket.socket(socket.AF_UNIX) as s:
             s.settimeout(120)
@@ -78,7 +92,7 @@ def main():
     docs = sorted(INPUT_DIR.glob("*.md"))[:10]
     body = "\n\n".join(f"### Datei: {p.name}\n{p.read_text()[:4000]}" for p in docs)
     run = os.environ.get("PAPERCLIP_RUN_ID", time.strftime("%Y%m%dT%H%M%S"))
-    hits, brain_error = brain_search(os.environ.get("ADC_BRAIN_QUERY") or f"{task}\n{body[:600]}", run)
+    hits, brain_error = brain_search(os.environ.get("ADC_BRAIN_QUERY") or f"{task}\n{body[:600]}", run, ROLE_IDS[role])
     prompt = f"{task}\n\n{body}" + (f"\n\n{brain_block(hits)}" if hits else "")
     data_class, class_reason = classify_prompt(prompt, run, role)
     context_class = max((h["class"] for h in hits), key=ORDER.index, default=None)

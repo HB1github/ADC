@@ -5,6 +5,7 @@
 //! gegen explizit konfigurierte Hosts (Prototyp: lokaler Mock-Dienst). Keine echten Dienste/Credentials.
 use crate::audit::sign::AuditSigner;
 use crate::audit::AuditLog;
+use crate::roles::Roles;
 use crate::router::classes::DataClass;
 use crate::router::classify::classify_rules;
 use crate::router::client::{LlmClient, OllamaClient};
@@ -40,6 +41,8 @@ pub struct Broker {
     creds: HashMap<String, String>,
     brain: Option<BrainCfg>,
     embedder: Option<Box<dyn LlmClient>>,
+    /// Rollen (Iteration 6): ist gesetzt, braucht jeder Aufruf eine bekannte, aktive Rolle mit diesem Tool; ihre Freigabe ist die Obergrenze.
+    roles: Option<Roles>,
 }
 
 impl Broker {
@@ -94,12 +97,40 @@ impl Broker {
                 (Some(cfg), emb)
             }
         };
+        let roles = match c.get("roles_file").and_then(Value::as_str) {
+            Some(p) => Some(Roles::from_json(
+                &std::fs::read_to_string(p).map_err(|e| format!("roles_file: {e}"))?,
+            )?),
+            None => None,
+        };
         Ok(Self {
             tools,
             creds: cr,
             brain: brain_cfg,
             embedder,
+            roles,
         })
+    }
+
+    pub fn set_roles(&mut self, r: Roles) {
+        self.roles = Some(r);
+    }
+
+    /// Rollenpruefung: ohne konfigurierte Rollen unveraendert; sonst Rolle/Tool/Freigabe erzwingen (Aufrufer-Klasse <= Rollen-Freigabe).
+    fn role_gate(
+        &self,
+        req: &Value,
+        tool: &str,
+        class: Option<DataClass>,
+    ) -> Result<(), &'static str> {
+        let Some(roles) = &self.roles else {
+            return Ok(());
+        };
+        let clearance = roles.check(req.get("role").and_then(Value::as_str), tool)?;
+        match class {
+            Some(c) if c > clearance => Err("class_exceeds_role"),
+            _ => Ok(()),
+        }
     }
 
     /// Embedding-Client fuer `brain.search` (Standard: Ollama aus der Konfiguration; Tests setzen einen Mock).
@@ -117,6 +148,7 @@ impl Broker {
         let h = |s: &str| hex::encode(Sha256::digest(s.as_bytes()));
         let tool = req.get("tool").and_then(Value::as_str).unwrap_or("");
         let run_id = req.get("run_id").and_then(Value::as_str).unwrap_or("");
+        let role = req.get("role").and_then(Value::as_str).unwrap_or("");
         let arg = |k: &str| req.get(k).and_then(Value::as_str).unwrap_or("");
         let outcome: Result<Value, String> = (|| {
             let cfg = self.brain.as_ref().ok_or("tool_not_allowed")?;
@@ -128,6 +160,8 @@ impl Broker {
                 .and_then(Value::as_str)
                 .and_then(DataClass::parse)
                 .ok_or("missing_or_unknown_class")?;
+            self.role_gate(req, tool, Some(class))
+                .map_err(str::to_string)?;
             if class > cfg.max_class {
                 return Err("class_too_high".into());
             }
@@ -176,11 +210,11 @@ impl Broker {
         let (resp, payload) = match outcome {
             Err(reason) => (
                 json!({"ok": false, "error": format!("denied:{reason}")}),
-                json!({"run_id": run_id, "tool": tool, "subject_sha256": h(subject), "decision": "deny", "reason": reason}),
+                json!({"run_id": run_id, "role": role, "tool": tool, "subject_sha256": h(subject), "decision": "deny", "reason": reason}),
             ),
             Ok(v) => {
                 let n = v.get("hits").and_then(Value::as_array).map(Vec::len);
-                let p = json!({"run_id": run_id, "tool": tool, "subject_sha256": h(subject), "decision": "allow", "hits": n, "resp_sha256": h(&v.to_string())});
+                let p = json!({"run_id": run_id, "role": role, "tool": tool, "subject_sha256": h(subject), "decision": "allow", "hits": n, "resp_sha256": h(&v.to_string())});
                 (v, p)
             }
         };
@@ -203,6 +237,7 @@ impl Broker {
             .and_then(DataClass::parse)
             .ok_or("missing_or_unknown_class")?;
         let cfg = self.tools.get(tool).ok_or("tool_not_allowed")?;
+        self.role_gate(req, tool, Some(class))?;
         if !cfg.paths.iter().any(|p| p == path) {
             return Err("path_not_allowed");
         }
@@ -258,6 +293,7 @@ impl Broker {
     ) -> Result<Value, rusqlite::Error> {
         let req: Value = serde_json::from_str(line).unwrap_or(Value::Null);
         let run_id = req.get("run_id").and_then(Value::as_str).unwrap_or("");
+        let role = req.get("role").and_then(Value::as_str).unwrap_or("");
         let tool = req.get("tool").and_then(Value::as_str).unwrap_or("");
         let path = req.get("path").and_then(Value::as_str).unwrap_or("");
         if tool.starts_with("brain.") || (self.brain.is_some() && tool.is_empty()) {
@@ -267,12 +303,12 @@ impl Broker {
         let (resp, payload) = match self.decide(&req) {
             Err(reason) => (
                 json!({"ok": false, "error": format!("denied:{reason}")}),
-                json!({"run_id": run_id, "tool": tool, "path_sha256": h(path), "decision": "deny", "reason": reason}),
+                json!({"run_id": run_id, "role": role, "tool": tool, "path_sha256": h(path), "decision": "deny", "reason": reason}),
             ),
             Ok((cfg, cred)) => match Self::fetch(cfg, path, &cred) {
                 Err(e) => (
                     json!({"ok": false, "error": "upstream_error"}),
-                    json!({"run_id": run_id, "tool": tool, "path_sha256": h(path), "decision": "allow", "reason": "upstream_error", "error_sha256": h(&e)}),
+                    json!({"run_id": run_id, "role": role, "tool": tool, "path_sha256": h(path), "decision": "allow", "reason": "upstream_error", "error_sha256": h(&e)}),
                 ),
                 Ok((status, body)) => {
                     let mut out = body.replace(&cred, "[REDACTED]");
@@ -283,7 +319,7 @@ impl Broker {
                     }
                     (
                         json!({"ok": true, "status": status, "body": out, "filtered": filtered}),
-                        json!({"run_id": run_id, "tool": tool, "path_sha256": h(path), "decision": "allow", "status": status, "resp_sha256": h(&out), "filtered": filtered}),
+                        json!({"run_id": run_id, "role": role, "tool": tool, "path_sha256": h(path), "decision": "allow", "status": status, "resp_sha256": h(&out), "filtered": filtered}),
                     )
                 }
             },

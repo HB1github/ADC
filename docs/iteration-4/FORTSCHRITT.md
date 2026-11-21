@@ -13,3 +13,6 @@ Start 2026-11-21, Branch `iteration-4` (von `iteration-3`). Freigabe: Iteration 
 
 ## WP6 Produktiv-Haertung (2026-11-21)
 Sign-up in der produktiven Instanz zu (Test 400), Skill-Policy mit Agent getestet (Befund: Legacy-Grants umgehen Default-Deny, explizite Deny-Regeln wirken; Policy aktiv), ADR-0026 (MFA-Kompensation, proposed), `adc_anchor.sh` (getestet, Erstanker H6 offen). Demo fuer Hakan: Plugin auf der echten Kette konfiguriert, 2 Demo-Anfragen (`demo-1` hoch, `demo-2` niedrig), Demo-Approver-Key in der VM (`~/adc-wp1b/run/demo-approver.key`, Wegwerf), `allowedUserIds` = Board-Nutzer.
+
+## WP4 Klassifizierung (2026-11-21)
+Holdout 11 verworfen (Zweitlabel 861/861 identisch, Unabhaengigkeit nicht belegt). Holdout 12 neu (831, Labels waehrend Zweitlabel nur in der VM, Kappa 0,988), versiegelt `8a05e3a`, eine Messung: Sicherheits-Gate NICHT bestanden (98,61 %, Schranke 2,60 %, Secret-Unterschreitung 2), Kosten ok (Internal exakt 89,0 %), Qualitaet ok. Details KLASSIFIZIERUNG_ERGEBNIS_IT4.md. Entscheidung Hakan: Nachbesserung + Holdout 13 oder Gate-Verfehlung dokumentieren (AK-O offen).

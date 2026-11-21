@@ -1,6 +1,6 @@
 # ADR-0025: Verbindliche Datenklassen-Definition (Vorschlag)
 
-- Status: `proposed` (Vorschlag an Hakan, noch nicht beschlossen)
+- Status: `accepted` (beschlossen durch Hakan, 2026-11-21)
 - Verantwortlicher (Entscheider): Hakan
 - Datum: 2026-11-21
 - Anlass: Blinde Holdouts 2-4 scheitern an der undefinierten Grenze Confidential/Restricted (siehe docs/iteration-2/KLASSIFIZIERUNG_ERGEBNIS.md). Master-Prompt nennt nur die Klassennamen.
@@ -33,3 +33,11 @@ Klasse = Schaden bei Offenlegung + Rechtsgrundlage. Bei Zweifel zwischen zwei Kl
 - `classify.rs`: Restricted-Regel "Personenbezug + Finanz/Beschwerde" und Confidential-Regel "Patent/F&E-Vorab" ergaenzen; Prompt auf diese Tabelle stuetzen.
 - Holdout 5 wird mit dieser Tabelle als Briefing erstellt und Altlabels (Holdout 1-4, v2) gegen sie geprueft; Abweichungen dokumentieren, nicht stillschweigend umlabeln.
 - Offene Punkte fuer Hakan: Tier-Zuordnung je Klasse, ob Kundendaten (B2C) pauschal Restricted sind (hier ja), Behandlung von B2B-Kontaktdaten.
+
+## Beschluss (Hakan, 2026-11-21)
+
+- Definition und Entscheidungsbaum wie oben angenommen.
+- B2C-Kundenpersonenbezug (Name + Kontakt/Finanz/Beschwerde) pauschal **Restricted**; B2B-Kontaktdaten ohne weiteren Personenbezug **Confidential**.
+- Tier je Klasse: Public/Internal duerfen Cloud-Tier, Confidential nur T0 ausser ausdrueckliche Freigabe, Restricted/Secret nur T0 [ANNAHME, in Router-Policy zu pruefen].
+- Klassennamen bleiben; Tabelle und Beispiele sind verbindlich in Prompt, Doku und Holdout-Briefings.
+- Kennzahlen (Option B, siehe KLASSIFIZIERUNG_VORSCHLAEGE.md): Sicherheits-Gate und Qualitaets-Gate getrennt, Abnahme auf sealed Holdout.

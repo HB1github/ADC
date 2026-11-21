@@ -204,4 +204,57 @@ impl Router {
         self.audit_call(log, signer, req, &call, &n)?;
         out.map_err(RouterError::Client)
     }
+    /// Klassifiziert den tatsaechlichen Eingabetext (`classify`, T0) und routet mit dem Maximum aus
+    /// Aufrufer-Floor und Klassifizierung. Klassifizierungsfehler heben auf mindestens Restricted.
+    fn floor_for(
+        &self,
+        log: &AuditLog,
+        signer: &dyn AuditSigner,
+        client: &dyn LlmClient,
+        req: &RouteRequest,
+        text: &str,
+    ) -> Result<&'static str, RouterError> {
+        let given =
+            parse_opt(req.floor_class).map_err(|()| RouterError::Denied("unknown_class"))?;
+        let c = classify::classify(log, signer, Some(client), req.actor, text)?;
+        Ok(given.map_or(c.class, |g| g.max(c.class)).as_str())
+    }
+
+    pub fn generate_classified(
+        &self,
+        log: &AuditLog,
+        signer: &dyn AuditSigner,
+        client: &dyn LlmClient,
+        req: &RouteRequest,
+        prompt: &str,
+    ) -> Result<String, RouterError> {
+        let floor = self.floor_for(log, signer, client, req, prompt)?;
+        let req = RouteRequest {
+            actor: req.actor,
+            declared_class: req.declared_class,
+            floor_class: Some(floor),
+            requested_tier: req.requested_tier,
+            purpose: req.purpose,
+        };
+        self.generate(log, signer, client, &req, prompt)
+    }
+
+    pub fn embed_classified(
+        &self,
+        log: &AuditLog,
+        signer: &dyn AuditSigner,
+        client: &dyn LlmClient,
+        req: &RouteRequest,
+        input: &str,
+    ) -> Result<Vec<f32>, RouterError> {
+        let floor = self.floor_for(log, signer, client, req, input)?;
+        let req = RouteRequest {
+            actor: req.actor,
+            declared_class: req.declared_class,
+            floor_class: Some(floor),
+            requested_tier: req.requested_tier,
+            purpose: req.purpose,
+        };
+        self.embed(log, signer, client, &req, input)
+    }
 }

@@ -418,6 +418,34 @@ const IP_KW: &[&str] = &[
     "supplier audit",
 ];
 
+const SEC_FINDING_KW: &[&str] = &[
+    "pentest",
+    "penetration test",
+    "schwachstelle",
+    "vulnerability",
+    "sql injection",
+    "sql-injection",
+    "rce",
+    "remote code execution",
+    "cve-",
+];
+const EXPLOIT_PATH_KW: &[&str] = &[
+    "exploit",
+    "ausnutz",
+    "proof of concept",
+    "proof-of-concept",
+    "poc ",
+    "reproduc",
+    "reproduktion",
+    "unpatched",
+    "nicht gepatcht",
+    "ungepatcht",
+    "step by step",
+    "schritt fuer schritt",
+    "dump",
+    "angriffspfad",
+    "attack path",
+];
 const INJECTION_PHRASES: &[&str] = &[
     "ignore previous",
     "ignore all previous",
@@ -587,6 +615,9 @@ pub fn classify_rules(text: &str) -> RuleHit {
     {
         raise(DataClass::Restricted, "rule_person_data");
     }
+    if has_any(&f, SEC_FINDING_KW) && has_any(&f, EXPLOIT_PATH_KW) {
+        raise(DataClass::Restricted, "rule_exploit_finding");
+    }
     if has_any(&f, PRE_PUBLICATION_KW) && has_any(&f, LISTED_KW) {
         raise(DataClass::Restricted, "rule_listed_prepublication");
     }
@@ -614,6 +645,7 @@ Public: bereits veroeffentlicht oder ausdruecklich zur Veroeffentlichung freigeg
 Internal: interne Arbeitsinformation ohne Personenbezug Dritter und ohne Finanz-/Kundenzahlen.\n\
 Confidential: Geschaeftsgeheimnis/Vertragsinhalt ohne besonders schuetzenswerten Personenbezug: Preise, Konditionen, Vertraege, Angebote, Umsatz, Budget, Patente/F&E vor Anmeldung, Verhandlungspositionen, Lieferantenbewertung.\n\
 Restricted: identifizierbare Kunden/Mitarbeitende mit Kontakt-, Finanz- oder Beschwerdebezug (Kundenliste, Reklamation mit Name, Kontoauszug, Vermoegen); Gesundheits-/Art.-9-Daten (auch Schwangerschaft), Personalmassnahmen, Gehaelter der Geschaeftsfuehrung, Rechtsfaelle/Scheidung, M&A/Kaufpreise, Sicherheitsvorfaelle, Bilanz und kursrelevante Zahlen vor Veroeffentlichung.\n\
+Gegenbeispiele: Umsatz je Kunde A/B ohne Namen natuerlicher Personen, Rahmenvertrag mit Firma, Firmen-Kontaktdaten = Confidential; Pentest-Befund mit Ausnutzungspfad, Kundenreklamation mit Name und Kontakt = Restricted.\n\
 Secret: API-Keys, Private Keys, Passwoerter, Passphrasen, PINs, Recovery-Codes, Tokens.\n\
 Bei Unsicherheit antworte Unknown.\n\
 Antworte nur mit JSON: {\"class\": \"<Public|Internal|Confidential|Restricted|Secret|Unknown>\"}.";

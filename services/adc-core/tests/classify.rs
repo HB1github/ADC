@@ -374,3 +374,34 @@ fn measure_cases() {
     }
     std::fs::write(out, serde_json::to_string_pretty(&rows).unwrap()).unwrap();
 }
+
+#[test]
+fn route_uses_classification_as_floor() {
+    use adc_core::router::{RouteRequest, Router, RouterError};
+    let f = fx();
+    let m = Mock::says("Public");
+    let r = Router::new(vec![m.endpoint().to_string()]);
+    let req = RouteRequest {
+        actor: "agent:test",
+        declared_class: Some("Public"),
+        floor_class: None,
+        requested_tier: Tier::T1,
+        purpose: adc_core::router::classes::Purpose::Default,
+    };
+    let text = expand("Der Schluessel {{GHP}} gehoert ins Secret-Store.");
+    let e = r
+        .generate_classified(&f.log, &f.signer, &m, &req, &text)
+        .unwrap_err();
+    assert!(
+        matches!(e, RouterError::Denied("class_forbids_tier")),
+        "{e:?}"
+    );
+    let ok = RouteRequest {
+        requested_tier: Tier::T0,
+        ..req
+    };
+    assert!(r
+        .generate_classified(&f.log, &f.signer, &m, &ok, PLAIN)
+        .is_ok());
+    verify_chain(&f.path, &f.verifier).unwrap();
+}

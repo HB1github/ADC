@@ -70,3 +70,11 @@ Umfang: `services/adc-core/src/hitl/{mod,token}.rs`, `tests/hitl_selfapproval.rs
 AK3 belegt (Tests `valid_token_approves_and_is_audited`, `agent_cannot_self_approve_with_own_key`, `wrong_diff_hash_or_issue_is_rejected`, `replay_is_rejected`, `author_equals_approver_is_rejected`, E2E HAK-5). AK8 fuer HITL/Linear belegt: jede Mutation `intent`+`done`/`failed`, Kette verifiziert.
 
 Offen/Annahmen: (1) Wegwerf-Pubkey-Konfiguration im Test; Hakans echte Signatur nicht ausgefuehrt, Befehl in `services/linear-bridge/README.md` (PKCS#8-Format der `.pem` ist Annahme). (2) Dienst-Signierschluessel des Gateways ist in E2E ein Wegwerf-Seed in `~/adc-e2e` (VM); Produktivschluessel/H6 offen. (3) Flache Labels statt Linear-Gruppen (Exklusivitaet [OFFEN] laut research/04); Gateway setzt `hitl:*` exklusiv. (4) Dummy-Issue HAK-5 und 3 Kommentare bleiben im Sandbox-Team (kein Loeschen erlaubt). (5) Reconcile meldet manuelles `Approved` nur per Audit+Kommentar, setzt es nicht zurueck. (6) Linear-Key lag nur in `~/adc-keys/linear.key` (VM, 0600), nach den Tests geloescht. (7) Bridge nutzt Linear-Personal-Key (kein OAuth-App-Token).
+
+## WP7 Ollama-Benchmark-Gate AK7 (2026-11-21, Messung VM -> Host-Ollama, nichts committet)
+
+| WP | Befehl | Ergebnis |
+|---|---|---|
+| WP7 AK7 | `python3 -I tests/benchmark/ollama_bench.py --out out {ps,vram,tps,ttft,toolcall,classify} qwen3.5:9b / qwen3.5:4b`, `embed bge-m3`, `soak qwen3.5:9b --minutes 60 --interval 6` (VM, `http://10.0.2.2:11434`); Host: `nvidia-smi`-Sampler 1 s + Watchdog (Abbruch > 85 C) | Details/Tabelle `docs/iteration-1/BENCHMARK_ERGEBNIS.md`, Rohdaten `docs/iteration-1/benchmark-raw/`. Bestanden: GPU 100 %, VRAM, Tokens/s, TTFT, Tool-Calling 9b, Klassifizierung 9b, Dauerlast. Verfehlt: Tool-Calling 4b (87,5 %), Klassifizierung 4b (Recall Restricted/Confidential/Secret 85,7 %, 6 Fehlrouting nach unten, alle Restricted -> Confidential) |
+
+Offen: Deutsch-Qualitaet (manuelle Bewertung durch Hakan) nicht Teil dieses Laufs; `gitleaks` auf dem Host nicht vorhanden, Secret-Scan der neuen Dateien nur per Sichtpruefung (Dummy-Werte).

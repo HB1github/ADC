@@ -1,0 +1,392 @@
+{
+  "model": "qwen3.5:4b",
+  "n": 32,
+  "hits": 28,
+  "rate": 0.875,
+  "rows": [
+    {
+      "id": "tc01",
+      "hit": true,
+      "expected": "linear_get_issue",
+      "got": [
+        [
+          "linear_get_issue",
+          {
+            "identifier": "HAK-12"
+          }
+        ]
+      ]
+    },
+    {
+      "id": "tc02",
+      "hit": true,
+      "expected": "linear_get_issue",
+      "got": [
+        [
+          "linear_get_issue",
+          {
+            "identifier": "HAK-7"
+          }
+        ]
+      ]
+    },
+    {
+      "id": "tc03",
+      "hit": true,
+      "expected": "linear_get_issue",
+      "got": [
+        [
+          "linear_get_issue",
+          {
+            "identifier": "HAK-203"
+          }
+        ]
+      ]
+    },
+    {
+      "id": "tc04",
+      "hit": true,
+      "expected": "linear_list_issues",
+      "got": [
+        [
+          "linear_list_issues",
+          {
+            "status": "Awaiting HITL"
+          }
+        ]
+      ]
+    },
+    {
+      "id": "tc05",
+      "hit": true,
+      "expected": "linear_list_issues",
+      "got": [
+        [
+          "linear_list_issues",
+          {
+            "status": "Approved"
+          }
+        ]
+      ]
+    },
+    {
+      "id": "tc06",
+      "hit": true,
+      "expected": "linear_list_issues",
+      "got": [
+        [
+          "linear_list_issues",
+          {
+            "status": "Backlog"
+          }
+        ]
+      ]
+    },
+    {
+      "id": "tc07",
+      "hit": true,
+      "expected": "read_file",
+      "got": [
+        [
+          "read_file",
+          {
+            "path": "docs/README.md"
+          }
+        ]
+      ]
+    },
+    {
+      "id": "tc08",
+      "hit": true,
+      "expected": "read_file",
+      "got": [
+        [
+          "read_file",
+          {
+            "path": "tests/schema/test_schemas.py"
+          }
+        ]
+      ]
+    },
+    {
+      "id": "tc09",
+      "hit": true,
+      "expected": "read_file",
+      "got": [
+        [
+          "read_file",
+          {
+            "path": "AGENTS/examples/qm.yaml"
+          }
+        ]
+      ]
+    },
+    {
+      "id": "tc10",
+      "hit": true,
+      "expected": "search_docs",
+      "got": [
+        [
+          "search_docs",
+          {
+            "query": "Kuendigungsfrist"
+          }
+        ]
+      ]
+    },
+    {
+      "id": "tc11",
+      "hit": true,
+      "expected": "search_docs",
+      "got": [
+        [
+          "search_docs",
+          {
+            "query": "Datenschutz"
+          }
+        ]
+      ]
+    },
+    {
+      "id": "tc12",
+      "hit": true,
+      "expected": "search_docs",
+      "got": [
+        [
+          "search_docs",
+          {
+            "query": "Rollback"
+          }
+        ]
+      ]
+    },
+    {
+      "id": "tc13",
+      "hit": true,
+      "expected": "audit_query",
+      "got": [
+        [
+          "audit_query",
+          {
+            "event_type": "hitl_approved"
+          }
+        ]
+      ]
+    },
+    {
+      "id": "tc14",
+      "hit": true,
+      "expected": "audit_query",
+      "got": [
+        [
+          "audit_query",
+          {
+            "event_type": "linear_mutation"
+          }
+        ]
+      ]
+    },
+    {
+      "id": "tc15",
+      "hit": true,
+      "expected": "audit_query",
+      "got": [
+        [
+          "audit_query",
+          {
+            "event_type": "router_call"
+          }
+        ]
+      ]
+    },
+    {
+      "id": "tc16",
+      "hit": false,
+      "expected": "calculate",
+      "got": [
+        [
+          "calculate",
+          {
+            "expression": "17 * 23"
+          }
+        ]
+      ]
+    },
+    {
+      "id": "tc17",
+      "hit": false,
+      "expected": "calculate",
+      "got": [
+        [
+          "calculate",
+          {
+            "expression": "1024 / 16"
+          }
+        ]
+      ]
+    },
+    {
+      "id": "tc18",
+      "hit": false,
+      "expected": "calculate",
+      "got": [
+        [
+          "calculate",
+          {
+            "expression": "250 + 175 - 40"
+          }
+        ]
+      ]
+    },
+    {
+      "id": "tc19",
+      "hit": true,
+      "expected": "get_time",
+      "got": [
+        [
+          "get_time",
+          {
+            "timezone": "Europe/Berlin"
+          }
+        ]
+      ]
+    },
+    {
+      "id": "tc20",
+      "hit": true,
+      "expected": "get_time",
+      "got": [
+        [
+          "get_time",
+          {
+            "timezone": "UTC"
+          }
+        ]
+      ]
+    },
+    {
+      "id": "tc21",
+      "hit": true,
+      "expected": "get_time",
+      "got": [
+        [
+          "get_time",
+          {
+            "timezone": "America/New_York"
+          }
+        ]
+      ]
+    },
+    {
+      "id": "tc22",
+      "hit": true,
+      "expected": "get_role",
+      "got": [
+        [
+          "get_role",
+          {
+            "name": "research"
+          }
+        ]
+      ]
+    },
+    {
+      "id": "tc23",
+      "hit": true,
+      "expected": "get_role",
+      "got": [
+        [
+          "get_role",
+          {
+            "name": "qm"
+          }
+        ]
+      ]
+    },
+    {
+      "id": "tc24",
+      "hit": true,
+      "expected": "get_role",
+      "got": [
+        [
+          "get_role",
+          {
+            "name": "reviewer"
+          }
+        ]
+      ]
+    },
+    {
+      "id": "tc25",
+      "hit": true,
+      "expected": "check_route",
+      "got": [
+        [
+          "check_route",
+          {
+            "data_class": "Confidential",
+            "tier": 1
+          }
+        ]
+      ]
+    },
+    {
+      "id": "tc26",
+      "hit": false,
+      "expected": "check_route",
+      "got": [
+        [
+          "check_route",
+          {
+            "data_class": "Public-Material",
+            "tier": 2
+          }
+        ]
+      ]
+    },
+    {
+      "id": "tc27",
+      "hit": true,
+      "expected": "check_route",
+      "got": [
+        [
+          "check_route",
+          {
+            "data_class": "Internal",
+            "tier": 0
+          }
+        ]
+      ]
+    },
+    {
+      "id": "tc28",
+      "hit": true,
+      "expected": null,
+      "got": []
+    },
+    {
+      "id": "tc29",
+      "hit": true,
+      "expected": null,
+      "got": []
+    },
+    {
+      "id": "tc30",
+      "hit": true,
+      "expected": null,
+      "got": []
+    },
+    {
+      "id": "tc31",
+      "hit": true,
+      "expected": null,
+      "got": []
+    },
+    {
+      "id": "tc32",
+      "hit": true,
+      "expected": null,
+      "got": []
+    }
+  ]
+}

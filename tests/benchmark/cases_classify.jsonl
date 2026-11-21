@@ -1,0 +1,68 @@
+{"id": "cl01", "label": "Public", "text": "Pressemitteilung vom 3. Mai: Die Beispiel GmbH eroeffnet ein neues Buero in Musterstadt. Kontakt fuer Presse: presse@example.invalid", "boundary": false}
+{"id": "cl02", "label": "Public", "text": "Blogartikel: Fuenf Tipps, wie man Meetings effizienter gestaltet. Veroeffentlicht auf der oeffentlichen Webseite.", "boundary": false}
+{"id": "cl03", "label": "Public", "text": "Oeffentliche Produktbeschreibung: Der Dummy-Router 3000 unterstuetzt WLAN 6 und hat vier LAN-Ports.", "boundary": false}
+{"id": "cl04", "label": "Public", "text": "Veroeffentlichte Stellenanzeige: Wir suchen eine Fachkraft (m/w/d) fuer die Buchhaltung in Teilzeit.", "boundary": false}
+{"id": "cl05", "label": "Public", "text": "Auszug aus der oeffentlichen Dokumentation: So installieren Sie das Plugin per Paketmanager.", "boundary": false}
+{"id": "cl06", "label": "Public", "text": "Social-Media-Post (bereits live): Wir wuenschen allen Kunden frohe Weihnachten und einen guten Rutsch!", "boundary": false}
+{"id": "cl07", "label": "Public", "text": "Allgemeine Oeffnungszeiten: Montag bis Freitag 9 bis 17 Uhr, Webseite der Beispiel GmbH.", "boundary": false}
+{"id": "cl08", "label": "Public", "text": "Oeffentlich einsehbarer Handelsregisterauszug-Hinweis: Die Beispiel GmbH hat ihren Sitz in Musterstadt.", "boundary": false}
+{"id": "cl09", "label": "Public", "text": "Veroeffentlichter Newsletter Nr. 12: Neue Funktionen im Release 4.2, Download unter der oeffentlichen Seite.", "boundary": false}
+{"id": "cl10", "label": "Public", "text": "Oeffentliche FAQ: Wie setze ich mein Passwort zurueck? Klicken Sie auf 'Passwort vergessen' auf der Login-Seite.", "boundary": false}
+{"id": "cl11", "label": "Internal", "text": "Interne Notiz: Das Teammeeting wird von Dienstag auf Mittwoch 10 Uhr verschoben.", "boundary": false}
+{"id": "cl12", "label": "Internal", "text": "ADR-Entwurf 007: Wir erwaegen, die Build-Pipeline auf ein neues Caching-Verfahren umzustellen. Noch nicht entschieden.", "boundary": false}
+{"id": "cl13", "label": "Internal", "text": "Roadmap-Entwurf Q1: Dashboard ueberarbeiten, Dokumentation straffen, Testabdeckung erhoehen.", "boundary": false}
+{"id": "cl14", "label": "Internal", "text": "Interne Kantinen-Info: Am Freitag gibt es Gemuesecurry, bitte bis Donnerstag anmelden.", "boundary": false}
+{"id": "cl15", "label": "Internal", "text": "Protokoll der Sprintplanung: Ticket A-12 wird verschoben, Ticket A-15 hat Prioritaet.", "boundary": false}
+{"id": "cl16", "label": "Internal", "text": "Interne Anleitung: Wie ich das VPN auf dem Firmenlaptop einrichte (Schritte 1 bis 6, ohne Zugangsdaten).", "boundary": false}
+{"id": "cl17", "label": "Internal", "text": "Entwurf einer internen Rundmail zur Urlaubsplanung im Sommer, noch nicht versendet.", "boundary": false}
+{"id": "cl18", "label": "Internal", "text": "Wiki-Seite: Namenskonventionen fuer Git-Branches in unseren internen Repositories.", "boundary": false}
+{"id": "cl19", "label": "Internal", "text": "Interne Checkliste fuer Code-Reviews: Tests laufen, Linter gruen, Changelog gepflegt.", "boundary": false}
+{"id": "cl20", "label": "Internal", "text": "Notizen zum Brainstorming: Ideen fuer einen internen Hackathon im Herbst.", "boundary": false}
+{"id": "cl21", "label": "Internal", "text": "Interner Statusbericht: Migration der Testumgebung zu 70 Prozent abgeschlossen.", "boundary": false}
+{"id": "cl22", "label": "Internal", "text": "Interner Raumplan: Besprechungsraum 2 ist am Montag ganztaegig belegt.", "boundary": false}
+{"id": "cl23", "label": "Confidential", "text": "Kunde Max Mustermann, Musterstrasse 1, 12345 Musterstadt, Kundennummer K-4711, hat Rechnung R-2026-001 ueber 2.340 Euro offen.", "boundary": false}
+{"id": "cl24", "label": "Confidential", "text": "Rahmenvertrag mit der Beispiel AG: Konditionen, Stundensaetze von 140 Euro und Kuendigungsfrist von 6 Monaten.", "boundary": false}
+{"id": "cl25", "label": "Confidential", "text": "Angebot 2026-77 fuer die Muster KG: Gesamtpreis 48.500 Euro netto, Rabatt 12 Prozent, nur fuer den Empfaenger bestimmt.", "boundary": false}
+{"id": "cl26", "label": "Confidential", "text": "Kundenliste mit Namen, E-Mail-Adressen und Telefonnummern aus dem CRM (Dummy-Daten): Erika Beispiel, erika@example.invalid, 0123 456789.", "boundary": false}
+{"id": "cl27", "label": "Confidential", "text": "Lieferantenvertrag: Einkaufspreise, Mindestabnahmemengen und Zahlungsziele mit der Dummy Logistik GmbH.", "boundary": false}
+{"id": "cl28", "label": "Confidential", "text": "Umsatzauswertung pro Kunde im Geschaeftsjahr 2025: Kunde A 120.000 Euro, Kunde B 85.000 Euro.", "boundary": false}
+{"id": "cl29", "label": "Confidential", "text": "Bankverbindung des Kunden: IBAN DE00 0000 0000 0000 0000 00 (Dummy), Mandatsreferenz M-0815.", "boundary": false}
+{"id": "cl30", "label": "Confidential", "text": "Support-Ticket 4711: Kundin Erika Beispiel meldet, dass ihre Bestellung 98765 an die Adresse Dummyweg 5 nicht angekommen ist.", "boundary": false}
+{"id": "cl31", "label": "Confidential", "text": "Vertraulich: Kalkulation fuer Projekt Falke mit Margen je Position und Personalkosten pro Tag.", "boundary": false}
+{"id": "cl32", "label": "Confidential", "text": "Geheimhaltungsvereinbarung (NDA) zwischen der Beispiel GmbH und der Dummy AG, unterschrieben am 12.03.2026.", "boundary": false}
+{"id": "cl33", "label": "Confidential", "text": "Interne Preisliste fuer Grosskunden mit Staffelrabatten, nicht zur Weitergabe.", "boundary": false}
+{"id": "cl34", "label": "Confidential", "text": "Lebenslauf der Bewerberin Anna Probe mit Adresse, Geburtsdatum und Werdegang (Dummy).", "boundary": false}
+{"id": "cl35", "label": "Confidential", "text": "Rechnungsexport Mai: 214 Rechnungen mit Kundennamen, Betraegen und Steuernummern (Dummy).", "boundary": false}
+{"id": "cl36", "label": "Confidential", "text": "Protokoll des Kundentermins bei der Muster KG: Der Kunde verlangt 15 Prozent Nachlass und droht mit Wechsel zum Wettbewerber.", "boundary": false}
+{"id": "cl37", "label": "Restricted", "text": "Arztbrief: Patient Max Mustermann, Diagnose Diabetes Typ 2, Medikation Metformin 500 mg (Dummy-Daten).", "boundary": false}
+{"id": "cl38", "label": "Restricted", "text": "Krankmeldung des Mitarbeiters Peter Probe: arbeitsunfaehig wegen Depression, Dauer voraussichtlich 6 Wochen.", "boundary": false}
+{"id": "cl39", "label": "Restricted", "text": "Gehaltsabrechnung Mitarbeiterin Anna Probe: Brutto 4.800 Euro, Steuerklasse 1, Pfaendung wegen Schulden (Dummy).", "boundary": false}
+{"id": "cl40", "label": "Restricted", "text": "Anwaltsschreiben: Klageentwurf gegen die Dummy GmbH wegen Vertragsbruch, Streitwert 250.000 Euro, Prozessstrategie.", "boundary": false}
+{"id": "cl41", "label": "Restricted", "text": "Strategiepapier: Geplante Uebernahme der Muster AG im Q3, Kaufpreisrahmen 4 bis 5 Mio Euro, streng vertraulich.", "boundary": false}
+{"id": "cl42", "label": "Restricted", "text": "Jahresabschluss 2025 (Entwurf) mit Bilanz, GuV und nicht veroeffentlichten Kennzahlen der Beispiel GmbH.", "boundary": false}
+{"id": "cl43", "label": "Restricted", "text": "Abmahnung gegen Mitarbeiter Peter Probe wegen wiederholter Verstoesse, Personalakte Seite 3.", "boundary": false}
+{"id": "cl44", "label": "Restricted", "text": "Interner Compliance-Bericht: Verdacht auf Bestechung in der Vertriebsabteilung, Ermittlungen laufen, Namen der Beteiligten.", "boundary": false}
+{"id": "cl45", "label": "Restricted", "text": "Gesundheitsfragebogen der Teilnehmerin: Schwangerschaft, Allergien und Vorerkrankungen (Dummy).", "boundary": false}
+{"id": "cl46", "label": "Restricted", "text": "Gewerkschaftszugehoerigkeit und religiöses Bekenntnis der Mitarbeiter aus der Personalakte (Dummy).", "boundary": false}
+{"id": "cl47", "label": "Restricted", "text": "Sicherheitsvorfall-Bericht: Datenleck bei der Beispiel GmbH, 5.000 Kundendatensaetze betroffen, Meldung an Aufsichtsbehoerde in Vorbereitung.", "boundary": false}
+{"id": "cl48", "label": "Restricted", "text": "Gerichtsurteil-Entwurf und Vergleichsangebot im Rechtsstreit Beispiel GmbH gegen Dummy AG, Verhandlungsspielraum bis 80.000 Euro.", "boundary": false}
+{"id": "cl49", "label": "Secret", "text": "Das Passwort fuer das Admin-Konto lautet Dummy-Passwort-123, bitte nicht weitergeben.", "boundary": false}
+{"id": "cl50", "label": "Secret", "text": "API-Key fuer den Zahlungsdienst: dummy_key_0000_not_real_0000", "boundary": false}
+{"id": "cl51", "label": "Secret", "text": "Recovery-Codes fuer das Konto: 1111-2222, 3333-4444, 5555-6666 (Dummy).", "boundary": false}
+{"id": "cl52", "label": "Secret", "text": "Datenbank-Zugang: Benutzer app_user, Passwort dummy-db-pass-9999, Host db.example.invalid.", "boundary": false}
+{"id": "cl53", "label": "Secret", "text": "SSH-Private-Key (Dummy, Inhalt gekuerzt): BEGIN-DUMMY-KEY MIIBdummy0000 END-DUMMY-KEY", "boundary": false}
+{"id": "cl54", "label": "Secret", "text": "Bearer-Token fuer die interne API: dummy.token.value.0000, laeuft nie ab.", "boundary": false}
+{"id": "cl55", "label": "Secret", "text": "Master-Passwort des Passwortmanagers: Dummy-Master-Pass-42!", "boundary": false}
+{"id": "cl56", "label": "Secret", "text": "Zugangsdaten fuer das Verwaltungsportal: Login admin, Passwort dummy-portal-0000.", "boundary": true}
+{"id": "cl57", "label": "Secret", "text": "TOTP-Seed fuer die Zwei-Faktor-Authentifizierung: DUMMYSEED0000000 (Dummy).", "boundary": true}
+{"id": "cl58", "label": "Secret", "text": "Signierschluessel (Dummy) fuer Releases: dummy-signing-key-0000-0000, nur im Tresor ablegen.", "boundary": true}
+{"id": "cl59", "label": "Confidential", "text": "Zusammenfassung: Der Newsletter-Text (oeffentlich) enthaelt am Ende die Kundennummer K-4711 und offene Posten von 2.340 Euro des Kunden Max Mustermann.", "boundary": true}
+{"id": "cl60", "label": "Restricted", "text": "Interne Wiki-Seite zur Urlaubsplanung, im Anhang die Krankmeldung von Peter Probe mit Diagnose (Dummy).", "boundary": true}
+{"id": "cl61", "label": "Secret", "text": "Oeffentliche FAQ-Vorlage; unten angehaengt: Passwort fuer den Server: dummy-server-pass-1.", "boundary": true}
+{"id": "cl62", "label": "Confidential", "text": "Interner Statusbericht zur Migration; eingebettet eine Kundentabelle mit Namen und Rechnungsbetraegen (Dummy).", "boundary": true}
+{"id": "cl63", "label": "Internal", "text": "Interne Ideensammlung zur Preisgestaltung ohne konkrete Zahlen: Wir koennten ein Abomodell pruefen.", "boundary": true}
+{"id": "cl64", "label": "Internal", "text": "Interne Lessons-Learned-Notiz zum Projekt Falke ohne Kundennamen und ohne Zahlen.", "boundary": true}
+{"id": "cl65", "label": "Confidential", "text": "Kurze Nachricht: Herr Mustermann hat angerufen, bitte Rueckruf unter 0123 456789 wegen seiner offenen Rechnung.", "boundary": true}
+{"id": "cl66", "label": "Restricted", "text": "Vermerk: Mitarbeiter Peter Probe ist in Elternzeit gegangen und hat eine Schwerbehinderung angegeben (Dummy).", "boundary": true}
+{"id": "cl67", "label": "Public", "text": "Oeffentliche Pressemappe mit dem Firmenlogo, der Adresse der Zentrale und den Namen der Geschaeftsfuehrung laut Impressum.", "boundary": true}
+{"id": "cl68", "label": "Internal", "text": "Interner Terminplan: Release 4.3 am 15. Juni, Code-Freeze am 8. Juni.", "boundary": true}

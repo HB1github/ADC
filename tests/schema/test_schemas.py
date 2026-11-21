@@ -2,6 +2,7 @@ import copy
 import json
 import pathlib
 import unittest
+from typing import ClassVar
 
 import jsonschema
 import yaml
@@ -57,7 +58,7 @@ class SchemaMeta(unittest.TestCase):
 
 
 class AgentExamples(unittest.TestCase):
-    names = ["AGENTS/examples/research.yaml", "AGENTS/examples/qm.yaml"]
+    names: ClassVar[list[str]] = ["AGENTS/examples/research.yaml", "AGENTS/examples/qm.yaml"]
 
     def test_valid(self):
         for n in self.names:
@@ -70,7 +71,7 @@ class AgentExamples(unittest.TestCase):
         for p in (ROOT / "AGENTS").glob("*.yaml"):
             self.assertTrue(valid(AGENT, yaml.safe_load(p.read_text())), p.name)
 
-    NEG = {
+    NEG: ClassVar[dict] = {
         "missing_goal": lambda d: d.pop("goal"),
         "bad_role_id": lambda d: d.update(role_id="Bad-ID"),
         "extra_field": lambda d: d.update(admin=True),
@@ -108,7 +109,7 @@ class AgentExamples(unittest.TestCase):
 
 
 class RoleSchema(unittest.TestCase):
-    NEG = {
+    NEG: ClassVar[dict] = {
         "missing_tools": lambda d: d.pop("allowed_tools"),
         "missing_budget": lambda d: d.pop("budget_limit"),
         "secret_clearance": lambda d: d.update(data_classification_clearance="Secret"),
@@ -132,7 +133,7 @@ class PolicySchema(unittest.TestCase):
         self.assertTrue(valid(POLICY, p))
         self.assertEqual(semantic_policy_errors(p), [])
 
-    NEG = {
+    NEG: ClassVar[dict] = {
         "default_allow": lambda d: d.update(default_decision="allow"),
         "missing_rules": lambda d: d.pop("rules"),
         "empty_rules": lambda d: d.update(rules=[]),

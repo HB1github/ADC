@@ -6,7 +6,7 @@ import tempfile
 import unittest
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
-import bridge  # noqa: E402
+import bridge
 
 CORE = os.environ.get("ADC_CORE_BIN")
 needs_core = unittest.skipUnless(CORE and os.path.exists(CORE), "ADC_CORE_BIN (adc-core) fehlt")
@@ -119,7 +119,7 @@ class ApproveWithRealCore(unittest.TestCase):
 
     def setUp(self):
         self.d = tempfile.TemporaryDirectory()
-        p = lambda n: os.path.join(self.d.name, n)  # noqa: E731
+        p = lambda n: os.path.join(self.d.name, n)
         self.hakan, agent = seed(), seed()
         with open(p("audit.key"), "w") as f:
             f.write(agent)

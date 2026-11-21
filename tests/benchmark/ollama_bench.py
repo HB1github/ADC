@@ -12,7 +12,16 @@ Aufruf: python3 ollama_bench.py [--host URL] [--out DIR] <cmd> [...]
   soak MODEL --minutes N   Dauerlast, Abbruch bei Fehlerserie oder Abbruchdatei
 Ergebnisse (JSON) landen in --out. Es wird ausschliesslich --host kontaktiert (Default Host-Ollama der VM).
 """
-import argparse, json, os, pathlib, shutil, statistics, subprocess, sys, time, urllib.request
+import argparse
+import json
+import os
+import pathlib
+import shutil
+import statistics
+import subprocess
+import sys
+import time
+import urllib.request
 
 HERE = pathlib.Path(__file__).resolve().parent
 NUM_CTX = 16384
@@ -94,7 +103,7 @@ class Client:
 
 def stats(xs):
     xs = sorted(xs)
-    p10 = xs[max(0, int(round(0.1 * (len(xs) - 1))))]
+    p10 = xs[max(0, round(0.1 * (len(xs) - 1)))]
     return {"n": len(xs), "median": statistics.median(xs), "p10": p10, "min": xs[0], "max": xs[-1],
             "mean": statistics.fmean(xs)}
 
@@ -113,7 +122,7 @@ def smi():
     if not shutil.which("nvidia-smi"):
         return None
     q = "memory.used,memory.total,temperature.gpu,power.draw,clocks.sm,clocks_throttle_reasons.active"
-    r = subprocess.run(["nvidia-smi", f"--query-gpu={q}", "--format=csv,noheader,nounits"], capture_output=True, text=True)
+    r = subprocess.run(["nvidia-smi", f"--query-gpu={q}", "--format=csv,noheader,nounits"], capture_output=True, text=True, check=False)
     return r.stdout.strip() or None
 
 

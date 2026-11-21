@@ -5,7 +5,13 @@ Liest nur Dummy-Markdown aus INPUT_DIR, fragt ausschliesslich das Host-Ollama
 (Allowlist 10.0.2.2:11434, nur /api/generate) und schreibt ein Markdown-Ergebnis
 nach OUT_DIR. Keine weiteren Schreib-, Netz- oder Shell-Pfade.
 """
-import argparse, hashlib, json, os, sys, time, urllib.request
+import argparse
+import hashlib
+import json
+import os
+import sys
+import time
+import urllib.request
 from pathlib import Path
 
 BASE = Path(os.environ.get("ADC_WP6_DIR", Path.home() / "adc-wp6"))

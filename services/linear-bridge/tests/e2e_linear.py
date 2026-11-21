@@ -11,7 +11,7 @@ import sys
 import tempfile
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
-import bridge  # noqa: E402
+import bridge
 
 CORE = os.environ["ADC_CORE_BIN"]
 

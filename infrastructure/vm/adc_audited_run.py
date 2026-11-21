@@ -9,7 +9,12 @@ Env: ADC_AUDIT_DB, ADC_AUDIT_KEY_FILE (Seed-Hex; nur Wegwerf-Schluessel in der V
      ADC_CORE_BIN (Default adc-core), ADC_AGENT (Default: adc_ollama_agent.py neben diesem Skript).
 Aufruf (Paperclip process-Adapter): adc_audited_run.py --role research|qm
 """
-import hashlib, json, os, subprocess, sys, time
+import hashlib
+import json
+import os
+import subprocess
+import sys
+import time
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -37,7 +42,7 @@ def main():
     env = {**os.environ, "PAPERCLIP_RUN_ID": run}
     append("run_start", actor, {"run_id": run, "role": role, "agent_sha256": sha(AGENT.read_bytes())})
     t0 = time.time()
-    p = subprocess.run([sys.executable, str(AGENT), *args], env=env, capture_output=True, text=True)
+    p = subprocess.run([sys.executable, str(AGENT), *args], env=env, capture_output=True, text=True, check=False)
     sys.stderr.write(p.stderr)
     sys.stdout.write(p.stdout)
     secs = round(time.time() - t0, 1)

@@ -1,5 +1,10 @@
 """Tests fuer adc_audited_run.py (Fake-Agent, kein Ollama). Braucht ADC_CORE_BIN (Release-Binary)."""
-import json, os, sqlite3, subprocess, sys, tempfile, unittest
+import os
+import sqlite3
+import subprocess
+import sys
+import tempfile
+import unittest
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -17,16 +22,16 @@ class T(unittest.TestCase):
         (self.d / "fake.py").write_text(FAKE)
         (self.d / "key").write_text(os.urandom(32).hex())
         self.db = self.d / "audit.db"
-        self.pub = subprocess.run([CORE, "pubkey"], input=(self.d / "key").read_text(), capture_output=True, text=True).stdout.strip()
+        self.pub = subprocess.run([CORE, "pubkey"], input=(self.d / "key").read_text(), capture_output=True, text=True, check=False).stdout.strip()
         self.env = {**os.environ, "ADC_AUDIT_DB": str(self.db), "ADC_AUDIT_KEY_FILE": str(self.d / "key"),
                     "ADC_CORE_BIN": CORE, "ADC_AGENT": str(self.d / "fake.py"), "FAKE_OUT": str(self.d / "out.md")}
 
     def run_wrapper(self, **extra):
         return subprocess.run([sys.executable, str(HERE / "adc_audited_run.py"), "--role", "qm"],
-                              env={**self.env, **extra}, capture_output=True, text=True)
+                              env={**self.env, **extra}, capture_output=True, text=True, check=False)
 
     def verify(self):
-        return subprocess.run([CORE, "verify", "--db", str(self.db), "--pubkey", self.pub], capture_output=True, text=True).returncode
+        return subprocess.run([CORE, "verify", "--db", str(self.db), "--pubkey", self.pub], capture_output=True, text=True, check=False).returncode
 
     def test_run_has_three_entries_and_verifies(self):
         self.assertEqual(self.run_wrapper().returncode, 0)

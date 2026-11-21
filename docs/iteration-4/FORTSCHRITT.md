@@ -24,3 +24,6 @@ Holdout 13 (nach Regelnachbesserung, eine Messung): Sicherheits-Gate NICHT besta
 
 ## Entscheidungen Hakan 2026-11-21 ("Freigabe fuer alle")
 ADR-0027 (Passkey) angenommen, Umsetzung in Iteration 5; PRs #2-#5 (iteration-1..4, gestapelt auf #1) erstellt, Merge nur durch Hakan; AK-O bleibt offen und berichtet (Empfehlung Weg 2); H6 (echter Schluessel, Erstanker, Rotation) macht Hakan selbst, Agent liest/erzeugt keinen echten Schluessel.
+
+## Passkey (ADR-0027, Iteration 5 Start)
+Pruefprimitive `webauthn.ts` mit 10 Tests (Software-Authenticator: gueltig, falsche Challenge/Origin/rpId, fehlende UP/UV, fremder Schluessel, kein ES256) bestanden. Naechste Schritte: Worker-Aktionen (Challenge, Registrierung, Freigabe/Fortsetzen per Passkey), UI, Nonce-Ablage, Test mit Handy durch Hakan (Adresse localhost:3100, Chrome/Chromium).

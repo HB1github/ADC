@@ -100,6 +100,16 @@ Wenn ein Agent etwas tun will, das eine Freigabe braucht (z. B. Daten an ein Clo
 - Im Browser: Dashboard-Widget oder `/ADC/adc` - gruen "Audit-Kette: verifiziert".
 - Im Terminal: `VM$ ~/adc-wp1b/bin/adc-core verify --db ~/adc-wp1b/run/audit.db --pubkey-file ~/adc-wp1b/run/audit.pub` -> `OK: N entries verified`. Jeder andere Text bedeutet: Kette veraendert oder beschaedigt -> Betrieb informieren, nichts loeschen.
 
+## 9a. Second Brain (Wissensbasis der Agenten)
+
+Das Second Brain ist ein Obsidian-Vault in Git (`second-brain/`, Markdown mit Pflicht-Frontmatter `data_class`, `owner`, `source`, `updated`; Regeln: `second-brain/README.md`). Agenten lesen es **nur** ueber den Broker bis zu ihrer Klassengrenze; sie schreiben nichts.
+
+- **Seite:** `http://localhost:3100/ADC/adc-brain` (nur lesend): Notizen und Abschnitte im Index, Klassenverteilung, Zugriffe und blockierte Zugriffe der letzten 24 Stunden, Auffaelligkeiten (nicht indexierte Notizen mit Grund, Injection-Verdacht), letzte Zugriffe.
+- **Vault pruefen (vor jedem Commit):** `python3 tests/brain/check_vault.py second-brain` (Exit 0 = sauber). Meldet fehlende Datenklasse, Secrets, kaputte Links, Injection-Formulierungen.
+- **Indexieren (VM):** `adc-core brain-index --vault <Vault> --index <index.db> --db <audit.db> --audit-key-file <Schluesseldatei>`. Notizen mit Secret oder ohne gueltige Klasse werden uebersprungen und auf der Seite gemeldet; Notizen mit Injection-Verdacht werden auf Restricted angehoben.
+- **Notiz loeschen (DSGVO):** Datei im Vault loeschen oder nach `99-Archive` verschieben und neu indexieren, oder sofort `adc-core brain-forget --index <index.db> --db <audit.db> --audit-key-file <Schluesseldatei> --path <Pfad>`; Inhalte werden physisch ueberschrieben.
+- **Wenn ein Agent nichts findet:** Seite "ADC Second Brain" -> "Blockierte Zugriffe" zeigt den Grund (z. B. `class_too_high`: die Notiz hat eine hoehere Klasse als die Freigabe des Agenten).
+
 ## 10. Betrieb (nur Admin)
 
 - **Snapshot vor Aenderungen:** VM ausschalten (`$ ssh -i ~/.ssh/adc_vm_key -p 2223 deb@127.0.0.1 'sudo poweroff'`, dann `$ while pgrep -x qemu-system-x86 >/dev/null; do sleep 2; done`), `$ qemu-img snapshot -c <name> /home/hb/adc-vm.qcow2`, `$ qemu-img snapshot -l /home/hb/adc-vm.qcow2`, VM wieder starten. Zurueck: `qemu-img snapshot -a <name> ...` (VM aus).

@@ -1,5 +1,6 @@
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
+import { dirname, join } from "node:path";
 import { definePlugin, runWorker } from "@paperclipai/plugin-sdk";
 import { createPasskeyService } from "./passkey.js";
 
@@ -12,7 +13,7 @@ const str = (v: unknown) => (typeof v === "string" ? v : null);
 type Cfg = {
   auditDb?: string; pubkeyFile?: string; anchorsFile?: string; coreBin?: string;
   auditKeyFile?: string; approverPubkeyFile?: string; approverId?: string; allowedUserIds?: string;
-  passkeyRpId?: string; passkeyOrigin?: string; passkeyAllowReplace?: string;
+  brainIndex?: string; passkeyRpId?: string; passkeyOrigin?: string; passkeyAllowReplace?: string;
 };
 
 /** adc-core aufrufen; liefert Erfolg + Ausgabe (stdout) bzw. Fehlertext (stderr). */
@@ -155,6 +156,26 @@ const plugin = definePlugin({
         { rpId: cfg.passkeyRpId || "localhost", origin: cfg.passkeyOrigin || "http://localhost:3100", allowReplace: cfg.passkeyAllowReplace === "true" },
       );
     };
+    /** Second Brain (nur lesend): Indexzustand aus `adc-core brain-status`, Zugriffe aus der Audit-Kette (nur Hashes/Zaehler). */
+    ctx.data.register("brain", async () => {
+      const cfg = await config();
+      const index = cfg.brainIndex || join(dirname(cfg.auditDb ?? "."), "brain", "index.db");
+      const st = core(cfg, ["brain-status", "--index", index]);
+      const events = loadExport(cfg, 1000).events;
+      const calls = events.filter((e) => e.event_type === "broker_call" && String(e.payload.tool ?? "").startsWith("brain."));
+      const day = Date.now() - 86_400_000;
+      const recent = calls.filter((e) => e.ts >= day);
+      const denied: Record<string, number> = {};
+      for (const e of recent) if (e.payload.decision === "deny") { const r = String(e.payload.reason ?? "?"); denied[r] = (denied[r] ?? 0) + 1; }
+      return {
+        index, available: st.ok, error: st.ok ? null : st.out.slice(0, 200), status: st.ok ? JSON.parse(st.out) : null,
+        searches_24h: recent.filter((e) => e.payload.tool === "brain.search").length,
+        reads_24h: recent.filter((e) => e.payload.tool === "brain.read").length,
+        denied_24h: denied,
+        forgets_24h: events.filter((e) => e.event_type === "brain_forget" && e.ts >= day).length,
+        recent: calls.slice(0, 15).map((e) => ({ ts: e.ts, tool: e.payload.tool, decision: e.payload.decision, reason: e.payload.reason ?? null, hits: e.payload.hits ?? null, run_id: e.payload.run_id ?? null })),
+      };
+    });
     ctx.data.register("passkey-status", async () => (await passkeys()).status());
     ctx.actions.register("passkey-register-options", async (_p, actx) => {
       const denied = guard(await config(), actx);

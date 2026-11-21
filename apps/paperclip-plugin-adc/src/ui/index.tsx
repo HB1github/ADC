@@ -494,3 +494,63 @@ export function AdcAgentsPage() {
     </main>
   );
 }
+
+export function AdcBrainSidebarLink(_p: PluginSidebarProps) { return <SideLink to="/adc-brain" label="ADC Second Brain" />; }
+
+type BrainRep = { indexed: number; unchanged: number; removed: number; skipped: { path: string; reason: string }[]; flagged: { path: string; flag: string }[] };
+type Brain = {
+  index: string; available: boolean; error: string | null;
+  status: { notes: number; chunks: number; by_class: Record<string, number>; last_run: { ts: number; report: BrainRep } | null } | null;
+  searches_24h: number; reads_24h: number; denied_24h: Record<string, number>; forgets_24h: number;
+  recent: { ts: number; tool: string; decision: string; reason: string | null; hits: number | null; run_id: string | null }[];
+};
+const SKIP_TEXT: Record<string, string> = {
+  frontmatter_missing: "Frontmatter fehlt", class_invalid: "Datenklasse fehlt/ungueltig", class_secret_forbidden: "Klasse Secret ist im Vault verboten",
+  field_missing: "Pflichtfeld fehlt (owner/source/updated)", secret_detected: "Secret im Text gefunden",
+};
+
+/** Second Brain (nur lesend): Indexstand, Zugriffe der Agenten, blockierte Zugriffe, uebersprungene und auffaellige Notizen. */
+export function AdcBrainPage() {
+  const { data, loading, error, refresh } = usePluginData<Brain>("brain", {});
+  if (loading) return <div className="p-6 text-sm">Lade ...</div>;
+  if (error || !data) return <div className="p-6 text-sm">Fehler: {error?.message}</div>;
+  const st = data.status;
+  const rep = st?.last_run?.report;
+  const deniedTotal = Object.values(data.denied_24h).reduce((a, b) => a + b, 0);
+  return (
+    <main className="p-6 space-y-4 max-w-5xl">
+      <div className="flex items-center justify-between">
+        <h1 className="text-lg font-semibold">ADC Second Brain</h1>
+        <button onClick={refresh} className={btn}>Aktualisieren</button>
+      </div>
+      {!data.available && <div className="rounded-md border p-3 text-sm">Kein Index gefunden ({data.index}). Zuerst indexieren: <code>adc-core brain-index ...</code>. {data.error}</div>}
+      {st && (
+        <>
+          <div className="grid gap-3" style={{ gridTemplateColumns: "repeat(auto-fill, minmax(190px, 1fr))" }}>
+            <div className="rounded-md border p-3"><div className="text-2xl font-semibold">{st.notes}</div><div className="text-xs text-muted-foreground">Notizen im Index ({st.chunks} Abschnitte)</div></div>
+            <div className="rounded-md border p-3"><div className="text-2xl font-semibold">{data.searches_24h + data.reads_24h}</div><div className="text-xs text-muted-foreground">Zugriffe 24 h ({data.searches_24h} Suchen, {data.reads_24h} Lesen)</div></div>
+            <div className="rounded-md border p-3"><div className="text-2xl font-semibold" style={{ color: deniedTotal ? "#c62828" : undefined }}>{deniedTotal}</div><div className="text-xs text-muted-foreground">Blockierte Zugriffe 24 h</div></div>
+            <div className="rounded-md border p-3"><div className="text-2xl font-semibold">{rep ? rep.skipped.length + rep.flagged.length : 0}</div><div className="text-xs text-muted-foreground">Uebersprungen/auffaellig (letzter Lauf)</div></div>
+          </div>
+          <div className="flex flex-wrap items-center gap-2 text-sm">Klassen: {Object.entries(st.by_class).map(([c, n]) => <span key={c}><Badge c={c} /> {n}</span>)}</div>
+          <div className="text-xs text-muted-foreground">Letzter Index-Lauf: {st.last_run ? when(st.last_run.ts * 1000) : "-"}{rep ? ` · neu ${rep.indexed}, unveraendert ${rep.unchanged}, entfernt ${rep.removed}` : ""}</div>
+          {Object.keys(data.denied_24h).length > 0 && <div className="text-sm">Ablehnungsgruende: {Object.entries(data.denied_24h).map(([r, n]) => `${r} (${n})`).join(", ")}</div>}
+          {rep && rep.skipped.length + rep.flagged.length > 0 && (
+            <>
+              <h2 className="text-sm font-semibold">Auffaelligkeiten im Vault</h2>
+              <table className="w-full border-collapse"><thead><tr>{["Notiz", "Befund"].map((h) => <Th key={h}>{h}</Th>)}</tr></thead>
+                <tbody>
+                  {rep.flagged.map((f) => <tr key={"f" + f.path}><Td mono>{f.path}</Td><Td>Prompt-Injection-Formulierung (auf Restricted angehoben)</Td></tr>)}
+                  {rep.skipped.map((f) => <tr key={"s" + f.path}><Td mono>{f.path}</Td><Td>{SKIP_TEXT[f.reason] ?? f.reason} (nicht indexiert)</Td></tr>)}
+                </tbody></table>
+            </>
+          )}
+        </>
+      )}
+      <h2 className="text-sm font-semibold">Letzte Zugriffe</h2>
+      <table className="w-full border-collapse"><thead><tr>{["Zeit", "Tool", "Entscheidung", "Grund/Treffer", "Lauf"].map((h) => <Th key={h}>{h}</Th>)}</tr></thead>
+        <tbody>{data.recent.map((r, i) => (<tr key={i}><Td>{when(r.ts)}</Td><Td>{r.tool}</Td><Td><span style={{ color: r.decision === "deny" ? "#c62828" : "#2e7d32" }}>{r.decision === "deny" ? "abgelehnt" : "erlaubt"}</span></Td><Td>{r.reason ?? (r.hits !== null ? `${r.hits} Treffer` : "-")}</Td><Td mono>{r.run_id ?? "-"}</Td></tr>))}</tbody></table>
+      <p className="text-xs text-muted-foreground">Nur lesend. Die Audit-Eintraege enthalten nur Hashes; Notizinhalte sehen Agenten ausschliesslich ueber den Broker bis zu ihrer Klassengrenze.</p>
+    </main>
+  );
+}

@@ -57,7 +57,8 @@ fn open_index(path: &Path) -> Result<Connection, BrainError> {
         "CREATE TABLE IF NOT EXISTS notes (path TEXT PRIMARY KEY, sha TEXT NOT NULL, class TEXT NOT NULL);
          CREATE TABLE IF NOT EXISTS chunks (id INTEGER PRIMARY KEY, path TEXT NOT NULL, ord INTEGER NOT NULL,
             heading TEXT NOT NULL, text TEXT NOT NULL, class TEXT NOT NULL, class_rank INTEGER NOT NULL, emb BLOB NOT NULL);
-         CREATE INDEX IF NOT EXISTS chunks_path ON chunks(path);",
+         CREATE INDEX IF NOT EXISTS chunks_path ON chunks(path);
+         CREATE TABLE IF NOT EXISTS report (id INTEGER PRIMARY KEY CHECK (id = 1), ts INTEGER NOT NULL, body TEXT NOT NULL);",
     )?;
     Ok(conn)
 }
@@ -228,6 +229,16 @@ pub fn index_vault(
         "flagged": rep.flagged.len(),
         "vault_sha256": hex_sha(&names.iter().map(|s| s.as_str()).collect::<Vec<_>>().join("\n")),
     });
+    let ts = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0, |d| d.as_secs() as i64);
+    let body = json!({"indexed": rep.indexed, "unchanged": rep.unchanged, "removed": rep.removed,
+        "skipped": rep.skipped.iter().map(|(p, w)| json!({"path": p, "reason": w})).collect::<Vec<_>>(),
+        "flagged": rep.flagged.iter().map(|(p, w)| json!({"path": p, "flag": w})).collect::<Vec<_>>()});
+    conn.execute(
+        "INSERT OR REPLACE INTO report (id, ts, body) VALUES (1, ?1, ?2)",
+        params![ts, body.to_string()],
+    )?;
     log.append(signer, "brain_index", "brain", &payload.to_string())?;
     Ok(rep)
 }
@@ -337,4 +348,24 @@ pub fn forget(
     let payload = json!({"path_sha256": hex_sha(rel), "chunks_removed": n});
     log.append(signer, "brain_forget", "brain", &payload.to_string())?;
     Ok(n)
+}
+
+/// Nur lesender Zustand des Index fuer die UI: Zaehler, Klassenverteilung, letzter Lauf (Pfade, keine Inhalte).
+pub fn status(index: &Path) -> Result<serde_json::Value, BrainError> {
+    let conn = Connection::open_with_flags(index, rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY)?;
+    let count = |sql: &str| conn.query_row(sql, [], |r| r.get::<_, i64>(0));
+    let mut by_class = serde_json::Map::new();
+    let mut stmt = conn.prepare("SELECT class, COUNT(*) FROM notes GROUP BY class")?;
+    for row in stmt.query_map([], |r| Ok((r.get::<_, String>(0)?, r.get::<_, i64>(1)?)))? {
+        let (c, n) = row?;
+        by_class.insert(c, json!(n));
+    }
+    let last: Option<(i64, String)> = conn
+        .query_row("SELECT ts, body FROM report WHERE id = 1", [], |r| Ok((r.get(0)?, r.get(1)?)))
+        .ok();
+    Ok(json!({
+        "notes": count("SELECT COUNT(*) FROM notes")?, "chunks": count("SELECT COUNT(*) FROM chunks")?,
+        "by_class": by_class,
+        "last_run": last.map(|(ts, b)| json!({"ts": ts, "report": serde_json::from_str::<serde_json::Value>(&b).unwrap_or(json!(null))})),
+    }))
 }

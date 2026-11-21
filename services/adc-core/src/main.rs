@@ -20,6 +20,7 @@ const USAGE: &str = "usage:
   adc-core brain-index --vault <ordner> --index <index.db> --db <audit.db> --audit-key-file <seed-hex> [--model bge-m3] [--ollama <url>]   (Second-Brain-Vault indexieren, Audit brain_index)
   adc-core brain-search --index <index.db> --db <audit.db> --audit-key-file <seed-hex> --query <text> [--max-class Internal] [--k 5] [--model bge-m3] [--ollama <url>]   (Suche, Klassenfilter, Audit brain_search)
   adc-core brain-forget --index <index.db> --db <audit.db> --audit-key-file <seed-hex> --path <relativer-notizpfad>   (Notiz sofort aus dem Index loeschen, Audit brain_forget; Notiz danach auch im Vault entfernen)
+  adc-core brain-status --index <index.db>   (nur lesend: Zaehler, Klassenverteilung, letzter Index-Lauf als JSON)
   adc-core audit-export --db <audit.db> (--pubkey <hex> | --pubkey-file <p>) [--anchors <jsonl>] [--limit <n>]   (nur lesend: JSON mit verify-Status und letzten Eintraegen)
   adc-core broker --socket <path> --config <tools.json> --creds <creds.json> --db <audit.db> --audit-key-file <seed-hex> [--max-requests <n>]   (Credential-Broker-Prototyp, Unix-Socket)
   adc-core hitl-request --db <audit.db> --audit-key-file <seed-hex> --id <request-id> --author <agent> --action <text> --class <Klasse> --tier <T0|T1|T2> --policy <text> [--context-sha256 <h>] [--risk high|medium|low]   (Freigabe-Anfrage in die Kette; gibt id + diff_hash als JSON aus)
@@ -620,6 +621,23 @@ fn brain_forget_cmd(args: &[String]) -> ExitCode {
     }
 }
 
+fn brain_status_cmd(args: &[String]) -> ExitCode {
+    let Some(index) = arg(args, "--index") else {
+        eprintln!("{USAGE}");
+        return ExitCode::from(2);
+    };
+    match adc_core::brain::status(std::path::Path::new(&index)) {
+        Ok(v) => {
+            println!("{v}");
+            ExitCode::SUCCESS
+        }
+        Err(e) => {
+            eprintln!("ERROR: {}", e.0);
+            ExitCode::from(2)
+        }
+    }
+}
+
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
     match args.first().map(String::as_str) {
@@ -630,6 +648,7 @@ fn main() -> ExitCode {
         Some("brain-index") => brain_index_cmd(&args),
         Some("brain-search") => brain_search_cmd(&args),
         Some("brain-forget") => brain_forget_cmd(&args),
+        Some("brain-status") => brain_status_cmd(&args),
         Some("broker") => broker_cmd(&args),
         Some("hitl-request") => hitl_request(&args),
         Some("audit-export") => audit_export(&args),

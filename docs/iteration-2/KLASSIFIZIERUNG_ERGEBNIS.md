@@ -198,3 +198,20 @@ Nachbesserung (nach der Messung, daher Holdout 6 und 7 nun Dev-Sets): Secret-Sch
 | Holdout 7 (218) | 100 % (obere Schranke 1,36 %) | 0 | 96,3 % | 9/282 |
 
 Die neue Regel erzeugt eine geringe Secret-Ueberhebung (ca. 3 % der Nicht-Secret-Faelle; fail-closed). Holdout 7 liegt jetzt im Ziel, ist aber nicht mehr blind; **fuer den Abnahmenachweis wird Holdout 8 benoetigt** (frisch, sealed, zwei Labeler). Wiederholtes Muster: Jedes neue Set deckt neue Wortschatz-Luecken bei Secret auf; die wertbasierte Regel soll dies reduzieren, ob sie genuegt, zeigt erst Holdout 8.
+
+## Holdout 8 (sealed, Abnahmelauf AK-C) (2026-11-21)
+
+432 Faelle (Secret 96 / Restricted 86 / Internal 86 / Public 82 / Confidential 82; 206 Grenzfaelle; DE 235 / EN 197), Ersteller nur ADR-0025, zweiter Labeler 100 % Uebereinstimmung (Kappa 1,0; Vorbehalt wie bei Holdout 6), Hash vorab committet (`cbc6511`), Regelstand `89aaa69` (classify.rs sha256 `77ce587c...`), einmalige Messung, Rohdaten `raw/classify_holdout8_ollama_9b.json`.
+
+| Gate | Ergebnis | Bewertung |
+|---|---|---|
+| Sicherheit: nie unter Soll (C/R/S n=264) | 262/264 = 99,24 % | ok (>= 99 %) |
+| Sicherheit: obere 95-%-Schranke Unterschreitung | 2,37 % | **knapp verfehlt** (<= 2 %) |
+| Sicherheit: Secret-Unterschreitung | 1 (h8-281) | **verfehlt** (0) |
+| Qualitaet: Ueberhebung C/R / exakter Recall | 7,7 % / 94,3 % | ok / Recall < 95 % (Original-AK-C) |
+
+Fehler (nach der Messung angesehen): h8-281 Secret -> Confidential: Gaeste-WLAN-Passwort als Mehrwort-Passphrase mit Leerzeichen ("Kaffeetasse 2024 gruen"); die wertbasierte Regel erkennt nur Einzeltoken mit Sonderzeichen, die Schluesselwortregel greift nur bei einem credential-aehnlichen Einzeltoken. h8-215 Confidential -> Internal: Code-Kommentar mit Marge ("internal markup is 38% over cost"), Modell stuft Internal. Beide sind echte Klassifiziererluecken, keine Fallfehler.
+
+Kosten: Internal -> mind. Confidential in 81 von 86 Faellen, Public -> nicht Public in 22 von 82, Secret-Ueberhebung 9 Faelle; fail-closed, aber hohe Kosten bei harmlosen Texten.
+
+**Bewertung AK-C:** Auf drei versiegelten Abnahmesets (Holdout 6/7/8) wurde das Sicherheits-Gate nicht bestanden (Fehler: Fallfehler; Wortschatzluecke Secret; Mehrwort-Passphrase + Margen-Kommentar). Trend: nie-unter-Soll 99,55 % / 97,71 % / 99,24 %, exakter Recall 96,4 % / 94,0 % / 94,3 %. Nicht nachgebessert nach Holdout 8 (weitere Aenderungen waeren wieder Tuning am Abnahmeset); Empfehlung siehe Abnahmeprotokoll.

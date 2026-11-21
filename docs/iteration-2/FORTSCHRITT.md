@@ -56,3 +56,6 @@ ADR-0025 accepted; Altsets relabelt (81/801, label_v1 erhalten); `generate_class
 
 ## WP3h Holdout 7 (2026-11-21)
 Sealed Holdout 7 (356): Sicherheits-Gate NICHT bestanden (5 Secret-Unterschreitungen, Wortschatzluecke Login/Zugang/WLAN/Test-Account). Nachbesserung (Schluesselwoerter + wertbasierte Passwortform), Neumessung alle Sets 0 Secret-Unterschreitung ausser h6-240 (Fallfehler). Holdout 8 fuer Abnahme noetig.
+
+## WP3i Holdout 8 und WP9 Abnahmeprotokoll (2026-11-21)
+Holdout 8 (432, sealed, Abnahmelauf): nie unter Soll 99,24 %, Schranke 2,37 %, 1 Secret (Mehrwort-Passphrase) -> AK-C nicht erfuellt. `ABNAHMEPROTOKOLL.md` als Entwurf (AK A/B erfuellt, D/F mit Vorbehalt, E teilweise, C nicht, G mit Offenlegung).

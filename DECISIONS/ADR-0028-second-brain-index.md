@@ -1,6 +1,6 @@
 # ADR-0028: Second-Brain-Index ohne neuen Dienst (Entwurf)
 
-- Status: `proposed`
+- Status: `accepted` (Hakan, 2026-11-21)
 - Verantwortlicher (Entscheider): Hakan
 - Datum: 2026-11-21
 
@@ -21,4 +21,4 @@ Option A fuers MVP, Schnittstelle (`search(query, max_class, k)`) so schneiden, 
 Ein Vault und ein Index je Projekt/Mandant (Mandantentrennung, getrennte Loeschung und Klassengrenzen); kein gemeinsamer Vault fuer mehrere Projekte. ADC-Vault bei echten Daten als eigenes privates Repo. Die Broker-Konfiguration (`brain.index`, `brain.vault`) ist je Vault getrennt, es ist keine Code-Aenderung noetig.
 
 ## 5. Entscheidung Index (Option A)
-Offen (Hakan); Empfehlung: annehmen.
+Angenommen durch Hakan (2026-11-21). Umgesetzt in Iteration 5 (`adc-core` Modul `brain`).

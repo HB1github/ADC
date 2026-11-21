@@ -25,9 +25,9 @@ Passkey-Freigabe (ADR-0027 accepted, umgesetzt, von Hakan mit Handy getestet), A
 - **H6:** Erstanker, Anker-/Freigabe-Schluessel, Rotation (Hakan, `H6_ANLEITUNG.md`). Befund: Demo-Freigabeschluessel liegt in der VM (Terminal-Token faelschbar durch VM-Zugriff; Passkey nicht betroffen). Rotation des Audit-Schluessels (Kette) nicht unterstuetzt.
 - **Stufen/Batch-Freigabe** und Rollenmodell: ohne Designwort Hakans nicht umgesetzt.
 - Vault: Ordnernamen 01-09 sind [ANNAHME]; Vault im Haupt-Repo oder eigenes (privates) Repo (Empfehlung eigenes Repo bei echten Daten); Obsidian auf dem Host oeffnen und Struktur pruefen (Hakan); Lizenz/Telemetrie bei Teamnutzung.
-- ADR-0028 (Index) `proposed`; ADR-0023/0024/0026 weiter `proposed`.
+- ADR-0028 (Index) `accepted` (Hakan 2026-11-21); ADR-0023/0024/0026 weiter `proposed`.
 - PRs #1-#5 erstellt, Merge nur durch Hakan.
 
 ## Empfehlungen
-- **ADR-0028:** annehmen (Option A, SQLite + `bge-m3`; reicht fuer das MVP, Schnittstelle austauschbar gegen pgvector).
+- **ADR-0028:** angenommen (Option A, SQLite + `bge-m3`; reicht fuer das MVP, Schnittstelle austauschbar gegen pgvector).
 - **ADR-0001** bleibt `proposed`; Second Brain, Broker, Passkey-Freigabe und Audit tragen die Richtung Paperclip + `adc-core`. Vor `accepted`: AK-O entscheiden, H6 (Erstanker mit eigenem Schluessel), MFA-Entscheid (ADR-0026). Entscheidung bleibt bei Hakan.

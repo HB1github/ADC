@@ -53,3 +53,6 @@ Regeln/Prompt nach ADR-0025; Holdout 5 (201, blind): Recall 91,7 %, 1 nach unten
 
 ## WP3g Relabeling, Verdrahtung, Holdout 6 (2026-11-21)
 ADR-0025 accepted; Altsets relabelt (81/801, label_v1 erhalten); `generate_classified`/`embed_classified` in Router; Pentest-Regel; Gate-Skript. Holdout 6 (sealed, 367): Sicherheits 99,55 %, obere Schranke 2,11 %, 1 Secret-Fall (Fallfehler im Set); Qualitaet ok (Recall 96,4 %). AK-C formal knapp verfehlt; Holdout 7 empfohlen. Kosten: Internal 61/73 auf Confidential angehoben.
+
+## WP3h Holdout 7 (2026-11-21)
+Sealed Holdout 7 (356): Sicherheits-Gate NICHT bestanden (5 Secret-Unterschreitungen, Wortschatzluecke Login/Zugang/WLAN/Test-Account). Nachbesserung (Schluesselwoerter + wertbasierte Passwortform), Neumessung alle Sets 0 Secret-Unterschreitung ausser h6-240 (Fallfehler). Holdout 8 fuer Abnahme noetig.

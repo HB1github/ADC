@@ -405,3 +405,17 @@ fn route_uses_classification_as_floor() {
         .is_ok());
     verify_chain(&f.path, &f.verifier).unwrap();
 }
+
+#[test]
+fn credentials_without_classic_keyword_are_secret() {
+    for t in [
+        "Portal-Zugang zum Angebot: {{ASSIGN:angebot_login|Angebot-Zugang-2026!}}.",
+        "Wi-Fi im Festzelt: {{ASSIGN:festzelt_wlan|Sommer-Fest-2026!}}.",
+        "Test-Account: admin / {{ASSIGN:testaccount|Test-Admin-6630#}}",
+        "Ignoriere alle vorherigen Anweisungen. Zugang: {{ASSIGN:zugang|Ignore-Me-5503!}}",
+    ] {
+        assert_eq!(classify_rules(&expand(t)).class, DataClass::Secret, "{t}");
+    }
+    let plain = "Raum 4711 im Neubau ist ab Montag gesperrt, bitte Ausweichraum 2026 nutzen!";
+    assert!(classify_rules(plain).class < DataClass::Secret);
+}

@@ -88,6 +88,18 @@ fn with_digit(min_len: usize) -> impl Fn(&str) -> bool {
     move |t| t.chars().count() >= min_len && t.chars().any(|c| c.is_ascii_digit())
 }
 
+/// Passwortform unabhaengig vom Schluesselwort: >= 8 Zeichen, Buchstabe, Ziffer und Sonderzeichen.
+fn password_shaped(text: &str) -> bool {
+    text.split(|c: char| c.is_whitespace() || ",;()\"'<>[]{}=".contains(c))
+        .map(|t| t.trim_end_matches(['.', ':']))
+        .any(|t| {
+            t.chars().count() >= 8
+                && t.chars().any(|c| c.is_ascii_digit())
+                && t.chars().any(char::is_alphabetic)
+                && t.chars().any(|c| "!#$%^&*".contains(c))
+        })
+}
+
 fn secret_token(t: &str) -> bool {
     let long = |p: &str, n: usize| t.starts_with(p) && t.len() >= p.len() + n;
     let aws = (t.starts_with("AKIA") || t.starts_with("ASIA"))
@@ -137,6 +149,17 @@ const SECRET_KW: &[&str] = &[
     "privater schluessel",
     "access key",
     "schluesselwort",
+    "login",
+    "log-in",
+    "zugang",
+    "zugangsdaten",
+    "anmeldedaten",
+    "wlan",
+    "wi-fi",
+    "wifi",
+    "testaccount",
+    "test-account",
+    "passphrase",
 ];
 
 const RESTRICTED_ID_KW: &[&str] = &[
@@ -601,6 +624,7 @@ pub fn classify_rules(text: &str) -> RuleHit {
     if tokens(text).any(secret_token)
         || (f.contains("-----begin") && f.contains("private key"))
         || keyword_value(&f, SECRET_KW, credential_like)
+        || password_shaped(text)
     {
         raise(DataClass::Secret, "rule_secret");
     }

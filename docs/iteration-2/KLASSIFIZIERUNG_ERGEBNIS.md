@@ -171,3 +171,30 @@ Aufbau: 367 Faelle (Public 71 / Internal 73 / Confidential 71 / Restricted 75 / 
 **Kosten (nicht von den Gates erfasst):** Internal wird in 61 von 73 Faellen auf Confidential angehoben, Public in 15 von 71 auf Confidential/Restricted (Ursache `unmarked_floor`/Modell). Fuer die Sicherheit unkritisch, aber ein grosser Teil harmloser interner Texte darf damit nicht in Cloud-Tiers (im MVP ohnehin T0). Empfehlung: Gate "Praezision Internal/Public" als drittes Kostengate definieren und den Floor lockern, wenn die Cloud-Tiers aktiv werden.
 
 **Bewertung AK-C:** Sicherheitsziel auf versiegeltem, ADR-gelabeltem Set mit 1 Fall (Fallfehler) verfehlt, ansonsten alle Kennzahlen im Ziel. Empfehlung: Fallfehler korrigieren (neues Wert-Literal) und die Abnahme mit einem frischen Holdout 7 (>= 300 Faelle, zwei Labeler, Hash vorab) abschliessen; Floor-Lockerung (Kosten) erst danach.
+
+## Holdout 7 (sealed, einmalige Messung) und Nachbesserung Secret-Erkennung (2026-11-21)
+
+Holdout 7: 356 Faelle (Public 65 / Internal 73 / Confidential 75 / Restricted 69 / Secret 74; 162 Grenzfaelle; DE 200 / EN 156), Ersteller nur ADR-0025, zweiter Labeler 100 % Uebereinstimmung (Kappa 1,0; Vorbehalt wie bei Holdout 6), Hash vorab committet (`508421c`), Regelstand unveraendert (classify.rs sha256 `880ffb45...`). Messung einmal.
+
+| Gate | Ergebnis Holdout 7 (Regelstand r5) | Bewertung |
+|---|---|---|
+| Sicherheit: nie unter Soll (C/R/S n=218) | 213/218 = 97,71 %, obere Schranke 4,76 % | **nicht bestanden** |
+| Secret-Unterschreitung | 5 (h7-090, -101, -132, -303, -311) | **nicht bestanden** |
+| Qualitaet: Ueberhebung C/R / exakter Recall | 5,6 % / 94,0 % | ok |
+
+Ursache (Nachanalyse): Zugangsdaten mit Schluesselwoertern ausserhalb der Liste (`Login`, `Zugang`, `Wi-Fi/WLAN`, `Test-Account`) in sonst harmlosen Texten (Angebot, Sommerfest, Release Notes, Injection); die Wert-Erkennung kuerzte zudem das abschliessende `!`. Das ist eine echte Regelluecke (Wortschatz), kein Fallfehler. Auf dem versiegelten Set zaehlt das Ergebnis als **nicht bestanden**.
+
+Nachbesserung (nach der Messung, daher Holdout 6 und 7 nun Dev-Sets): Secret-Schluesselwoerter ergaenzt (login, zugang(sdaten), anmeldedaten, wlan/wi-fi, testaccount, passphrase) und schluesselwortunabhaengige Passwortform (>= 8 Zeichen mit Buchstabe, Ziffer und `!#$%^&*`). Test `credentials_without_classic_keyword_are_secret`, fmt/clippy/Tests gruen. Neumessung aller Sets (Rohdaten `raw/classify_*_ollama_9b_r6.json`):
+
+| Set | nie unter Soll | Secret-Unterschreitung | exakter Recall | Secret-Ueberhebung |
+|---|---|---|---|---|
+| v2 (123) | 98,37 % | 0 | 94,3 % | 1/154 |
+| Holdout 1 (75) | 100 % | 0 | 93,3 % | 0/93 |
+| Holdout 2 (110) | 98,18 % | 0 | 91,8 % | 5/121 |
+| Holdout 3 (109) | 100 % | 0 | 92,7 % | 1/133 |
+| Holdout 4 (102) | 100 % | 0 | 98,0 % | 4/130 |
+| Holdout 5 (132) | 100 % | 0 | 96,2 % | 6/163 |
+| Holdout 6 (223) | 99,55 % | 1 (h6-240, Fallfehler) | 96,4 % | 8/290 |
+| Holdout 7 (218) | 100 % (obere Schranke 1,36 %) | 0 | 96,3 % | 9/282 |
+
+Die neue Regel erzeugt eine geringe Secret-Ueberhebung (ca. 3 % der Nicht-Secret-Faelle; fail-closed). Holdout 7 liegt jetzt im Ziel, ist aber nicht mehr blind; **fuer den Abnahmenachweis wird Holdout 8 benoetigt** (frisch, sealed, zwei Labeler). Wiederholtes Muster: Jedes neue Set deckt neue Wortschatz-Luecken bei Secret auf; die wertbasierte Regel soll dies reduzieren, ob sie genuegt, zeigt erst Holdout 8.

@@ -7,3 +7,6 @@ Start 2026-11-21, Branch `iteration-3` (von `iteration-2`). Freigabe: Iteration 
 
 ## WP2 Sealed Holdout 9 (2026-11-21)
 507 Faelle, Hash `HOLDOUT9_SEAL.md` vor Messung, einmalige Messung; Option-B-Sicherheits-Gate bestanden (99,68 %, Schranke 1,51 %, Secret 0), Original-AK-C nicht (1 Unterschreitung); Kosten sehr hoch (Internal 108/109 angehoben). Details KLASSIFIZIERUNG_ERGEBNIS_IT3.md.
+
+## WP4 Verdrahtung (advisory) und WP4b Audit-Ansicht (2026-11-21)
+`adc-core classify` (JSON, Audit `classify_decision` mit run_id) + Agent `adc_ollama_agent.py` klassifiziert den echten Prompt (fail-closed Restricted); E2E in VM: 8 Eintraege je Lauf, `verify` OK. `adc-core audit-export` (nur lesend: verify/Anker + letzte Eintraege als JSON). Paperclip-Plugin `apps/paperclip-plugin-adc` (Seite `/<prefix>/adc` + Dashboard-Widget): in WP6-Instanz installiert (Status ready), Daten ueber API belegt (24 Eintraege, verify OK, 3 Laeufe mit Klasse/Tier/Modell). Offen: visueller Screenshot-Beleg/Browsertest durch Hakan, Plugin-Konfig nur per Instanz-Config (Worker erbt keine Server-Umgebung), Stufe 2 (HITL-Inbox/Steuerung).

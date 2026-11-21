@@ -7,7 +7,7 @@ IMG=${BROKER_TEST_IMAGE:-docker.io/library/trinity-agent-base:latest}
 B=${ADC_CORE_BIN:-adc-core}
 podman image exists "$IMG" || { echo "FAIL: Image $IMG fehlt (BROKER_TEST_IMAGE setzen oder per podman load einspielen)"; exit 1; }
 OLLAMA=${ADC_OLLAMA:-http://10.0.2.100:11434}
-D=$(mktemp -d); trap 'kill $BROKER 2>/dev/null; rm -rf "$D"' EXIT
+D=$(mktemp -d); trap '[ -n "${BROKER:-}" ] && kill $BROKER 2>/dev/null; rm -rf "$D"' EXIT
 (umask 077; openssl rand -hex 32 > "$D/key.hex"); $B pubkey --key-stdin < "$D/key.hex" > "$D/pub.hex"
 mkdir -p "$D/vault/10-Operations" "$D/vault/03-Legal"
 note() { printf -- '---\ndata_class: %s\nowner: board\nsource: Test\nupdated: 2026-11-21\n---\n%s\n' "$2" "$3" > "$D/vault/$1"; }

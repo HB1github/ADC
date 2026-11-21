@@ -194,3 +194,35 @@ fn anchor_on_empty_log_fails() {
     let e = setup(0);
     assert_eq!(anchor(&e, &e.dir.path().join("a.jsonl")), 2);
 }
+
+/// Anker mit einem eigenen Schluessel (Hakan) statt dem Server-Schluessel: nur mit `--anchor-pubkey` pruefbar.
+#[test]
+fn anchors_signed_by_separate_key_need_anchor_pubkey() {
+    let e = setup(3);
+    let other = throwaway();
+    let other_seed = e.dir.path().join("owner-seed");
+    std::fs::write(&other_seed, hex::encode(other.to_bytes())).unwrap();
+    let other_pk = hex::encode(other.verifying_key().to_bytes());
+    let a = e.dir.path().join("owner-anchors.jsonl");
+    assert_eq!(
+        code(&[
+            "anchor",
+            "--db",
+            e.db.to_str().unwrap(),
+            "--key-file",
+            other_seed.to_str().unwrap(),
+            "--out",
+            a.to_str().unwrap(),
+        ]),
+        0
+    );
+    assert_eq!(verify(&e, Some(&a)), 1, "mit dem Ketten-Schluessel nicht pruefbar");
+    let base = ["verify", "--db", e.db.to_str().unwrap(), "--pubkey", &e.pk, "--anchors", a.to_str().unwrap()];
+    let mut ok = base.to_vec();
+    ok.extend(["--anchor-pubkey", &other_pk]);
+    assert_eq!(code(&ok), 0);
+    let wrong = hex::encode(throwaway().verifying_key().to_bytes());
+    let mut bad = base.to_vec();
+    bad.extend(["--anchor-pubkey", &wrong]);
+    assert_eq!(code(&bad), 1);
+}

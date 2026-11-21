@@ -13,7 +13,7 @@ use sha2::Digest;
 use std::io::Read;
 
 const USAGE: &str = "usage:
-  adc-core verify --db <audit.db> (--pubkey <hex> | --pubkey-file <path>) [--anchors <anchors.jsonl>]
+  adc-core verify --db <audit.db> (--pubkey <hex> | --pubkey-file <path>) [--anchors <anchors.jsonl> [--anchor-pubkey <hex> | --anchor-pubkey-file <path>]]
   adc-core anchor --db <audit.db> --key-file <seed-hex> --out <anchors.jsonl>   (haengt signierten Checkpoint an)
   adc-core audit-append --db <audit.db> --audit-key-file <seed-hex> --event-type <t> --actor <a> --payload <json>
   adc-core classify --db <audit.db> --audit-key-file <seed-hex> --actor <a> [--run-id <id>] [--ollama <url>] [--no-model]   (Text auf stdin, JSON-Ergebnis auf stdout, Audit classify_decision)
@@ -51,7 +51,21 @@ fn verify(args: &[String]) -> ExitCode {
     match verify_chain(&db, &verifier) {
         Ok(n) => {
             if let Some(a) = arg(args, "--anchors") {
-                match verify_anchors(&db, &PathBuf::from(a), &verifier) {
+                // Anker koennen mit einem eigenen Schluessel signiert sein (Hakan, H6); Standard: Schluessel der Kette.
+                let apk = arg(args, "--anchor-pubkey").or_else(|| {
+                    arg(args, "--anchor-pubkey-file").and_then(|p| std::fs::read_to_string(p).ok())
+                });
+                let anchor_verifier = match apk {
+                    Some(h) => match Ed25519Verifier::from_hex(&h) {
+                        Some(v) => v,
+                        None => {
+                            eprintln!("invalid anchor public key");
+                            return ExitCode::from(2);
+                        }
+                    },
+                    None => verifier,
+                };
+                match verify_anchors(&db, &PathBuf::from(a), &anchor_verifier) {
                     Ok(k) => println!("OK: {n} entries verified, {k} anchors verified"),
                     Err(AnchorError::Io(e)) => {
                         eprintln!("ERROR: {e}");

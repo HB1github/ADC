@@ -181,7 +181,7 @@ MAKERS = {"ausweis": ausweis, "lohnabrechnung": lohn, "kreditkarte": kredit, "re
           "besprechungsnotiz": notiz, "praesentationsfolie": folie, "terminal_mit_zugangsdaten": terminal}
 
 
-def environment(r, size, body, level):
+def environment(r, size, body, level, script=""):
     """Foto-Umgebung; level 0.0 (mild) .. 1.0 (stark)."""
     bg = r.choice([
         f"linear-gradient({r.randint(0, 360)}deg,{tint(r, 150, 230)},{tint(r, 120, 200)})",
@@ -205,11 +205,11 @@ def environment(r, size, body, level):
         kind = r.choice(["note", "bar", "finger"])
         x, y, w, h = r.randint(0, int(size * .7)), r.randint(0, int(size * .8)), r.randint(30, 80), r.randint(14, 50)
         if kind == "note":
-            occ += f"<div style='position:absolute;left:{x}px;top:{y}px;width:{w}px;height:{w}px;background:#ffe45c;box-shadow:2px 2px 5px #0006;transform:rotate({r.randint(-12, 12)}deg)'></div>"
+            occ += f"<div class='occ' style='position:absolute;left:{x}px;top:{y}px;width:{w}px;height:{w}px;background:#ffe45c;box-shadow:2px 2px 5px #0006;transform:rotate({r.randint(-12, 12)}deg)'></div>"
         elif kind == "bar":
-            occ += f"<div style='position:absolute;left:{x}px;top:{y}px;width:{w + 20}px;height:{h // 2 + 6}px;background:#111'></div>"
+            occ += f"<div class='occ' style='position:absolute;left:{x}px;top:{y}px;width:{w + 20}px;height:{h // 2 + 6}px;background:#111'></div>"
         else:
-            occ += f"<div style='position:absolute;left:{x}px;top:{y}px;width:{w}px;height:{w * 2}px;border-radius:40%;background:#e0b394;opacity:.92;transform:rotate({r.randint(-40, 40)}deg)'></div>"
+            occ += f"<div class='occ' style='position:absolute;left:{x}px;top:{y}px;width:{w}px;height:{w * 2}px;border-radius:40%;background:#e0b394;opacity:.92;transform:rotate({r.randint(-40, 40)}deg)'></div>"
     noise = f"repeating-linear-gradient({r.randint(0, 179)}deg,rgba(0,0,0,{r.uniform(0.0, 0.07):.3f}) 0 1px,transparent 1px {r.randint(2, 5)}px)"
     vign = f"radial-gradient(ellipse at center,transparent 55%,rgba(0,0,0,{r.uniform(0.05, 0.35) * (0.5 + level):.2f}) 100%)"
     shadow = f"box-shadow:{r.randint(2, 10)}px {r.randint(3, 12)}px {r.randint(6, 18)}px rgba(0,0,0,.45);"
@@ -217,7 +217,7 @@ def environment(r, size, body, level):
     return f"""<html><head><meta charset="utf-8"></head><body style="margin:0;width:{size}px;height:{size}px;overflow:hidden;background:{bg};position:relative;font-family:'{r.choice(FONTS)}'">
 <div style="position:absolute;inset:0;perspective:{r.randint(500, 900)}px;filter:blur({blur:.2f}px) brightness({br:.2f}) contrast({ct:.2f}) saturate({sat:.2f})">
 <div style="position:absolute;left:{size * 0.06:.0f}px;top:{size * 0.06:.0f}px;width:{size * 0.88:.0f}px;height:{size * 0.88:.0f}px;background:{paper};{shadow}overflow:hidden;transform:translate({px:.0f}px,{py:.0f}px) rotateX({rx:.1f}deg) rotateY({ry:.1f}deg) rotate({rot:.1f}deg) scale({sc:.2f})"><div style="position:relative;width:100%;height:100%">{body}</div></div>{occ}</div>
-<div style="position:absolute;inset:0;background:{noise},{vign};pointer-events:none"></div></body></html>"""
+<div style="position:absolute;inset:0;background:{noise},{vign};pointer-events:none"></div>{script}</body></html>"""
 
 
 def page(cls, style, seed, size, level):

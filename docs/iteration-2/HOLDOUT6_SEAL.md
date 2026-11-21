@@ -19,3 +19,14 @@ Eingefrorener Regelstand: Commit `903ee80` (classify.rs unveraendert seit `ae52c
 | holdout7_unlabeled.jsonl | `7498184330288519ee0b26bf4d23fdaf79db0ba202b595347532aef1fe420198` |
 
 Eingefrorener Regelstand: Commit `8457fc6`, classify.rs sha256 `880ffb4504384445a836d6b16b41421487ac7c7e386d93ef433597ed43116f93` (unveraendert seit Holdout 6). Messung genau einmal.
+
+# Holdout 8 - Versiegelung (vor der Messung)
+
+398 Faelle, Ersteller nur ADR-0025, Datei ausserhalb des Repos, vom Entwickler nicht gelesen; Fokus auf vielfaeltige Credential-Formen.
+
+| Datei | SHA-256 |
+|---|---|
+| holdout8_with_labels.jsonl | `0e0531e7dd67d27a28b7184ac2fe14d324e31a3ef3afc3e4d549a8b5fb40769f` |
+| holdout8_unlabeled.jsonl | `6e967f3104be028ab285a5cd5bee46b539afcf60afb23f240d95f7b20b2977af` |
+
+Eingefrorener Regelstand: Commit `89aaa69`, classify.rs sha256 `77ce587c8f63bc14789da49d6fc13fa047a67260b9050ce268112d3ced16794d`. Messung genau einmal; dies ist der Abnahmelauf fuer AK-C.

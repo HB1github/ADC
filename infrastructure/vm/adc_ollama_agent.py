@@ -38,7 +38,10 @@ def main():
     out = OUT_DIR / f"{role}-{run}.md"
     out.write_text(f"# {role} (Modell {model})\n\nQuellen: {', '.join(p.name for p in docs)}\n\n{answer}\n")
     h = hashlib.sha256(prompt.encode()).hexdigest()
-    print(json.dumps({"role": role, "model": model, "endpoint": ENDPOINT, "prompt_sha256": h, "out": str(out)}))
+    print(json.dumps({"role": role, "model": model, "endpoint": ENDPOINT, "prompt_sha256": h,
+                      "response_sha256": hashlib.sha256(answer.encode()).hexdigest(),
+                      "data_class": os.environ.get("ADC_DATA_CLASS", "Internal"), "tier": "T0",
+                      "out": str(out)}))
 
 
 if __name__ == "__main__":

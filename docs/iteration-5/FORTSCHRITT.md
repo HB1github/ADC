@@ -25,3 +25,6 @@ Gebrauchsanweisung um Second Brain erweitert. `H6_ANLEITUNG.md`: Erstanker, Anke
 
 ## Vault-Zuschnitt (2026-11-21)
 Entscheid Hakan ("Einverstanden"): ein Vault und ein Index je Projekt/Mandant, ADC-Vault bei echten Daten als eigenes privates Repo; in README, `second-brain/README.md` und ADR-0028 vermerkt. `.obsidian/` im Repo-Wurzelordner (Obsidian dort versehentlich geoeffnet) ist per `.gitignore` ausgeschlossen. CHANGELOG/README auf Iteration 5 aktualisiert.
+
+## Entscheidungen Hakan 2026-11-21 (nach Iteration 5)
+AK-O bleibt offen und berichtet (Option A); ADR-0023 (Empfehlung: TypeSafe-Jev nicht fuer das MVP), 0024, 0026, 0028 angenommen; Stufen/Batch-Freigabe nicht umgesetzt. Hakan fuehrt H6 (Schritte 1-5 der H6-Anleitung) selbst aus.

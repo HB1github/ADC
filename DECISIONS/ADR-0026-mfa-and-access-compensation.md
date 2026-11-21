@@ -1,6 +1,6 @@
 # ADR-0026: MFA-Luecke im Paperclip und Zugriffskompensation (Entwurf)
 
-- Status: `proposed`
+- Status: `accepted` (Hakan, 2026-11-21)
 - Verantwortlicher (Entscheider): Hakan
 - Datum: 2026-11-21
 - Quelle: Code-Suche in `server/src/auth/better-auth.ts` (Iteration 2/3): keine 2FA-/Passkey-/TOTP-Konfiguration; Paperclip authenticated-Modus nutzt E-Mail/Passwort.

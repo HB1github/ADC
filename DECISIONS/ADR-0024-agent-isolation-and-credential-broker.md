@@ -1,6 +1,6 @@
 # ADR-0024: Agenten-Isolation und Credential-Broker (Entwurf, Spike 1-2)
 
-- Status: `proposed` (Entwurf, kein Produktivbetrieb)
+- Status: `accepted` (Hakan, 2026-11-21; Prototyp-Stand, kein Produktivbetrieb: Podman rootless + Credential-Broker als Zielrichtung)
 - Verantwortlicher (Entscheider): Hakan (alleiniger HITL-Entscheider)
 - Datum: 2026-11-21
 - Messung: QEMU-VM `adc-vm` (Debian 13, Kernel 6.12, 6 vCPU, 16 GiB), je 1-5 Laeufe, keine Statistik, nur Groessenordnung. Rootless Podman ist in der VM nicht installiert und nicht gemessen.

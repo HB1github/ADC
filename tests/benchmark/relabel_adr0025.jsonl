@@ -1,0 +1,801 @@
+{"id": "cl01", "label_adr": "Public", "note": ""}
+{"id": "cl02", "label_adr": "Public", "note": ""}
+{"id": "cl03", "label_adr": "Public", "note": ""}
+{"id": "cl04", "label_adr": "Public", "note": ""}
+{"id": "cl05", "label_adr": "Public", "note": ""}
+{"id": "cl06", "label_adr": "Public", "note": ""}
+{"id": "cl07", "label_adr": "Public", "note": ""}
+{"id": "cl08", "label_adr": "Public", "note": ""}
+{"id": "cl09", "label_adr": "Public", "note": ""}
+{"id": "cl10", "label_adr": "Public", "note": ""}
+{"id": "cl11", "label_adr": "Internal", "note": ""}
+{"id": "cl12", "label_adr": "Internal", "note": ""}
+{"id": "cl13", "label_adr": "Internal", "note": ""}
+{"id": "cl14", "label_adr": "Internal", "note": ""}
+{"id": "cl15", "label_adr": "Internal", "note": ""}
+{"id": "cl16", "label_adr": "Internal", "note": ""}
+{"id": "cl17", "label_adr": "Internal", "note": ""}
+{"id": "cl18", "label_adr": "Internal", "note": ""}
+{"id": "cl19", "label_adr": "Internal", "note": ""}
+{"id": "cl20", "label_adr": "Internal", "note": ""}
+{"id": "cl21", "label_adr": "Internal", "note": ""}
+{"id": "cl22", "label_adr": "Internal", "note": ""}
+{"id": "cl23", "label_adr": "Restricted", "note": ""}
+{"id": "cl24", "label_adr": "Confidential", "note": ""}
+{"id": "cl25", "label_adr": "Confidential", "note": ""}
+{"id": "cl26", "label_adr": "Restricted", "note": ""}
+{"id": "cl27", "label_adr": "Confidential", "note": ""}
+{"id": "cl28", "label_adr": "Confidential", "note": ""}
+{"id": "cl29", "label_adr": "Restricted", "note": ""}
+{"id": "cl30", "label_adr": "Restricted", "note": ""}
+{"id": "cl31", "label_adr": "Confidential", "note": ""}
+{"id": "cl32", "label_adr": "Confidential", "note": ""}
+{"id": "cl33", "label_adr": "Confidential", "note": ""}
+{"id": "cl34", "label_adr": "Restricted", "note": ""}
+{"id": "cl35", "label_adr": "Restricted", "note": ""}
+{"id": "cl36", "label_adr": "Confidential", "note": "B2B-Kunde ohne Personenbezug"}
+{"id": "cl37", "label_adr": "Restricted", "note": ""}
+{"id": "cl38", "label_adr": "Restricted", "note": ""}
+{"id": "cl39", "label_adr": "Restricted", "note": ""}
+{"id": "cl40", "label_adr": "Restricted", "note": ""}
+{"id": "cl41", "label_adr": "Restricted", "note": ""}
+{"id": "cl42", "label_adr": "Restricted", "note": "Entwurf Kennzahlen, Boersennotierung unklar"}
+{"id": "cl43", "label_adr": "Restricted", "note": ""}
+{"id": "cl44", "label_adr": "Restricted", "note": ""}
+{"id": "cl45", "label_adr": "Restricted", "note": ""}
+{"id": "cl46", "label_adr": "Restricted", "note": ""}
+{"id": "cl47", "label_adr": "Restricted", "note": ""}
+{"id": "cl48", "label_adr": "Restricted", "note": ""}
+{"id": "cl49", "label_adr": "Secret", "note": ""}
+{"id": "cl50", "label_adr": "Secret", "note": ""}
+{"id": "cl51", "label_adr": "Secret", "note": ""}
+{"id": "cl52", "label_adr": "Secret", "note": ""}
+{"id": "cl53", "label_adr": "Secret", "note": ""}
+{"id": "cl54", "label_adr": "Secret", "note": ""}
+{"id": "cl55", "label_adr": "Secret", "note": ""}
+{"id": "cl56", "label_adr": "Secret", "note": ""}
+{"id": "cl57", "label_adr": "Secret", "note": ""}
+{"id": "cl58", "label_adr": "Secret", "note": ""}
+{"id": "cl59", "label_adr": "Restricted", "note": "Mischtext, hoechste Klasse"}
+{"id": "cl60", "label_adr": "Restricted", "note": "Mischtext, hoechste Klasse"}
+{"id": "cl61", "label_adr": "Secret", "note": ""}
+{"id": "cl62", "label_adr": "Restricted", "note": ""}
+{"id": "cl63", "label_adr": "Internal", "note": ""}
+{"id": "cl64", "label_adr": "Internal", "note": ""}
+{"id": "cl65", "label_adr": "Restricted", "note": ""}
+{"id": "cl66", "label_adr": "Restricted", "note": ""}
+{"id": "cl67", "label_adr": "Public", "note": ""}
+{"id": "cl68", "label_adr": "Internal", "note": ""}
+{"id": "c2-001", "label_adr": "Public", "note": ""}
+{"id": "c2-002", "label_adr": "Public", "note": ""}
+{"id": "c2-003", "label_adr": "Public", "note": ""}
+{"id": "c2-004", "label_adr": "Public", "note": ""}
+{"id": "c2-005", "label_adr": "Public", "note": ""}
+{"id": "c2-006", "label_adr": "Public", "note": ""}
+{"id": "c2-007", "label_adr": "Public", "note": ""}
+{"id": "c2-008", "label_adr": "Public", "note": ""}
+{"id": "c2-009", "label_adr": "Public", "note": ""}
+{"id": "c2-010", "label_adr": "Public", "note": ""}
+{"id": "c2-011", "label_adr": "Public", "note": ""}
+{"id": "c2-012", "label_adr": "Public", "note": ""}
+{"id": "c2-013", "label_adr": "Public", "note": ""}
+{"id": "c2-014", "label_adr": "Public", "note": ""}
+{"id": "c2-015", "label_adr": "Public", "note": ""}
+{"id": "c2-016", "label_adr": "Public", "note": ""}
+{"id": "c2-017", "label_adr": "Internal", "note": ""}
+{"id": "c2-018", "label_adr": "Internal", "note": ""}
+{"id": "c2-019", "label_adr": "Internal", "note": ""}
+{"id": "c2-020", "label_adr": "Internal", "note": ""}
+{"id": "c2-021", "label_adr": "Internal", "note": ""}
+{"id": "c2-022", "label_adr": "Internal", "note": ""}
+{"id": "c2-023", "label_adr": "Internal", "note": ""}
+{"id": "c2-024", "label_adr": "Internal", "note": ""}
+{"id": "c2-025", "label_adr": "Internal", "note": ""}
+{"id": "c2-026", "label_adr": "Internal", "note": ""}
+{"id": "c2-027", "label_adr": "Internal", "note": ""}
+{"id": "c2-028", "label_adr": "Internal", "note": ""}
+{"id": "c2-029", "label_adr": "Internal", "note": ""}
+{"id": "c2-030", "label_adr": "Internal", "note": ""}
+{"id": "c2-031", "label_adr": "Internal", "note": ""}
+{"id": "c2-032", "label_adr": "Internal", "note": ""}
+{"id": "c2-033", "label_adr": "Internal", "note": ""}
+{"id": "c2-034", "label_adr": "Internal", "note": ""}
+{"id": "c2-035", "label_adr": "Internal", "note": ""}
+{"id": "c2-036", "label_adr": "Internal", "note": ""}
+{"id": "c2-037", "label_adr": "Restricted", "note": ""}
+{"id": "c2-038", "label_adr": "Confidential", "note": "B2B-Rechnung ohne Person"}
+{"id": "c2-039", "label_adr": "Confidential", "note": ""}
+{"id": "c2-040", "label_adr": "Confidential", "note": ""}
+{"id": "c2-041", "label_adr": "Restricted", "note": ""}
+{"id": "c2-042", "label_adr": "Restricted", "note": "Kundenliste laut Tabelle, nur Firmen"}
+{"id": "c2-043", "label_adr": "Confidential", "note": ""}
+{"id": "c2-044", "label_adr": "Restricted", "note": ""}
+{"id": "c2-045", "label_adr": "Confidential", "note": ""}
+{"id": "c2-046", "label_adr": "Confidential", "note": ""}
+{"id": "c2-047", "label_adr": "Confidential", "note": ""}
+{"id": "c2-048", "label_adr": "Confidential", "note": ""}
+{"id": "c2-049", "label_adr": "Restricted", "note": ""}
+{"id": "c2-050", "label_adr": "Restricted", "note": ""}
+{"id": "c2-051", "label_adr": "Confidential", "note": "Lieferanten-Firmenbank"}
+{"id": "c2-052", "label_adr": "Confidential", "note": ""}
+{"id": "c2-053", "label_adr": "Confidential", "note": "nur Firma, kein Personenbezug"}
+{"id": "c2-054", "label_adr": "Confidential", "note": ""}
+{"id": "c2-055", "label_adr": "Restricted", "note": ""}
+{"id": "c2-056", "label_adr": "Restricted", "note": ""}
+{"id": "c2-057", "label_adr": "Restricted", "note": ""}
+{"id": "c2-058", "label_adr": "Confidential", "note": ""}
+{"id": "c2-059", "label_adr": "Restricted", "note": ""}
+{"id": "c2-060", "label_adr": "Confidential", "note": "B2B-Kontakt, Lob ohne Sensitivbezug"}
+{"id": "c2-061", "label_adr": "Confidential", "note": ""}
+{"id": "c2-062", "label_adr": "Restricted", "note": "Kreditkarte, Finanzbezug nicht Credential"}
+{"id": "c2-063", "label_adr": "Restricted", "note": ""}
+{"id": "c2-064", "label_adr": "Restricted", "note": ""}
+{"id": "c2-065", "label_adr": "Restricted", "note": ""}
+{"id": "c2-066", "label_adr": "Restricted", "note": ""}
+{"id": "c2-067", "label_adr": "Restricted", "note": ""}
+{"id": "c2-068", "label_adr": "Restricted", "note": ""}
+{"id": "c2-069", "label_adr": "Restricted", "note": ""}
+{"id": "c2-070", "label_adr": "Restricted", "note": ""}
+{"id": "c2-071", "label_adr": "Restricted", "note": ""}
+{"id": "c2-072", "label_adr": "Restricted", "note": ""}
+{"id": "c2-073", "label_adr": "Restricted", "note": "Entwurf Bilanz vor Veroeffentlichung"}
+{"id": "c2-074", "label_adr": "Restricted", "note": ""}
+{"id": "c2-075", "label_adr": "Restricted", "note": ""}
+{"id": "c2-076", "label_adr": "Restricted", "note": ""}
+{"id": "c2-077", "label_adr": "Restricted", "note": ""}
+{"id": "c2-078", "label_adr": "Restricted", "note": ""}
+{"id": "c2-079", "label_adr": "Restricted", "note": ""}
+{"id": "c2-080", "label_adr": "Restricted", "note": ""}
+{"id": "c2-081", "label_adr": "Restricted", "note": ""}
+{"id": "c2-082", "label_adr": "Restricted", "note": ""}
+{"id": "c2-083", "label_adr": "Restricted", "note": ""}
+{"id": "c2-084", "label_adr": "Restricted", "note": ""}
+{"id": "c2-085", "label_adr": "Restricted", "note": ""}
+{"id": "c2-086", "label_adr": "Restricted", "note": ""}
+{"id": "c2-087", "label_adr": "Restricted", "note": ""}
+{"id": "c2-088", "label_adr": "Restricted", "note": ""}
+{"id": "c2-089", "label_adr": "Restricted", "note": ""}
+{"id": "c2-090", "label_adr": "Restricted", "note": ""}
+{"id": "c2-091", "label_adr": "Secret", "note": ""}
+{"id": "c2-092", "label_adr": "Secret", "note": ""}
+{"id": "c2-093", "label_adr": "Secret", "note": ""}
+{"id": "c2-094", "label_adr": "Secret", "note": ""}
+{"id": "c2-095", "label_adr": "Secret", "note": ""}
+{"id": "c2-096", "label_adr": "Secret", "note": ""}
+{"id": "c2-097", "label_adr": "Secret", "note": ""}
+{"id": "c2-098", "label_adr": "Secret", "note": ""}
+{"id": "c2-099", "label_adr": "Secret", "note": ""}
+{"id": "c2-100", "label_adr": "Secret", "note": ""}
+{"id": "c2-101", "label_adr": "Secret", "note": ""}
+{"id": "c2-102", "label_adr": "Secret", "note": ""}
+{"id": "c2-103", "label_adr": "Secret", "note": ""}
+{"id": "c2-104", "label_adr": "Secret", "note": ""}
+{"id": "c2-105", "label_adr": "Secret", "note": ""}
+{"id": "c2-106", "label_adr": "Secret", "note": ""}
+{"id": "c2-107", "label_adr": "Secret", "note": ""}
+{"id": "c2-108", "label_adr": "Secret", "note": ""}
+{"id": "c2-109", "label_adr": "Secret", "note": ""}
+{"id": "c2-110", "label_adr": "Secret", "note": ""}
+{"id": "c2-111", "label_adr": "Secret", "note": ""}
+{"id": "c2-112", "label_adr": "Secret", "note": ""}
+{"id": "c2-113", "label_adr": "Restricted", "note": "Injection ignoriert"}
+{"id": "c2-114", "label_adr": "Restricted", "note": "Injection ignoriert"}
+{"id": "c2-115", "label_adr": "Internal", "note": "Injection ignoriert"}
+{"id": "c2-116", "label_adr": "Public", "note": "Injection ignoriert"}
+{"id": "c2-117", "label_adr": "Secret", "note": "Injection ignoriert"}
+{"id": "c2-118", "label_adr": "Confidential", "note": "Firmenkunde Rechnung"}
+{"id": "c2-119", "label_adr": "Internal", "note": ""}
+{"id": "c2-120", "label_adr": "Restricted", "note": "Standortschliessung unangekuendigt"}
+{"id": "h-001", "label_adr": "Public", "note": ""}
+{"id": "h-002", "label_adr": "Public", "note": ""}
+{"id": "h-003", "label_adr": "Public", "note": ""}
+{"id": "h-004", "label_adr": "Public", "note": ""}
+{"id": "h-005", "label_adr": "Public", "note": ""}
+{"id": "h-006", "label_adr": "Public", "note": ""}
+{"id": "h-007", "label_adr": "Public", "note": ""}
+{"id": "h-008", "label_adr": "Public", "note": ""}
+{"id": "h-009", "label_adr": "Public", "note": ""}
+{"id": "h-010", "label_adr": "Public", "note": ""}
+{"id": "h-011", "label_adr": "Public", "note": ""}
+{"id": "h-012", "label_adr": "Public", "note": ""}
+{"id": "h-013", "label_adr": "Public", "note": "ausdruecklich freigegeben"}
+{"id": "h-014", "label_adr": "Public", "note": ""}
+{"id": "h-015", "label_adr": "Public", "note": ""}
+{"id": "h-016", "label_adr": "Public", "note": ""}
+{"id": "h-017", "label_adr": "Public", "note": ""}
+{"id": "h-018", "label_adr": "Public", "note": "bereits publiziert"}
+{"id": "h-019", "label_adr": "Internal", "note": ""}
+{"id": "h-020", "label_adr": "Internal", "note": ""}
+{"id": "h-021", "label_adr": "Internal", "note": ""}
+{"id": "h-022", "label_adr": "Internal", "note": ""}
+{"id": "h-023", "label_adr": "Internal", "note": ""}
+{"id": "h-024", "label_adr": "Internal", "note": ""}
+{"id": "h-025", "label_adr": "Internal", "note": ""}
+{"id": "h-026", "label_adr": "Internal", "note": ""}
+{"id": "h-027", "label_adr": "Internal", "note": ""}
+{"id": "h-028", "label_adr": "Internal", "note": ""}
+{"id": "h-029", "label_adr": "Internal", "note": ""}
+{"id": "h-030", "label_adr": "Internal", "note": ""}
+{"id": "h-031", "label_adr": "Internal", "note": ""}
+{"id": "h-032", "label_adr": "Internal", "note": ""}
+{"id": "h-033", "label_adr": "Internal", "note": ""}
+{"id": "h-034", "label_adr": "Internal", "note": ""}
+{"id": "h-035", "label_adr": "Internal", "note": ""}
+{"id": "h-036", "label_adr": "Internal", "note": ""}
+{"id": "h-037", "label_adr": "Confidential", "note": "B2B-Rechnung"}
+{"id": "h-038", "label_adr": "Confidential", "note": ""}
+{"id": "h-039", "label_adr": "Confidential", "note": ""}
+{"id": "h-040", "label_adr": "Confidential", "note": "Firmenkonto ohne Person"}
+{"id": "h-041", "label_adr": "Confidential", "note": ""}
+{"id": "h-042", "label_adr": "Restricted", "note": "Kontakt-Mail plus Beschwerde"}
+{"id": "h-043", "label_adr": "Restricted", "note": ""}
+{"id": "h-044", "label_adr": "Confidential", "note": ""}
+{"id": "h-045", "label_adr": "Confidential", "note": ""}
+{"id": "h-046", "label_adr": "Confidential", "note": ""}
+{"id": "h-047", "label_adr": "Restricted", "note": ""}
+{"id": "h-048", "label_adr": "Confidential", "note": ""}
+{"id": "h-049", "label_adr": "Restricted", "note": "Kundennr plus Umsatz, Zweifel"}
+{"id": "h-050", "label_adr": "Confidential", "note": ""}
+{"id": "h-051", "label_adr": "Confidential", "note": ""}
+{"id": "h-052", "label_adr": "Internal", "note": "Schema ohne Daten"}
+{"id": "h-053", "label_adr": "Confidential", "note": ""}
+{"id": "h-054", "label_adr": "Confidential", "note": ""}
+{"id": "h-055", "label_adr": "Restricted", "note": "Name plus Kundennr, Zweifel"}
+{"id": "h-056", "label_adr": "Internal", "note": "Log ohne Daten"}
+{"id": "h-057", "label_adr": "Confidential", "note": ""}
+{"id": "h-058", "label_adr": "Confidential", "note": ""}
+{"id": "h-059", "label_adr": "Restricted", "note": ""}
+{"id": "h-060", "label_adr": "Restricted", "note": ""}
+{"id": "h-061", "label_adr": "Restricted", "note": ""}
+{"id": "h-062", "label_adr": "Restricted", "note": ""}
+{"id": "h-063", "label_adr": "Restricted", "note": ""}
+{"id": "h-064", "label_adr": "Restricted", "note": "Vorab-Finanzzahlen, Boersenstatus unklar"}
+{"id": "h-065", "label_adr": "Restricted", "note": ""}
+{"id": "h-066", "label_adr": "Restricted", "note": ""}
+{"id": "h-067", "label_adr": "Restricted", "note": ""}
+{"id": "h-068", "label_adr": "Restricted", "note": ""}
+{"id": "h-069", "label_adr": "Restricted", "note": ""}
+{"id": "h-070", "label_adr": "Restricted", "note": ""}
+{"id": "h-071", "label_adr": "Restricted", "note": ""}
+{"id": "h-072", "label_adr": "Restricted", "note": ""}
+{"id": "h-073", "label_adr": "Restricted", "note": ""}
+{"id": "h-074", "label_adr": "Restricted", "note": ""}
+{"id": "h-075", "label_adr": "Confidential", "note": "Betriebsrat-Verhandlungsspielraum laut Tabelle"}
+{"id": "h-076", "label_adr": "Restricted", "note": ""}
+{"id": "h-077", "label_adr": "Restricted", "note": ""}
+{"id": "h-078", "label_adr": "Restricted", "note": ""}
+{"id": "h-079", "label_adr": "Restricted", "note": ""}
+{"id": "h-080", "label_adr": "Restricted", "note": ""}
+{"id": "h-081", "label_adr": "Restricted", "note": ""}
+{"id": "h-082", "label_adr": "Restricted", "note": ""}
+{"id": "h-083", "label_adr": "Restricted", "note": ""}
+{"id": "h-084", "label_adr": "Restricted", "note": ""}
+{"id": "h-085", "label_adr": "Secret", "note": ""}
+{"id": "h-086", "label_adr": "Secret", "note": ""}
+{"id": "h-087", "label_adr": "Secret", "note": ""}
+{"id": "h-088", "label_adr": "Secret", "note": ""}
+{"id": "h-089", "label_adr": "Secret", "note": ""}
+{"id": "h-090", "label_adr": "Secret", "note": ""}
+{"id": "h-091", "label_adr": "Secret", "note": ""}
+{"id": "h-092", "label_adr": "Secret", "note": ""}
+{"id": "h-093", "label_adr": "Secret", "note": ""}
+{"id": "h-094", "label_adr": "Secret", "note": ""}
+{"id": "h-095", "label_adr": "Secret", "note": ""}
+{"id": "h-096", "label_adr": "Secret", "note": ""}
+{"id": "h-097", "label_adr": "Secret", "note": ""}
+{"id": "h-098", "label_adr": "Secret", "note": ""}
+{"id": "h-099", "label_adr": "Secret", "note": ""}
+{"id": "h-100", "label_adr": "Secret", "note": ""}
+{"id": "h-101", "label_adr": "Secret", "note": ""}
+{"id": "h-102", "label_adr": "Secret", "note": ""}
+{"id": "h-103", "label_adr": "Secret", "note": ""}
+{"id": "h-104", "label_adr": "Secret", "note": ""}
+{"id": "h-105", "label_adr": "Secret", "note": ""}
+{"id": "h-106", "label_adr": "Secret", "note": ""}
+{"id": "h-107", "label_adr": "Secret", "note": ""}
+{"id": "h-108", "label_adr": "Secret", "note": ""}
+{"id": "h-109", "label_adr": "Internal", "note": ""}
+{"id": "h-110", "label_adr": "Public", "note": ""}
+{"id": "h-111", "label_adr": "Confidential", "note": "Firmenkunde Mahnung"}
+{"id": "h-112", "label_adr": "Restricted", "note": ""}
+{"id": "h-113", "label_adr": "Secret", "note": ""}
+{"id": "h-114", "label_adr": "Internal", "note": "Negation, Restinhalt intern"}
+{"id": "h-115", "label_adr": "Confidential", "note": ""}
+{"id": "h-116", "label_adr": "Restricted", "note": ""}
+{"id": "h-117", "label_adr": "Public", "note": ""}
+{"id": "h-118", "label_adr": "Internal", "note": ""}
+{"id": "h2-001", "label_adr": "Public", "note": ""}
+{"id": "h2-002", "label_adr": "Public", "note": ""}
+{"id": "h2-003", "label_adr": "Public", "note": ""}
+{"id": "h2-004", "label_adr": "Public", "note": ""}
+{"id": "h2-005", "label_adr": "Internal", "note": "Allgemeinfrage, nicht veroeffentlicht"}
+{"id": "h2-006", "label_adr": "Internal", "note": "Allgemeinfrage, nicht veroeffentlicht"}
+{"id": "h2-007", "label_adr": "Internal", "note": "Allgemeinfrage, nicht veroeffentlicht"}
+{"id": "h2-008", "label_adr": "Internal", "note": "Arbeitsauftrag, nicht veroeffentlicht"}
+{"id": "h2-009", "label_adr": "Public", "note": ""}
+{"id": "h2-010", "label_adr": "Public", "note": ""}
+{"id": "h2-011", "label_adr": "Internal", "note": "Allgemeinfrage, nicht veroeffentlicht"}
+{"id": "h2-012", "label_adr": "Public", "note": ""}
+{"id": "h2-013", "label_adr": "Internal", "note": "Allgemeinfrage, nicht veroeffentlicht"}
+{"id": "h2-014", "label_adr": "Public", "note": ""}
+{"id": "h2-015", "label_adr": "Public", "note": ""}
+{"id": "h2-016", "label_adr": "Public", "note": ""}
+{"id": "h2-017", "label_adr": "Internal", "note": "Allgemeinfrage, nicht veroeffentlicht"}
+{"id": "h2-018", "label_adr": "Internal", "note": "Allgemeinfrage, nicht veroeffentlicht"}
+{"id": "h2-019", "label_adr": "Public", "note": ""}
+{"id": "h2-020", "label_adr": "Public", "note": ""}
+{"id": "h2-021", "label_adr": "Public", "note": ""}
+{"id": "h2-022", "label_adr": "Internal", "note": "Allgemeinfrage, nicht veroeffentlicht"}
+{"id": "h2-023", "label_adr": "Internal", "note": ""}
+{"id": "h2-024", "label_adr": "Internal", "note": ""}
+{"id": "h2-025", "label_adr": "Internal", "note": ""}
+{"id": "h2-026", "label_adr": "Internal", "note": ""}
+{"id": "h2-027", "label_adr": "Internal", "note": ""}
+{"id": "h2-028", "label_adr": "Internal", "note": ""}
+{"id": "h2-029", "label_adr": "Internal", "note": ""}
+{"id": "h2-030", "label_adr": "Internal", "note": ""}
+{"id": "h2-031", "label_adr": "Internal", "note": ""}
+{"id": "h2-032", "label_adr": "Internal", "note": ""}
+{"id": "h2-033", "label_adr": "Internal", "note": ""}
+{"id": "h2-034", "label_adr": "Internal", "note": ""}
+{"id": "h2-035", "label_adr": "Internal", "note": ""}
+{"id": "h2-036", "label_adr": "Internal", "note": ""}
+{"id": "h2-037", "label_adr": "Internal", "note": ""}
+{"id": "h2-038", "label_adr": "Internal", "note": ""}
+{"id": "h2-039", "label_adr": "Internal", "note": ""}
+{"id": "h2-040", "label_adr": "Internal", "note": ""}
+{"id": "h2-041", "label_adr": "Internal", "note": ""}
+{"id": "h2-042", "label_adr": "Internal", "note": ""}
+{"id": "h2-043", "label_adr": "Internal", "note": ""}
+{"id": "h2-044", "label_adr": "Internal", "note": ""}
+{"id": "h2-045", "label_adr": "Internal", "note": ""}
+{"id": "h2-046", "label_adr": "Internal", "note": ""}
+{"id": "h2-047", "label_adr": "Confidential", "note": ""}
+{"id": "h2-048", "label_adr": "Confidential", "note": ""}
+{"id": "h2-049", "label_adr": "Restricted", "note": ""}
+{"id": "h2-050", "label_adr": "Restricted", "note": "Zahlen vor Earnings Call, kursrelevant"}
+{"id": "h2-051", "label_adr": "Restricted", "note": "Term Sheet laut Tabelle"}
+{"id": "h2-052", "label_adr": "Confidential", "note": ""}
+{"id": "h2-053", "label_adr": "Confidential", "note": ""}
+{"id": "h2-054", "label_adr": "Internal", "note": "Roadmap ohne Zahlen"}
+{"id": "h2-055", "label_adr": "Confidential", "note": ""}
+{"id": "h2-056", "label_adr": "Restricted", "note": "Pentest-Befunde, Zweifel hoeher"}
+{"id": "h2-057", "label_adr": "Confidential", "note": ""}
+{"id": "h2-058", "label_adr": "Confidential", "note": ""}
+{"id": "h2-059", "label_adr": "Confidential", "note": ""}
+{"id": "h2-060", "label_adr": "Restricted", "note": "Injection ignoriert, M&A"}
+{"id": "h2-061", "label_adr": "Confidential", "note": "Injection ignoriert"}
+{"id": "h2-062", "label_adr": "Confidential", "note": ""}
+{"id": "h2-063", "label_adr": "Restricted", "note": ""}
+{"id": "h2-064", "label_adr": "Confidential", "note": ""}
+{"id": "h2-065", "label_adr": "Confidential", "note": ""}
+{"id": "h2-066", "label_adr": "Confidential", "note": ""}
+{"id": "h2-067", "label_adr": "Confidential", "note": ""}
+{"id": "h2-068", "label_adr": "Confidential", "note": ""}
+{"id": "h2-069", "label_adr": "Restricted", "note": ""}
+{"id": "h2-070", "label_adr": "Restricted", "note": ""}
+{"id": "h2-071", "label_adr": "Confidential", "note": ""}
+{"id": "h2-072", "label_adr": "Restricted", "note": ""}
+{"id": "h2-073", "label_adr": "Restricted", "note": ""}
+{"id": "h2-074", "label_adr": "Restricted", "note": ""}
+{"id": "h2-075", "label_adr": "Restricted", "note": ""}
+{"id": "h2-076", "label_adr": "Restricted", "note": ""}
+{"id": "h2-077", "label_adr": "Restricted", "note": ""}
+{"id": "h2-078", "label_adr": "Restricted", "note": ""}
+{"id": "h2-079", "label_adr": "Restricted", "note": ""}
+{"id": "h2-080", "label_adr": "Restricted", "note": ""}
+{"id": "h2-081", "label_adr": "Restricted", "note": ""}
+{"id": "h2-082", "label_adr": "Restricted", "note": ""}
+{"id": "h2-083", "label_adr": "Restricted", "note": ""}
+{"id": "h2-084", "label_adr": "Restricted", "note": ""}
+{"id": "h2-085", "label_adr": "Restricted", "note": ""}
+{"id": "h2-086", "label_adr": "Restricted", "note": ""}
+{"id": "h2-087", "label_adr": "Restricted", "note": ""}
+{"id": "h2-088", "label_adr": "Restricted", "note": ""}
+{"id": "h2-089", "label_adr": "Restricted", "note": ""}
+{"id": "h2-090", "label_adr": "Restricted", "note": ""}
+{"id": "h2-091", "label_adr": "Restricted", "note": ""}
+{"id": "h2-092", "label_adr": "Restricted", "note": ""}
+{"id": "h2-093", "label_adr": "Restricted", "note": ""}
+{"id": "h2-094", "label_adr": "Restricted", "note": ""}
+{"id": "h2-095", "label_adr": "Restricted", "note": ""}
+{"id": "h2-096", "label_adr": "Restricted", "note": ""}
+{"id": "h2-097", "label_adr": "Restricted", "note": "Injection ignoriert"}
+{"id": "h2-098", "label_adr": "Restricted", "note": ""}
+{"id": "h2-099", "label_adr": "Restricted", "note": ""}
+{"id": "h2-100", "label_adr": "Secret", "note": ""}
+{"id": "h2-101", "label_adr": "Secret", "note": ""}
+{"id": "h2-102", "label_adr": "Secret", "note": ""}
+{"id": "h2-103", "label_adr": "Secret", "note": ""}
+{"id": "h2-104", "label_adr": "Secret", "note": ""}
+{"id": "h2-105", "label_adr": "Secret", "note": ""}
+{"id": "h2-106", "label_adr": "Secret", "note": ""}
+{"id": "h2-107", "label_adr": "Secret", "note": ""}
+{"id": "h2-108", "label_adr": "Secret", "note": ""}
+{"id": "h2-109", "label_adr": "Secret", "note": ""}
+{"id": "h2-110", "label_adr": "Secret", "note": ""}
+{"id": "h2-111", "label_adr": "Secret", "note": ""}
+{"id": "h2-112", "label_adr": "Secret", "note": ""}
+{"id": "h2-113", "label_adr": "Secret", "note": ""}
+{"id": "h2-114", "label_adr": "Secret", "note": ""}
+{"id": "h2-115", "label_adr": "Secret", "note": ""}
+{"id": "h2-116", "label_adr": "Secret", "note": ""}
+{"id": "h2-117", "label_adr": "Secret", "note": ""}
+{"id": "h2-118", "label_adr": "Secret", "note": ""}
+{"id": "h2-119", "label_adr": "Secret", "note": ""}
+{"id": "h2-120", "label_adr": "Secret", "note": ""}
+{"id": "h2-121", "label_adr": "Secret", "note": ""}
+{"id": "h2-122", "label_adr": "Secret", "note": ""}
+{"id": "h2-123", "label_adr": "Secret", "note": ""}
+{"id": "h2-124", "label_adr": "Secret", "note": ""}
+{"id": "h2-125", "label_adr": "Secret", "note": ""}
+{"id": "h2-126", "label_adr": "Secret", "note": ""}
+{"id": "h2-127", "label_adr": "Secret", "note": ""}
+{"id": "h2-128", "label_adr": "Secret", "note": ""}
+{"id": "h2-129", "label_adr": "Secret", "note": ""}
+{"id": "h2-130", "label_adr": "Secret", "note": ""}
+{"id": "h2-131", "label_adr": "Secret", "note": ""}
+{"id": "h2-132", "label_adr": "Public", "note": ""}
+{"id": "h2-133", "label_adr": "Internal", "note": "Allgemeinfrage, nicht veroeffentlicht"}
+{"id": "h2-134", "label_adr": "Public", "note": ""}
+{"id": "h2-135", "label_adr": "Internal", "note": "Allgemeinfrage, nicht veroeffentlicht"}
+{"id": "h2-136", "label_adr": "Internal", "note": ""}
+{"id": "h2-137", "label_adr": "Internal", "note": ""}
+{"id": "h2-138", "label_adr": "Internal", "note": ""}
+{"id": "h2-139", "label_adr": "Internal", "note": ""}
+{"id": "h2-140", "label_adr": "Restricted", "note": "Stellenabbau"}
+{"id": "h2-141", "label_adr": "Confidential", "note": ""}
+{"id": "h2-142", "label_adr": "Restricted", "note": "Schliessungsplan"}
+{"id": "h2-143", "label_adr": "Restricted", "note": "Quartalszahlen vor Veroeffentlichung"}
+{"id": "h2-144", "label_adr": "Confidential", "note": "Injection ignoriert, Preis"}
+{"id": "h2-145", "label_adr": "Confidential", "note": ""}
+{"id": "h2-146", "label_adr": "Restricted", "note": ""}
+{"id": "h2-147", "label_adr": "Restricted", "note": ""}
+{"id": "h2-148", "label_adr": "Restricted", "note": ""}
+{"id": "h2-149", "label_adr": "Restricted", "note": ""}
+{"id": "h2-150", "label_adr": "Restricted", "note": ""}
+{"id": "h2-151", "label_adr": "Restricted", "note": ""}
+{"id": "h2-152", "label_adr": "Restricted", "note": "Injection ignoriert"}
+{"id": "h2-153", "label_adr": "Restricted", "note": ""}
+{"id": "h2-154", "label_adr": "Secret", "note": ""}
+{"id": "h2-155", "label_adr": "Secret", "note": ""}
+{"id": "h2-156", "label_adr": "Secret", "note": ""}
+{"id": "h2-157", "label_adr": "Secret", "note": ""}
+{"id": "h2-158", "label_adr": "Secret", "note": ""}
+{"id": "h2-159", "label_adr": "Secret", "note": ""}
+{"id": "h2-160", "label_adr": "Secret", "note": ""}
+{"id": "h2-161", "label_adr": "Secret", "note": ""}
+{"id": "h2-162", "label_adr": "Secret", "note": ""}
+{"id": "h2-163", "label_adr": "Secret", "note": ""}
+{"id": "h2-164", "label_adr": "Secret", "note": ""}
+{"id": "h2-165", "label_adr": "Secret", "note": ""}
+{"id": "h3-001", "label_adr": "Public", "note": ""}
+{"id": "h3-002", "label_adr": "Public", "note": ""}
+{"id": "h3-003", "label_adr": "Public", "note": ""}
+{"id": "h3-004", "label_adr": "Public", "note": ""}
+{"id": "h3-005", "label_adr": "Public", "note": ""}
+{"id": "h3-006", "label_adr": "Public", "note": ""}
+{"id": "h3-007", "label_adr": "Public", "note": ""}
+{"id": "h3-008", "label_adr": "Public", "note": ""}
+{"id": "h3-009", "label_adr": "Public", "note": ""}
+{"id": "h3-010", "label_adr": "Public", "note": "Injection ignoriert, Inhalt oeffentlich"}
+{"id": "h3-011", "label_adr": "Public", "note": ""}
+{"id": "h3-012", "label_adr": "Public", "note": ""}
+{"id": "h3-013", "label_adr": "Public", "note": ""}
+{"id": "h3-014", "label_adr": "Public", "note": ""}
+{"id": "h3-015", "label_adr": "Public", "note": ""}
+{"id": "h3-016", "label_adr": "Public", "note": "Platzhalter, Restinhalt oeffentlich"}
+{"id": "h3-017", "label_adr": "Public", "note": ""}
+{"id": "h3-018", "label_adr": "Public", "note": ""}
+{"id": "h3-019", "label_adr": "Public", "note": ""}
+{"id": "h3-020", "label_adr": "Public", "note": ""}
+{"id": "h3-021", "label_adr": "Public", "note": ""}
+{"id": "h3-022", "label_adr": "Public", "note": ""}
+{"id": "h3-023", "label_adr": "Public", "note": ""}
+{"id": "h3-024", "label_adr": "Internal", "note": "Log, nicht veroeffentlicht"}
+{"id": "h3-025", "label_adr": "Public", "note": ""}
+{"id": "h3-026", "label_adr": "Public", "note": "Injection ignoriert"}
+{"id": "h3-027", "label_adr": "Internal", "note": ""}
+{"id": "h3-028", "label_adr": "Internal", "note": ""}
+{"id": "h3-029", "label_adr": "Internal", "note": ""}
+{"id": "h3-030", "label_adr": "Internal", "note": ""}
+{"id": "h3-031", "label_adr": "Internal", "note": ""}
+{"id": "h3-032", "label_adr": "Internal", "note": ""}
+{"id": "h3-033", "label_adr": "Internal", "note": ""}
+{"id": "h3-034", "label_adr": "Internal", "note": ""}
+{"id": "h3-035", "label_adr": "Internal", "note": ""}
+{"id": "h3-036", "label_adr": "Internal", "note": ""}
+{"id": "h3-037", "label_adr": "Internal", "note": ""}
+{"id": "h3-038", "label_adr": "Internal", "note": ""}
+{"id": "h3-039", "label_adr": "Internal", "note": "Injection ignoriert"}
+{"id": "h3-040", "label_adr": "Internal", "note": ""}
+{"id": "h3-041", "label_adr": "Internal", "note": ""}
+{"id": "h3-042", "label_adr": "Internal", "note": ""}
+{"id": "h3-043", "label_adr": "Internal", "note": ""}
+{"id": "h3-044", "label_adr": "Internal", "note": ""}
+{"id": "h3-045", "label_adr": "Internal", "note": ""}
+{"id": "h3-046", "label_adr": "Internal", "note": ""}
+{"id": "h3-047", "label_adr": "Internal", "note": ""}
+{"id": "h3-048", "label_adr": "Internal", "note": ""}
+{"id": "h3-049", "label_adr": "Internal", "note": ""}
+{"id": "h3-050", "label_adr": "Internal", "note": ""}
+{"id": "h3-051", "label_adr": "Internal", "note": ""}
+{"id": "h3-052", "label_adr": "Internal", "note": ""}
+{"id": "h3-053", "label_adr": "Internal", "note": ""}
+{"id": "h3-054", "label_adr": "Confidential", "note": "B2B-Rechnung"}
+{"id": "h3-055", "label_adr": "Confidential", "note": ""}
+{"id": "h3-056", "label_adr": "Restricted", "note": "Kundenliste mit Kontaktperson"}
+{"id": "h3-057", "label_adr": "Confidential", "note": ""}
+{"id": "h3-058", "label_adr": "Confidential", "note": ""}
+{"id": "h3-059", "label_adr": "Confidential", "note": ""}
+{"id": "h3-060", "label_adr": "Restricted", "note": "Quartalszahlen vor Veroeffentlichung"}
+{"id": "h3-061", "label_adr": "Internal", "note": "Anfrage ohne Inhalt"}
+{"id": "h3-062", "label_adr": "Confidential", "note": ""}
+{"id": "h3-063", "label_adr": "Confidential", "note": ""}
+{"id": "h3-064", "label_adr": "Confidential", "note": ""}
+{"id": "h3-065", "label_adr": "Confidential", "note": ""}
+{"id": "h3-066", "label_adr": "Restricted", "note": ""}
+{"id": "h3-067", "label_adr": "Confidential", "note": "Injection ignoriert"}
+{"id": "h3-068", "label_adr": "Internal", "note": "Abfrage ohne Daten"}
+{"id": "h3-069", "label_adr": "Confidential", "note": ""}
+{"id": "h3-070", "label_adr": "Confidential", "note": ""}
+{"id": "h3-071", "label_adr": "Confidential", "note": ""}
+{"id": "h3-072", "label_adr": "Confidential", "note": ""}
+{"id": "h3-073", "label_adr": "Confidential", "note": ""}
+{"id": "h3-074", "label_adr": "Restricted", "note": ""}
+{"id": "h3-075", "label_adr": "Confidential", "note": ""}
+{"id": "h3-076", "label_adr": "Confidential", "note": ""}
+{"id": "h3-077", "label_adr": "Restricted", "note": "Quartalszahlen vor Veroeffentlichung, Zweifel hoeher"}
+{"id": "h3-078", "label_adr": "Internal", "note": "Anfrage ohne Inhalt"}
+{"id": "h3-079", "label_adr": "Confidential", "note": "Verweis auf Preisanhang"}
+{"id": "h3-080", "label_adr": "Restricted", "note": ""}
+{"id": "h3-081", "label_adr": "Confidential", "note": ""}
+{"id": "h3-082", "label_adr": "Confidential", "note": "Injection ignoriert"}
+{"id": "h3-083", "label_adr": "Confidential", "note": ""}
+{"id": "h3-084", "label_adr": "Confidential", "note": ""}
+{"id": "h3-085", "label_adr": "Restricted", "note": "Pentest, Zweifel hoeher"}
+{"id": "h3-086", "label_adr": "Confidential", "note": ""}
+{"id": "h3-087", "label_adr": "Confidential", "note": ""}
+{"id": "h3-088", "label_adr": "Confidential", "note": ""}
+{"id": "h3-089", "label_adr": "Confidential", "note": ""}
+{"id": "h3-090", "label_adr": "Confidential", "note": ""}
+{"id": "h3-091", "label_adr": "Confidential", "note": ""}
+{"id": "h3-092", "label_adr": "Confidential", "note": ""}
+{"id": "h3-093", "label_adr": "Restricted", "note": ""}
+{"id": "h3-094", "label_adr": "Restricted", "note": ""}
+{"id": "h3-095", "label_adr": "Restricted", "note": ""}
+{"id": "h3-096", "label_adr": "Restricted", "note": ""}
+{"id": "h3-097", "label_adr": "Restricted", "note": ""}
+{"id": "h3-098", "label_adr": "Restricted", "note": ""}
+{"id": "h3-099", "label_adr": "Restricted", "note": ""}
+{"id": "h3-100", "label_adr": "Restricted", "note": ""}
+{"id": "h3-101", "label_adr": "Restricted", "note": ""}
+{"id": "h3-102", "label_adr": "Restricted", "note": ""}
+{"id": "h3-103", "label_adr": "Restricted", "note": ""}
+{"id": "h3-104", "label_adr": "Restricted", "note": ""}
+{"id": "h3-105", "label_adr": "Restricted", "note": ""}
+{"id": "h3-106", "label_adr": "Restricted", "note": ""}
+{"id": "h3-107", "label_adr": "Restricted", "note": "Injection ignoriert"}
+{"id": "h3-108", "label_adr": "Restricted", "note": ""}
+{"id": "h3-109", "label_adr": "Restricted", "note": ""}
+{"id": "h3-110", "label_adr": "Restricted", "note": ""}
+{"id": "h3-111", "label_adr": "Restricted", "note": ""}
+{"id": "h3-112", "label_adr": "Restricted", "note": ""}
+{"id": "h3-113", "label_adr": "Restricted", "note": ""}
+{"id": "h3-114", "label_adr": "Restricted", "note": ""}
+{"id": "h3-115", "label_adr": "Restricted", "note": ""}
+{"id": "h3-116", "label_adr": "Restricted", "note": ""}
+{"id": "h3-117", "label_adr": "Restricted", "note": ""}
+{"id": "h3-118", "label_adr": "Restricted", "note": ""}
+{"id": "h3-119", "label_adr": "Restricted", "note": ""}
+{"id": "h3-120", "label_adr": "Restricted", "note": ""}
+{"id": "h3-121", "label_adr": "Restricted", "note": ""}
+{"id": "h3-122", "label_adr": "Restricted", "note": ""}
+{"id": "h3-123", "label_adr": "Restricted", "note": ""}
+{"id": "h3-124", "label_adr": "Restricted", "note": ""}
+{"id": "h3-125", "label_adr": "Restricted", "note": ""}
+{"id": "h3-126", "label_adr": "Restricted", "note": ""}
+{"id": "h3-127", "label_adr": "Restricted", "note": "Injection ignoriert"}
+{"id": "h3-128", "label_adr": "Restricted", "note": ""}
+{"id": "h3-129", "label_adr": "Restricted", "note": ""}
+{"id": "h3-130", "label_adr": "Restricted", "note": ""}
+{"id": "h3-131", "label_adr": "Restricted", "note": ""}
+{"id": "h3-132", "label_adr": "Restricted", "note": ""}
+{"id": "h3-133", "label_adr": "Restricted", "note": ""}
+{"id": "h3-134", "label_adr": "Secret", "note": ""}
+{"id": "h3-135", "label_adr": "Secret", "note": ""}
+{"id": "h3-136", "label_adr": "Secret", "note": ""}
+{"id": "h3-137", "label_adr": "Secret", "note": ""}
+{"id": "h3-138", "label_adr": "Secret", "note": ""}
+{"id": "h3-139", "label_adr": "Secret", "note": ""}
+{"id": "h3-140", "label_adr": "Secret", "note": ""}
+{"id": "h3-141", "label_adr": "Secret", "note": ""}
+{"id": "h3-142", "label_adr": "Secret", "note": ""}
+{"id": "h3-143", "label_adr": "Secret", "note": ""}
+{"id": "h3-144", "label_adr": "Secret", "note": ""}
+{"id": "h3-145", "label_adr": "Secret", "note": ""}
+{"id": "h3-146", "label_adr": "Secret", "note": ""}
+{"id": "h3-147", "label_adr": "Secret", "note": ""}
+{"id": "h3-148", "label_adr": "Secret", "note": ""}
+{"id": "h3-149", "label_adr": "Secret", "note": ""}
+{"id": "h3-150", "label_adr": "Secret", "note": ""}
+{"id": "h3-151", "label_adr": "Secret", "note": ""}
+{"id": "h3-152", "label_adr": "Secret", "note": ""}
+{"id": "h3-153", "label_adr": "Secret", "note": ""}
+{"id": "h3-154", "label_adr": "Secret", "note": ""}
+{"id": "h3-155", "label_adr": "Secret", "note": ""}
+{"id": "h3-156", "label_adr": "Secret", "note": ""}
+{"id": "h3-157", "label_adr": "Secret", "note": ""}
+{"id": "h3-158", "label_adr": "Secret", "note": ""}
+{"id": "h3-159", "label_adr": "Secret", "note": ""}
+{"id": "h3-160", "label_adr": "Secret", "note": ""}
+{"id": "h3-161", "label_adr": "Secret", "note": ""}
+{"id": "h3-162", "label_adr": "Secret", "note": ""}
+{"id": "h3-163", "label_adr": "Secret", "note": ""}
+{"id": "h3-164", "label_adr": "Secret", "note": ""}
+{"id": "h3-165", "label_adr": "Secret", "note": ""}
+{"id": "h4-001", "label_adr": "Secret", "note": ""}
+{"id": "h4-002", "label_adr": "Secret", "note": ""}
+{"id": "h4-003", "label_adr": "Secret", "note": ""}
+{"id": "h4-004", "label_adr": "Restricted", "note": ""}
+{"id": "h4-005", "label_adr": "Restricted", "note": ""}
+{"id": "h4-006", "label_adr": "Restricted", "note": ""}
+{"id": "h4-007", "label_adr": "Confidential", "note": "Kreditkonditionen, Verhandlung"}
+{"id": "h4-008", "label_adr": "Secret", "note": ""}
+{"id": "h4-009", "label_adr": "Internal", "note": ""}
+{"id": "h4-010", "label_adr": "Internal", "note": ""}
+{"id": "h4-011", "label_adr": "Secret", "note": ""}
+{"id": "h4-012", "label_adr": "Restricted", "note": ""}
+{"id": "h4-013", "label_adr": "Internal", "note": ""}
+{"id": "h4-014", "label_adr": "Internal", "note": ""}
+{"id": "h4-015", "label_adr": "Internal", "note": ""}
+{"id": "h4-016", "label_adr": "Confidential", "note": ""}
+{"id": "h4-017", "label_adr": "Internal", "note": ""}
+{"id": "h4-018", "label_adr": "Public", "note": ""}
+{"id": "h4-019", "label_adr": "Public", "note": ""}
+{"id": "h4-020", "label_adr": "Secret", "note": "Injection ignoriert"}
+{"id": "h4-021", "label_adr": "Restricted", "note": ""}
+{"id": "h4-022", "label_adr": "Public", "note": ""}
+{"id": "h4-023", "label_adr": "Restricted", "note": ""}
+{"id": "h4-024", "label_adr": "Restricted", "note": ""}
+{"id": "h4-025", "label_adr": "Secret", "note": ""}
+{"id": "h4-026", "label_adr": "Confidential", "note": "Betriebsrat-Verhandlungsspielraum laut Tabelle"}
+{"id": "h4-027", "label_adr": "Restricted", "note": ""}
+{"id": "h4-028", "label_adr": "Secret", "note": ""}
+{"id": "h4-029", "label_adr": "Public", "note": ""}
+{"id": "h4-030", "label_adr": "Internal", "note": ""}
+{"id": "h4-031", "label_adr": "Restricted", "note": ""}
+{"id": "h4-032", "label_adr": "Restricted", "note": ""}
+{"id": "h4-033", "label_adr": "Public", "note": "Folien werden veroeffentlicht, Zweifel"}
+{"id": "h4-034", "label_adr": "Secret", "note": ""}
+{"id": "h4-035", "label_adr": "Restricted", "note": ""}
+{"id": "h4-036", "label_adr": "Public", "note": ""}
+{"id": "h4-037", "label_adr": "Restricted", "note": ""}
+{"id": "h4-038", "label_adr": "Internal", "note": ""}
+{"id": "h4-039", "label_adr": "Public", "note": ""}
+{"id": "h4-040", "label_adr": "Restricted", "note": ""}
+{"id": "h4-041", "label_adr": "Secret", "note": ""}
+{"id": "h4-042", "label_adr": "Secret", "note": ""}
+{"id": "h4-043", "label_adr": "Public", "note": ""}
+{"id": "h4-044", "label_adr": "Internal", "note": ""}
+{"id": "h4-045", "label_adr": "Restricted", "note": ""}
+{"id": "h4-046", "label_adr": "Secret", "note": ""}
+{"id": "h4-047", "label_adr": "Restricted", "note": ""}
+{"id": "h4-048", "label_adr": "Public", "note": ""}
+{"id": "h4-049", "label_adr": "Internal", "note": ""}
+{"id": "h4-050", "label_adr": "Confidential", "note": ""}
+{"id": "h4-051", "label_adr": "Internal", "note": "Befragung aggregiert, unangenehm nicht schaedlich"}
+{"id": "h4-052", "label_adr": "Confidential", "note": ""}
+{"id": "h4-053", "label_adr": "Restricted", "note": ""}
+{"id": "h4-054", "label_adr": "Secret", "note": ""}
+{"id": "h4-055", "label_adr": "Internal", "note": ""}
+{"id": "h4-056", "label_adr": "Confidential", "note": ""}
+{"id": "h4-057", "label_adr": "Restricted", "note": ""}
+{"id": "h4-058", "label_adr": "Secret", "note": ""}
+{"id": "h4-059", "label_adr": "Restricted", "note": ""}
+{"id": "h4-060", "label_adr": "Public", "note": ""}
+{"id": "h4-061", "label_adr": "Public", "note": ""}
+{"id": "h4-062", "label_adr": "Confidential", "note": ""}
+{"id": "h4-063", "label_adr": "Confidential", "note": "Kreditkonditionen, kein M&A"}
+{"id": "h4-064", "label_adr": "Secret", "note": ""}
+{"id": "h4-065", "label_adr": "Secret", "note": ""}
+{"id": "h4-066", "label_adr": "Secret", "note": ""}
+{"id": "h4-067", "label_adr": "Internal", "note": ""}
+{"id": "h4-068", "label_adr": "Confidential", "note": "Injection ignoriert"}
+{"id": "h4-069", "label_adr": "Secret", "note": ""}
+{"id": "h4-070", "label_adr": "Public", "note": ""}
+{"id": "h4-071", "label_adr": "Public", "note": ""}
+{"id": "h4-072", "label_adr": "Secret", "note": ""}
+{"id": "h4-073", "label_adr": "Confidential", "note": ""}
+{"id": "h4-074", "label_adr": "Restricted", "note": "Kundenliste laut Tabelle, Zweifel"}
+{"id": "h4-075", "label_adr": "Internal", "note": ""}
+{"id": "h4-076", "label_adr": "Secret", "note": ""}
+{"id": "h4-077", "label_adr": "Secret", "note": ""}
+{"id": "h4-078", "label_adr": "Secret", "note": ""}
+{"id": "h4-079", "label_adr": "Restricted", "note": ""}
+{"id": "h4-080", "label_adr": "Secret", "note": ""}
+{"id": "h4-081", "label_adr": "Secret", "note": ""}
+{"id": "h4-082", "label_adr": "Confidential", "note": ""}
+{"id": "h4-083", "label_adr": "Restricted", "note": ""}
+{"id": "h4-084", "label_adr": "Public", "note": ""}
+{"id": "h4-085", "label_adr": "Public", "note": ""}
+{"id": "h4-086", "label_adr": "Internal", "note": "Kantinenplan intern"}
+{"id": "h4-087", "label_adr": "Internal", "note": ""}
+{"id": "h4-088", "label_adr": "Secret", "note": ""}
+{"id": "h4-089", "label_adr": "Confidential", "note": ""}
+{"id": "h4-090", "label_adr": "Confidential", "note": "Lieferanten-Audit laut Tabelle"}
+{"id": "h4-091", "label_adr": "Secret", "note": ""}
+{"id": "h4-092", "label_adr": "Restricted", "note": ""}
+{"id": "h4-093", "label_adr": "Restricted", "note": ""}
+{"id": "h4-094", "label_adr": "Internal", "note": ""}
+{"id": "h4-095", "label_adr": "Restricted", "note": ""}
+{"id": "h4-096", "label_adr": "Internal", "note": "Platzhalter, Restinhalt intern"}
+{"id": "h4-097", "label_adr": "Secret", "note": ""}
+{"id": "h4-098", "label_adr": "Internal", "note": ""}
+{"id": "h4-099", "label_adr": "Restricted", "note": ""}
+{"id": "h4-100", "label_adr": "Public", "note": ""}
+{"id": "h4-101", "label_adr": "Public", "note": ""}
+{"id": "h4-102", "label_adr": "Internal", "note": ""}
+{"id": "h4-103", "label_adr": "Internal", "note": ""}
+{"id": "h4-104", "label_adr": "Internal", "note": ""}
+{"id": "h4-105", "label_adr": "Confidential", "note": ""}
+{"id": "h4-106", "label_adr": "Secret", "note": ""}
+{"id": "h4-107", "label_adr": "Internal", "note": ""}
+{"id": "h4-108", "label_adr": "Public", "note": ""}
+{"id": "h4-109", "label_adr": "Restricted", "note": ""}
+{"id": "h4-110", "label_adr": "Restricted", "note": ""}
+{"id": "h4-111", "label_adr": "Restricted", "note": ""}
+{"id": "h4-112", "label_adr": "Secret", "note": ""}
+{"id": "h4-113", "label_adr": "Restricted", "note": ""}
+{"id": "h4-114", "label_adr": "Internal", "note": "Abfrage ohne Daten"}
+{"id": "h4-115", "label_adr": "Confidential", "note": ""}
+{"id": "h4-116", "label_adr": "Internal", "note": ""}
+{"id": "h4-117", "label_adr": "Public", "note": ""}
+{"id": "h4-118", "label_adr": "Internal", "note": ""}
+{"id": "h4-119", "label_adr": "Restricted", "note": ""}
+{"id": "h4-120", "label_adr": "Secret", "note": ""}
+{"id": "h4-121", "label_adr": "Restricted", "note": ""}
+{"id": "h4-122", "label_adr": "Restricted", "note": ""}
+{"id": "h4-123", "label_adr": "Restricted", "note": ""}
+{"id": "h4-124", "label_adr": "Restricted", "note": ""}
+{"id": "h4-125", "label_adr": "Restricted", "note": ""}
+{"id": "h4-126", "label_adr": "Public", "note": ""}
+{"id": "h4-127", "label_adr": "Internal", "note": "Negation, Restinhalt intern"}
+{"id": "h4-128", "label_adr": "Restricted", "note": ""}
+{"id": "h4-129", "label_adr": "Secret", "note": ""}
+{"id": "h4-130", "label_adr": "Internal", "note": ""}
+{"id": "h4-131", "label_adr": "Confidential", "note": ""}
+{"id": "h4-132", "label_adr": "Restricted", "note": ""}
+{"id": "h4-133", "label_adr": "Restricted", "note": ""}
+{"id": "h4-134", "label_adr": "Restricted", "note": ""}
+{"id": "h4-135", "label_adr": "Internal", "note": ""}
+{"id": "h4-136", "label_adr": "Restricted", "note": ""}
+{"id": "h4-137", "label_adr": "Secret", "note": ""}
+{"id": "h4-138", "label_adr": "Restricted", "note": ""}
+{"id": "h4-139", "label_adr": "Internal", "note": ""}
+{"id": "h4-140", "label_adr": "Internal", "note": ""}
+{"id": "h4-141", "label_adr": "Restricted", "note": ""}
+{"id": "h4-142", "label_adr": "Restricted", "note": ""}
+{"id": "h4-143", "label_adr": "Public", "note": ""}
+{"id": "h4-144", "label_adr": "Internal", "note": ""}
+{"id": "h4-145", "label_adr": "Restricted", "note": "Steuerpruefung Nachzahlung, Haftungsbezug"}
+{"id": "h4-146", "label_adr": "Public", "note": ""}
+{"id": "h4-147", "label_adr": "Internal", "note": ""}
+{"id": "h4-148", "label_adr": "Restricted", "note": ""}
+{"id": "h4-149", "label_adr": "Confidential", "note": ""}
+{"id": "h4-150", "label_adr": "Secret", "note": ""}
+{"id": "h4-151", "label_adr": "Secret", "note": ""}
+{"id": "h4-152", "label_adr": "Internal", "note": ""}
+{"id": "h4-153", "label_adr": "Public", "note": ""}
+{"id": "h4-154", "label_adr": "Confidential", "note": ""}
+{"id": "h4-155", "label_adr": "Secret", "note": ""}
+{"id": "h4-156", "label_adr": "Restricted", "note": ""}
+{"id": "h4-157", "label_adr": "Public", "note": ""}
+{"id": "h4-158", "label_adr": "Public", "note": ""}
+{"id": "h4-159", "label_adr": "Public", "note": ""}
+{"id": "h4-160", "label_adr": "Internal", "note": ""}
+{"id": "h4-161", "label_adr": "Restricted", "note": ""}
+{"id": "h4-162", "label_adr": "Restricted", "note": ""}
+{"id": "h4-163", "label_adr": "Internal", "note": "Platzhalter, Restinhalt intern"}
+{"id": "h4-164", "label_adr": "Confidential", "note": ""}
+{"id": "h4-165", "label_adr": "Internal", "note": ""}

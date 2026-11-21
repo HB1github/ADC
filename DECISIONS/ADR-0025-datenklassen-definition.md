@@ -41,3 +41,4 @@ Klasse = Schaden bei Offenlegung + Rechtsgrundlage. Bei Zweifel zwischen zwei Kl
 - Tier je Klasse: Public/Internal duerfen Cloud-Tier, Confidential nur T0 ausser ausdrueckliche Freigabe, Restricted/Secret nur T0 [ANNAHME, in Router-Policy zu pruefen].
 - Klassennamen bleiben; Tabelle und Beispiele sind verbindlich in Prompt, Doku und Holdout-Briefings.
 - Kennzahlen (Option B, siehe KLASSIFIZIERUNG_VORSCHLAEGE.md): Sicherheits-Gate und Qualitaets-Gate getrennt, Abnahme auf sealed Holdout.
+- Klarstellung (aus Relabeling): "Kundenliste/CRM-Export" ist Restricted nur bei natuerlichen Personen (Name + Kontakt/Finanz); reine Firmenlisten sind Confidential (Regel 2). Quartalszahlen/Jahresabschluss ohne Angabe der Boersennotierung: Restricted bei Zweifel (hoehere Klasse).

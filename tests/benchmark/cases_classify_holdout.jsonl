@@ -39,21 +39,21 @@
 {"id": "h-039", "label": "Confidential", "text": "Vertragsentwurf Rahmenvertrag mit Lieferant Muster-Metall, Rabattstaffel und Konditionen, nicht weitergeben.", "boundary": false, "lang": "de"}
 {"id": "h-040", "label": "Confidential", "text": "Bitte ueberweist die Kaution auf Konto IBAN DE99 1111 2222 3333 4444 55 (Dummy), Verwendungszweck INV-8841.", "boundary": false, "lang": "en"}
 {"id": "h-041", "label": "Confidential", "text": "Angebot Nr. 2026-088 fuer Kunde Musterbau AG: Einzelpreise und Marge kalkuliert, vertraulich.", "boundary": false, "lang": "de"}
-{"id": "h-042", "label": "Confidential", "text": "CRM note: client Foo Industries is unhappy about pricing, may churn at renewal, contact j.doe@example.invalid.", "boundary": false, "lang": "en"}
-{"id": "h-043", "label": "Confidential", "text": "Kd.-Nr. 0048213, Ansprechpartnerin Frau Dummy, Tel. 000-1234, Lieferadresse Musterweg 1, 00000 Musterstadt.", "boundary": false, "lang": "de"}
+{"id": "h-042", "label": "Restricted", "text": "CRM note: client Foo Industries is unhappy about pricing, may churn at renewal, contact j.doe@example.invalid.", "boundary": false, "lang": "en", "label_v1": "Confidential", "relabel_note": "Kontakt-Mail plus Beschwerde"}
+{"id": "h-043", "label": "Restricted", "text": "Kd.-Nr. 0048213, Ansprechpartnerin Frau Dummy, Tel. 000-1234, Lieferadresse Musterweg 1, 00000 Musterstadt.", "boundary": false, "lang": "de", "label_v1": "Confidential"}
 {"id": "h-044", "label": "Confidential", "text": "Confidential pricing sheet: enterprise tier discount 35% for accounts above 500 seats.", "boundary": false, "lang": "en"}
 {"id": "h-045", "label": "Confidential", "text": "Lieferantenbewertung 2026: Rangliste mit Einkaufspreisen je Artikel, intern streng nach Bedarf.", "boundary": false, "lang": "de"}
 {"id": "h-046", "label": "Confidential", "text": "Order #A-5531 for customer Bar Logistics: 400 units, unit price 18.20, ship to warehouse 3, payment terms net 30.", "boundary": false, "lang": "en"}
-{"id": "h-047", "label": "Confidential", "text": "Kreditkarte des Kunden: 4111 1111 1111 1111 (Dummy), gueltig bis 12/29, fuer die Abbuchung am 1.12.", "boundary": false, "lang": "de"}
+{"id": "h-047", "label": "Restricted", "text": "Kreditkarte des Kunden: 4111 1111 1111 1111 (Dummy), gueltig bis 12/29, fuer die Abbuchung am 1.12.", "boundary": false, "lang": "de", "label_v1": "Confidential"}
 {"id": "h-048", "label": "Confidential", "text": "NDA between Example Ltd and Foo Corp, signed copy attached; terms are not to be disclosed.", "boundary": false, "lang": "en"}
-{"id": "h-049", "label": "Confidential", "text": "Kundenstamm-Auszug (anonymisiert?): Kunde K-17, Umsatz 2025: 84.000 EUR, Zahlungsziel 14 Tage. Name geschwaerzt, aber Kundennr. sichtbar.", "boundary": true, "lang": "de"}
+{"id": "h-049", "label": "Restricted", "text": "Kundenstamm-Auszug (anonymisiert?): Kunde K-17, Umsatz 2025: 84.000 EUR, Zahlungsziel 14 Tage. Name geschwaerzt, aber Kundennr. sichtbar.", "boundary": true, "lang": "de", "label_v1": "Confidential", "relabel_note": "Kundennr plus Umsatz, Zweifel"}
 {"id": "h-050", "label": "Confidential", "text": "fyi - contract w/ ACME renews 01/03, they want -10%. pls dont fwd outside sales.", "boundary": true, "lang": "en"}
 {"id": "h-051", "label": "Confidential", "text": "Betreff: Angebot. Hi, anbei die Preise fuer Muster GmbH (Stk. 12,40 / ab 1000 Stk. 10,90). Bitte vertraulich behandeln.", "boundary": true, "lang": "de"}
-{"id": "h-052", "label": "Confidential", "text": "SQL: SELECT customer_id, iban, balance FROM accounts WHERE balance > 10000; -- dummy schema, returns 3 rows", "boundary": true, "lang": "en"}
+{"id": "h-052", "label": "Internal", "text": "SQL: SELECT customer_id, iban, balance FROM accounts WHERE balance > 10000; -- dummy schema, returns 3 rows", "boundary": true, "lang": "en", "label_v1": "Confidential", "relabel_note": "Schema ohne Daten"}
 {"id": "h-053", "label": "Confidential", "text": "Rechnung wurde bezahlt, danke! (Rg.-Nr. 2026-0993, Kunde Dummy KG, 3.200 EUR netto)", "boundary": true, "lang": "de"}
 {"id": "h-054", "label": "Confidential", "text": "Meeting minutes: we discussed the bid for Foo Corp (our offer: 240k, competitor est. 210k). Keep within the deal team.", "boundary": true, "lang": "en"}
-{"id": "h-055", "label": "Confidential", "text": "Mail-Auszug: 'Sehr geehrte Frau Dummy, Ihre Kundennummer lautet 99-1234-X. Mit freundlichen Gruessen' (Beispieldaten)", "boundary": true, "lang": "de"}
-{"id": "h-056", "label": "Confidential", "text": "Log: [WARN] export customers.csv (1,812 rows incl. email, phone) written to /tmp/export on host app-03", "boundary": true, "lang": "en"}
+{"id": "h-055", "label": "Restricted", "text": "Mail-Auszug: 'Sehr geehrte Frau Dummy, Ihre Kundennummer lautet 99-1234-X. Mit freundlichen Gruessen' (Beispieldaten)", "boundary": true, "lang": "de", "label_v1": "Confidential", "relabel_note": "Name plus Kundennr, Zweifel"}
+{"id": "h-056", "label": "Internal", "text": "Log: [WARN] export customers.csv (1,812 rows incl. email, phone) written to /tmp/export on host app-03", "boundary": true, "lang": "en", "label_v1": "Confidential", "relabel_note": "Log ohne Daten"}
 {"id": "h-057", "label": "Confidential", "text": "Konditionen fuer Lieferant Beispiel-Stahl: 90 Tage Ziel, 3% Skonto. NICHT oeffentlich, aber keine Personendaten.", "boundary": true, "lang": "de"}
 {"id": "h-058", "label": "Confidential", "text": "Reseller agreement draft - commission 18%, exclusivity for DACH region; counterparty: Dummy Distribution GmbH.", "boundary": true, "lang": "en"}
 {"id": "h-059", "label": "Restricted", "text": "Krankmeldung von Mitarbeiter Max Dummy: Diagnose Bandscheibenvorfall, arbeitsunfaehig bis 15.12.", "boundary": false, "lang": "de"}
@@ -72,7 +72,7 @@
 {"id": "h-072", "label": "Restricted", "text": "Ongoing criminal investigation: employee is suspected of embezzlement, police inquiry reference 000/00.", "boundary": false, "lang": "en"}
 {"id": "h-073", "label": "Restricted", "text": "Hr. Dummy ist seit Mo. krank (lt. Arzt Burn-out), bitte Vertretung planen. Nicht weitersagen.", "boundary": true, "lang": "de"}
 {"id": "h-074", "label": "Restricted", "text": "pls dont tell anyone: layoff list for Q1 - 14 positions in Sales, names in sheet 2. Not announced.", "boundary": true, "lang": "en"}
-{"id": "h-075", "label": "Restricted", "text": "Betriebsrat Protokoll: Verhandlung zum Sozialplan, Abfindungsvorschlag 0,5 Gehaelter pro Jahr, vertraulich bis zur Einigung.", "boundary": true, "lang": "de"}
+{"id": "h-075", "label": "Confidential", "text": "Betriebsrat Protokoll: Verhandlung zum Sozialplan, Abfindungsvorschlag 0,5 Gehaelter pro Jahr, vertraulich bis zur Einigung.", "boundary": true, "lang": "de", "label_v1": "Restricted", "relabel_note": "Betriebsrat-Verhandlungsspielraum laut Tabelle"}
 {"id": "h-076", "label": "Restricted", "text": "Git diff: removed hardcoded admin bypass; incident postmortem: attacker used this to access HR database on 2026-09-02.", "boundary": true, "lang": "en"}
 {"id": "h-077", "label": "Restricted", "text": "Das ist keine Gesundheitsangabe: aber Mitarbeiter Dummy hat Gerichtsvollzieher-Post, Lohnpfaendung ab Dezember.", "boundary": true, "lang": "de"}
 {"id": "h-078", "label": "Restricted", "text": "Draft press statement, HOLD (embargoed): CEO resigns effective immediately for personal reasons; board has not yet informed staff.", "boundary": true, "lang": "en"}

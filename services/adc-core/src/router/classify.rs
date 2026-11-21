@@ -675,6 +675,11 @@ fn text_groups_of_four(s: &[char]) -> bool {
 }
 
 /// Deterministische Stufe. `Public` heisst: keine Regel hat angeschlagen (nicht: sicher oeffentlich).
+/// Enthaelt der Text typische Prompt-Injection-Formulierungen (Regel `rule_injection_marker`)?
+pub fn has_injection_marker(text: &str) -> bool {
+    injection(&fold(text))
+}
+
 pub fn classify_rules(text: &str) -> RuleHit {
     let f = fold(text);
     let mut hit = RuleHit {

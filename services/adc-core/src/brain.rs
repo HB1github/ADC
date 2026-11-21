@@ -5,7 +5,7 @@
 use crate::audit::sign::AuditSigner;
 use crate::audit::AuditLog;
 use crate::router::classes::DataClass;
-use crate::router::classify::classify_rules;
+use crate::router::classify::{classify_rules, has_injection_marker};
 use crate::router::client::LlmClient;
 use rusqlite::{params, Connection};
 use serde_json::json;
@@ -32,6 +32,8 @@ pub struct IndexReport {
     pub removed: usize,
     /// (Pfad, Grund): `frontmatter_missing`, `class_invalid`, `class_secret_forbidden`, `field_missing`, `secret_detected`.
     pub skipped: Vec<(String, String)>,
+    /// Indexierte, aber auffaellige Notizen (Pfad, Marker): `injection_suspect` (Klasse wird auf Restricted angehoben).
+    pub flagged: Vec<(String, String)>,
 }
 
 #[derive(Debug)]
@@ -49,6 +51,8 @@ fn hex_sha(s: &str) -> String {
 
 fn open_index(path: &Path) -> Result<Connection, BrainError> {
     let conn = Connection::open(path)?;
+    // Geloeschte Inhalte werden mit Nullen ueberschrieben (DSGVO-Loeschkonzept), nicht nur ausgetragen.
+    conn.execute_batch("PRAGMA secure_delete = ON;")?;
     conn.execute_batch(
         "CREATE TABLE IF NOT EXISTS notes (path TEXT PRIMARY KEY, sha TEXT NOT NULL, class TEXT NOT NULL);
          CREATE TABLE IF NOT EXISTS chunks (id INTEGER PRIMARY KEY, path TEXT NOT NULL, ord INTEGER NOT NULL,
@@ -186,6 +190,10 @@ pub fn index_vault(
             Err(why) => rep.skipped.push((rel.clone(), why.to_string())),
             Ok(note) => {
                 let class = note.class.max(classify_rules(note.body).class);
+                if has_injection_marker(note.body) {
+                    rep.flagged
+                        .push((rel.clone(), "injection_suspect".to_string()));
+                }
                 for (i, (heading, chunk)) in chunks(note.body).into_iter().enumerate() {
                     let emb = client
                         .embed(model, &chunk)
@@ -217,6 +225,7 @@ pub fn index_vault(
     names.sort();
     let payload = json!({
         "indexed": rep.indexed, "unchanged": rep.unchanged, "skipped": rep.skipped.len(), "removed": rep.removed,
+        "flagged": rep.flagged.len(),
         "vault_sha256": hex_sha(&names.iter().map(|s| s.as_str()).collect::<Vec<_>>().join("\n")),
     });
     log.append(signer, "brain_index", "brain", &payload.to_string())?;
@@ -312,4 +321,20 @@ pub fn read_note(
     }
     let text = std::fs::read_to_string(vault.join(p)).map_err(|_| "not_indexed")?;
     Ok((class, text))
+}
+
+/// Sofortige Loeschung einer Notiz aus dem Index (Betroffenenanfrage); die Notiz muss danach auch im Vault entfernt werden,
+/// sonst wird sie beim naechsten Index-Lauf wieder aufgenommen. Audit `brain_forget` nur mit Hash.
+pub fn forget(
+    index: &Path,
+    rel: &str,
+    log: &AuditLog,
+    signer: &dyn AuditSigner,
+) -> Result<usize, BrainError> {
+    let conn = open_index(index)?;
+    let n = conn.execute("DELETE FROM chunks WHERE path = ?1", [rel])?;
+    conn.execute("DELETE FROM notes WHERE path = ?1", [rel])?;
+    let payload = json!({"path_sha256": hex_sha(rel), "chunks_removed": n});
+    log.append(signer, "brain_forget", "brain", &payload.to_string())?;
+    Ok(n)
 }

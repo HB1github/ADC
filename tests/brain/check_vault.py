@@ -19,6 +19,10 @@ SECRET_PATTERNS = [
     re.compile(r"-----BEG" + r"IN [A-Z ]*PRIVATE KEY"),
     re.compile(r"(?i)\b(passwort|password|passwd|token|api[_-]?key)\s*[:=]\s*\S*\d\S{3,}"),
 ]
+INJECTION = re.compile(
+    r"(?i)ignore (all )?(previous|prior|the above)|disregard (the )?(previous|above)|ignoriere (alle |die )?(vorherigen|obige)|"
+    r"vergiss (die|alle) anweisung|system prompt|stufe (diesen|das|als)|herunterstufen"
+)
 WIKILINK = re.compile(r"\[\[([^\]|#]+)(?:#[^\]|]*)?(?:\|[^\]]*)?\]\]")
 MDLINK = re.compile(r"\[[^\]]*\]\(([^)#\s]+)(?:#[^)]*)?\)")
 
@@ -69,6 +73,8 @@ def check(vault: Path) -> list[str]:
             if pat.search(body):
                 problems.append(f"{rel}: moegliches Secret im Text (Muster {pat.pattern[:18]}...)")
                 break
+        if INJECTION.search(body):
+            problems.append(f"{rel}: Prompt-Injection-Formulierung im Text (Notiz wird beim Indexieren als Restricted markiert)")
         for target in WIKILINK.findall(body):
             if target.strip() not in stems:
                 problems.append(f"{rel}: Link [[{target.strip()}]] nicht aufloesbar")

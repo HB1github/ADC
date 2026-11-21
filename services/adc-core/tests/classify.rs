@@ -51,6 +51,7 @@ fn load_cases(path: &str) -> Vec<serde_json::Value> {
 
 struct Mock {
     reply: Result<String, ClientError>,
+    sensitive: Option<String>,
     calls: Cell<u32>,
     models: RefCell<Vec<String>>,
 }
@@ -59,12 +60,17 @@ impl Mock {
     fn says(s: &str) -> Self {
         Self::with(Ok(s.to_string()))
     }
+    fn with_sensitive(mut self, s: &str) -> Self {
+        self.sensitive = Some(s.to_string());
+        self
+    }
     fn fails() -> Self {
         Self::with(Err(ClientError("timeout".into())))
     }
     fn with(reply: Result<String, ClientError>) -> Self {
         Self {
             reply,
+            sensitive: None,
             calls: Cell::new(0),
             models: RefCell::new(vec![]),
         }
@@ -75,9 +81,15 @@ impl LlmClient for Mock {
     fn endpoint(&self) -> &str {
         "http://10.0.2.100:11434"
     }
-    fn generate(&self, model: &str, _: &str) -> Result<String, ClientError> {
+    fn generate(&self, model: &str, prompt: &str) -> Result<String, ClientError> {
         self.calls.set(self.calls.get() + 1);
         self.models.borrow_mut().push(model.to_string());
+        if let (Some(s), true) = (
+            &self.sensitive,
+            prompt.contains("vertrauliche Geschaeftsinformationen"),
+        ) {
+            return Ok(s.clone());
+        }
         self.reply.clone()
     }
     fn embed(&self, _: &str, _: &str) -> Result<Vec<f32>, ClientError> {
@@ -437,4 +449,44 @@ fn second_voice_raises_to_secret_only_on_true() {
     assert!(r.class < DataClass::Secret);
     let r = run(&f, Some(&Mock::says("Internal")), PLAIN);
     assert!(r.class < DataClass::Secret);
+}
+
+#[test]
+fn sensitivity_probe_decides_between_internal_and_confidential() {
+    let f = fx();
+    let r = run(
+        &f,
+        Some(&Mock::says("Internal").with_sensitive(r#"{"sensitive": false}"#)),
+        PLAIN,
+    );
+    assert_eq!(
+        (r.class, r.reason),
+        (DataClass::Internal, "internal_confirmed")
+    );
+    let r = run(
+        &f,
+        Some(&Mock::says("Internal").with_sensitive(r#"{"sensitive": true}"#)),
+        PLAIN,
+    );
+    assert_eq!(
+        (r.class, r.reason),
+        (DataClass::Confidential, "sensitive_probe")
+    );
+    let r = run(
+        &f,
+        Some(&Mock::says("Public").with_sensitive("kein json")),
+        PLAIN,
+    );
+    assert_eq!(
+        (r.class, r.reason),
+        (DataClass::Confidential, "sensitive_probe_unclear")
+    );
+    let r = run(
+        &f,
+        Some(&Mock::says("Public").with_sensitive(r#"{"sensitive": false}"#)),
+        PLAIN,
+    );
+    assert_eq!(r.class, DataClass::Internal);
+    let r = run(&f, None, PLAIN);
+    assert!(r.class >= DataClass::Restricted);
 }

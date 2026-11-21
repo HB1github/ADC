@@ -44,3 +44,6 @@ Holdout 3: 86,6 %, 8 nach unten -> Begriffsfamilien + Prompt; Holdout 4 (blind):
 
 ## WP6 Isolations-ADR-Entwurf (2026-11-21)
 `DECISIONS/ADR-0024-agent-isolation-and-credential-broker.md` (proposed): Messung in VM bwrap 2-3 ms / Docker gehaertet 124-184 ms, Netz none + read-only + uid 65534 bestaetigt; Podman/microVM nicht gemessen; Broker-Entwurf. Gestufte Isolation vorgeschlagen.
+
+## WP5 Spike 3 Rest (2026-11-21)
+Wegwerf-Instanz in VM: Nicht-Mitglied-Zugriff auf 2 Firmen durchgehend 403, Host-Header 403; Befunde: Sign-up offen, Bootstrap-Claim durch erste Session, keine MFA, Skill-Policy default allow. Details in docs/iteration-1/SPIKE_ERGEBNISSE.md. Empfehlung: disableSignUp=true, Skill-Policy deny+Allowlist.

@@ -424,6 +424,55 @@ const LISTED_KW: &[&str] = &[
     "listed company",
     "stock exchange",
     "ad-hoc",
+    "boersennotierte",
+    "(listed)",
+    "listed on",
+    "listed firm",
+    "publicly listed",
+    "publicly traded",
+    "exchange-listed",
+    "the listed ",
+    "a listed ",
+];
+const MARKET_EVENT_KW: &[&str] = &[
+    "kapitalerhoehung",
+    "kapitalmassnahme",
+    "capital increase",
+    "aktienrueckkauf",
+    "buyback",
+    "dividend",
+    "prognose",
+    "guidance",
+    "outlook",
+    "uebernahmeangebot",
+    "takeover bid",
+    "quartalszahlen",
+    "quartalsergebnis",
+    "jahresergebnis",
+    "earnings",
+    "full-year",
+    "umsatzprognose",
+    "merger",
+    "fusion",
+];
+const NOT_PUBLIC_KW: &[&str] = &[
+    "noch nicht oeffentlich",
+    "not yet public",
+    "unveroeffentlicht",
+    "unpublished",
+    "vertraulich",
+    "confidential",
+    "embargo",
+    "entwurf",
+    "draft",
+    "insider",
+    "vor veroeffentlichung",
+    "before publication",
+    "noch nicht veroeffentlicht",
+    "nicht oeffentlich",
+    "non-public",
+    "bis dahin",
+    "until then",
 ];
 const IP_KW: &[&str] = &[
     "patent",
@@ -645,6 +694,12 @@ pub fn classify_rules(text: &str) -> RuleHit {
     if has_any(&f, PRE_PUBLICATION_KW) && has_any(&f, LISTED_KW) {
         raise(DataClass::Restricted, "rule_listed_prepublication");
     }
+    if has_any(&f, LISTED_KW)
+        && has_any(&f, MARKET_EVENT_KW)
+        && (has_any(&f, NOT_PUBLIC_KW) || !public_marker(text))
+    {
+        raise(DataClass::Restricted, "rule_listed_market_event");
+    }
     if has_any(&f, PRE_PUBLICATION_KW) || has_any(&f, IP_KW) {
         raise(DataClass::Confidential, "rule_business_secret");
     }
@@ -811,6 +866,13 @@ pub fn classify_run(
         let (c0, r0) = match outcome {
             Ok(m) => {
                 model_class = Some(m);
+                // Ein "Secret" des Klassenmodells ohne Regeltreffer ist nur eine Vermutung (Passwort-Doku, Injection-Texte):
+                // fail-closed Restricted, Secret nur mit Bestaetigung der gezielten Secret-Stimme.
+                let m = if m == DataClass::Secret && rule.class != DataClass::Secret {
+                    DataClass::Restricted
+                } else {
+                    m
+                };
                 if m.max(rule.class) <= DataClass::Internal && !public_marker(text) {
                     // Kein Public-Marker, keine Regel/Modellstufe darueber: Sensitivitaets-Stimme entscheidet.
                     // true, unklar oder Fehler -> Confidential (fail-closed); false -> Internal.

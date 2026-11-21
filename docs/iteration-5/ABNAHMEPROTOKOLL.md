@@ -22,7 +22,7 @@ Passkey-Freigabe (ADR-0027 accepted, umgesetzt, von Hakan mit Handy getestet), A
 
 ## [OFFEN]
 - **AK-O** (Iteration 4): Holdout 12/13 Sicherheits-Gate verfehlt. Entscheid Hakan 2026-11-21: offen lassen und berichten (Option A); keine zweite Modellstimme, kein Holdout 14.
-- **H6:** Erstanker, Anker-/Freigabe-Schluessel, Rotation (Hakan, `H6_ANLEITUNG.md`). Befund: Demo-Freigabeschluessel liegt in der VM (Terminal-Token faelschbar durch VM-Zugriff; Passkey nicht betroffen). Rotation des Audit-Schluessels (Kette) nicht unterstuetzt.
+- **H6 (2026-11-21 erledigt, Schritte 1-6):** Erstanker gesetzt (`SECURITY/anchors/audit_anchors.jsonl`, `verify`: 77 Eintraege, 1 Anker OK, Anker-Public-Key `SECURITY/keys/hakan_anchor.pub.hex`), eigener Freigabe-Schluessel (`hakan_approver.pub.hex`), Demo-Freigabeschluessel in der VM ersetzt (Test: alter Schluessel -> `invalid_signature`). Offen: Rotation des Audit-Schluessels (Kette) nicht unterstuetzt; Board-Passwort aendern; Demo-Schluesseldateien in der VM nach Hakans Wort loeschen.
 - **Stufen/Batch-Freigabe:** Entscheid Hakan 2026-11-21: nicht bauen (Passkey macht Einzelfreigaben einfach). Rollenmodell: nicht Teil dieser Iteration.
 - Vault: Ordnernamen 01-09 sind [ANNAHME]; Vault im Haupt-Repo oder eigenes (privates) Repo (Empfehlung eigenes Repo bei echten Daten); Obsidian auf dem Host oeffnen und Struktur pruefen (Hakan); Lizenz/Telemetrie bei Teamnutzung.
 - ADR-0023, 0024, 0026 und 0028 `accepted` (Hakan 2026-11-21); ADR-0001 bleibt `proposed`.

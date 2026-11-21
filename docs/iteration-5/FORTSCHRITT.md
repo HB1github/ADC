@@ -28,3 +28,6 @@ Entscheid Hakan ("Einverstanden"): ein Vault und ein Index je Projekt/Mandant, A
 
 ## Entscheidungen Hakan 2026-11-21 (nach Iteration 5)
 AK-O bleibt offen und berichtet (Option A); ADR-0023 (Empfehlung: TypeSafe-Jev nicht fuer das MVP), 0024, 0026, 0028 angenommen; Stufen/Batch-Freigabe nicht umgesetzt. Hakan fuehrt H6 (Schritte 1-5 der H6-Anleitung) selbst aus.
+
+## H6 erledigt (2026-11-21)
+Erstanker und Anker-Public-Key in Git (Hakan, `d2c4b63`), Freigabe-Schluessel von Hakan erzeugt, Approver-Public-Key in der VM ersetzt (Hakan: "Approver-Key ersetzen"); Wegwerf-Test: Demo-Token wird abgelehnt. Gebrauchsanweisung Abschnitt 6 auf den neuen Schluessel umgestellt.

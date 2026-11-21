@@ -47,7 +47,8 @@ $ git push origin iteration-4
 ```
 Nie per Force-Push ueberschreiben (sonst verliert der Anker seinen Wert). Danach regelmaessig (z. B. woechentlich oder nach groesseren Laeufen) Schritt 3, 4 und 5 wiederholen (jeweils neuer Anker, Datei waechst).
 
-## 6. Freigabe-Schluessel (Notfallweg per Terminal-Token)
+## 6. Freigabe-Schluessel (Notfallweg per Terminal-Token) - ERLEDIGT 2026-11-21
+Hakan hat `hakan_approver.seed` erzeugt, `SECURITY/keys/hakan_approver.pub.hex` committet; der Agent hat die Public-Key-Datei in der VM ersetzt (`demo-approver.pub`, Backup `.bak-20261121`); Test: Token mit dem alten Demo-Schluessel wird mit `invalid_signature` abgelehnt. Token erzeugen: siehe `docs/GEBRAUCHSANWEISUNG.md` Abschnitt 6.
 Im Alltag gilt der **Passkey** (Handy). Der Terminal-Token-Weg bleibt als Notfall. **Achtung:** Heute prueft der Server Token gegen den Demo-Schluessel, dessen privater Teil in der VM liegt (`~/adc-wp1b/run/demo-approver.key`); wer VM-Zugriff hat, koennte Token faelschen. Der Passkey-Weg ist davon nicht betroffen. Fuer Produktion: eigenen Freigabe-Schluessel erzeugen und den Demo-Schluessel ersetzen:
 ```
 $ (umask 077; openssl rand -hex 32 > ~/adc-secrets/hakan_approver.seed)

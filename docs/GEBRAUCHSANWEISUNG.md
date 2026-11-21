@@ -51,23 +51,22 @@ Kein Schreibzugriff (Buttons fehlen oder Meldung `not_a_board_user`/`user_not_al
 
 Hinweis: Das Sprachmodell auf der GPU wird davon nicht beruehrt; Ollama gibt es nach 5 Minuten Leerlauf selbst frei.
 
-## 6. Einen Agenten aktivieren (fortsetzen) - mit signiertem Token
+## 6. Einen Agenten aktivieren (fortsetzen) - mit signiertem Token (Notfallweg, Passkey siehe 6a)
 
-Das Aktivieren erhoeht das Risiko und braucht deinen Token (Nachweis, dass **du** es willst).
+Das Aktivieren erhoeht das Risiko und braucht deinen Nachweis. Im Alltag geht das per **Passkey** (6a). Der Terminal-Token ist der Notfallweg und wird mit **deinem Freigabe-Schluessel** signiert (`~/adc-secrets/hakan_approver.seed` auf deinem Rechner; der Server kennt nur den Public Key, `SECURITY/keys/hakan_approver.pub.hex`). Seit 2026-11-21 ersetzt dieser Schluessel den frueheren Demo-Schluessel (Tokens mit dem Demo-Schluessel werden abgelehnt).
 
 1. `/ADC/adc-agents`, Karte, **Aktivieren ...**.
-2. Der Dialog zeigt einen grauen Kasten mit einem fertigen Befehl `adc-core sign-approval --issue '...' --diff-hash '...' ...`. Diesen Befehl **kopieren**.
-3. In der VM ausfuehren (Testbetrieb mit Demo-Schluessel; `<Befehl>` = der kopierte Befehl, ersetze am Ende `<deine-Schluesseldatei>` durch `~/adc-wp1b/run/demo-approver.key`, den Befehl-Anfang durch `~/adc-wp1b/bin/adc-core`):
+2. Der Dialog zeigt einen grauen Kasten mit `adc-core sign-approval --issue '...' --diff-hash '...' ...`. Daraus nur die Werte nach `--issue` und `--diff-hash` verwenden.
+3. Token erzeugen: dein Schluessel geht nur per Eingabe in den Befehl (nie ausgeben, nie in der VM speichern). Im Repo-Ordner auf dem Host:
    ```
-   VM$ ~/adc-wp1b/bin/adc-core sign-approval --issue '<aus dem Dialog>' --diff-hash '<aus dem Dialog>' --approver hakan --ttl-secs 900 --key-stdin < ~/adc-wp1b/run/demo-approver.key | tee /tmp/token.json | python3 -m json.tool >/dev/null && echo JSON_OK
+   $ ssh -i ~/.ssh/adc_vm_key -p 2223 deb@127.0.0.1 "~/adc-wp1b/bin/adc-core sign-approval --issue '<aus dem Dialog>' --diff-hash '<aus dem Dialog>' --approver hakan --ttl-secs 900 --key-stdin" < ~/adc-secrets/hakan_approver.seed | tee /tmp/token.json | python3 -m json.tool >/dev/null && echo JSON_OK
    ```
    Kommt `JSON_OK`, ist der Token sauber.
-4. `VM$ cat /tmp/token.json` zeigt **eine einzige Zeile** `{"approver":"hakan", ... ,"v":1}`. Das ist der **Token**.
-5. Diese ganze Zeile von `{` bis `}` markieren, kopieren und im Dialog in das grosse Feld **Token** einfuegen (kein Prompt, kein Befehl, kein Zeilenumbruch dazu).
-6. Begruendung eintragen, **Bestaetigen**. Karte zeigt "bereit".
-7. Der Token gilt 15 Minuten und genau einmal. Zweiter Versuch mit demselben Token wird abgelehnt (Schutz gegen Wiederverwendung).
+4. `$ cat /tmp/token.json` zeigt **eine einzige Zeile** `{"approver":"hakan", ... ,"v":1}` (der Token ist eine Signatur, kein Schluessel, und 15 Minuten gueltig). Markieren, kopieren und im Dialog in das grosse Feld **Token** einfuegen (ohne Prompt, ohne Zeilenumbruch). Danach `$ rm /tmp/token.json`.
+5. Begruendung eintragen, **Bestaetigen**. Karte zeigt "bereit".
+6. Der Token gilt genau einmal; ein zweiter Versuch wird abgelehnt.
 
-Der echte Freigabeschluessel (Hakans eigener Schluessel) wird **nie** vom Agenten gelesen oder erzeugt. Er wird erst in der H6-Einrichtung festgelegt; bis dahin gilt der Demo-Schluessel nur fuer Tests.
+Der private Schluessel wird nie vom Agenten gelesen oder erzeugt.
 
 ## 6a. Freigeben und Aktivieren per Passkey (Handy, ohne Terminal)
 

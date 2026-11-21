@@ -1,74 +1,72 @@
-# EVREN-Training: Datensatz hochladen und Einstellungen (Anleitung fuer Hakan)
+# EVREN-Training: Datensatz, Einstellungen und Laufplan (endgueltige Fassung)
 
-Stand 2026-11-21. Reservierung: 2026-11-23 12:00-14:00 (8 GPUs, wahrscheinlich tuerkische Zeit = 10:00-12:00 MEZ). Die Oberflaeche ist tuerkisch; Begriffe stehen in Klammern. **Wichtig:** Ich kenne nur das Formular "Egitim Baslat" aus deinem Screenshot (Felder: Calisma Adi, Etiketler, Proje, Veri Seti, Versiyon, Deney, Gorev, Model Ailesi, Model Boyutu, Egitim Ayarlari/Tarif). Die Seiten "Projeler" und "Veri Setleri" (Upload) kenne ich nicht; Abschnitte dazu sind [ANNAHME]. Schick mir bitte Screenshots davon (ohne Zugangsdaten), dann ergaenze ich genau.
+Stand 2026-11-22 (Formular und Datensatz von Hakan per Screenshot bestaetigt). Reservierung 2026-11-23 12:00-14:00 (8 GPUs; Zeit vermutlich tuerkisch = 10:00-12:00 MEZ). Kosten sind fuer Hakan unkritisch (freie Credits). Die Oberflaeche ist tuerkisch, Begriffe in Klammern.
 
-## 1. Was trainiert wird (Pilot)
-**Bildklassifizierung (Siniflandirma) "Dokumenttyp -> Datenklasse"**: Ein Bildmodell erkennt, welche Art Dokument ein Bild zeigt. 8 Klassen und die zugeordnete ADC-Datenklasse (ADR-0025):
+## 1. Ziel und Grenzen
+**Pilot:** Bildklassifizierung "Dokumenttyp -> ADC-Datenklasse" (8 Klassen: ausweis, lohnabrechnung = Restricted; kreditkarte, rechnung, vertrag = Confidential; besprechungsnotiz = Internal; praesentationsfolie = Public; terminal_mit_zugangsdaten = Secret). Ausschliesslich **synthetische** Daten (erfundene Namen/Nummern), Datensatz **privat**. Das Modell lernt unsere Vorlagenwelt; es ist eine Machbarkeitsstudie und ersetzt nie die Text-Klassifizierung. Zur lokalen Nutzung braeuchte es eine Bild-Laufzeit (neue Abhaengigkeit, ADR und Hakans Wort).
 
-| Klasse | Datenklasse | | Klasse | Datenklasse |
-|---|---|---|---|---|
-| ausweis | Restricted | | besprechungsnotiz | Internal |
-| lohnabrechnung | Restricted | | praesentationsfolie | Public |
-| kreditkarte | Confidential | | terminal_mit_zugangsdaten | Secret |
-| rechnung | Confidential | | vertrag | Confidential |
+## 2. Datensatz (erledigt)
+- Bei EVREN: Veri Seti `ADC_vision_data`, Projekt `adc-dokumenttyp`, importiert per **Ice Aktar -> ZIP** (Klassenordner): **3.200 Bilder, 8 Klassen, 3.200 beschriftet, Training 2.240 / Validierung 640 / Test 320**, Gesundheit "Mukemmel" (A, 90).
+- **Noch zu tun:** Aufgaben-Etikett des Datensatzes auf **Bildklassifizierung** stellen (steht noch auf "Metin siniflandirma"; Zahnrad -> Einstellungen).
+- Lokal (nicht im Repo): `/home/hb/adc-vision-data/` und `.zip`; Generator `tools/vision_dataset/make_dataset.py`.
 
-Der Datensatz ist **vollstaendig synthetisch** (erfundene Namen/Nummern, aus HTML-Vorlagen gerendert), keine echten Daten. Er ist ein Pilot: Das Modell lernt unsere Vorlagenwelt; auf echten Scans waere es noch nicht verlaesslich und ersetzt nie die Text-Klassifizierung.
+## 3. Formularwerte "Egitim Baslat" (gelten fuer alle Laeufe, nur Name/Familie/Groesse aendern sich)
+| Feld | Wert |
+|---|---|
+| Calisma Adi | siehe Laufplan (4), z. B. `adc-cls-yolo11n-224` |
+| Etiketler | `adc, synthetisch, dokumenttyp` |
+| Proje | `adc-dokumenttyp` |
+| Veri Seti | `ADC_vision_data` |
+| Versiyon | Schalter **"Mevcut veri ile" an** (3.200 Elemente, automatische Version) |
+| Deney (Experiment) | neu anlegen: `adc-dokumenttyp-vergleich` (alle Laeufe darin) |
+| Sinif Secimi | **alle 8 Klassen** (Tumunu Sec) |
+| **Gorev** | **Siniflandirma** (nicht Nesne Tespiti) |
+| **Model Ailesi** | YOLO11, YOLO26, YOLOv8 (bei Klassifizierung die einzigen drei) |
+| **Model Boyutu** | siehe Laufplan: Nano 2,6 M, Small 9,4 M, Medium 20,1 M (Large/XLarge nur falls Nano-Medium unterschiedlich) |
+| Tarif | **Standart** |
+| Batch Boyutu | **Otomatik** |
+| Dogrulama Sikligi | **Otomatik** |
+| (Anzeige) | Epoch 100, imgsz 224, Patience 50, Optimizer auto, Cache RAM, LR 0,01, Augmentasyon "Varsayilan (orta)" |
+| **Hesaplama Gucu** | **Tek GPU (1 GPU)** |
+| Oncelikli Egitim | aus |
 
-## 2. Datensatz vorbereiten (hast du schon, ich habe ihn erzeugt)
-- Ordner: `/home/hb/adc-vision-data/` und `/home/hb/adc-vision-data.zip` (3.200 Bilder, 320x320 px, PNG). **Liegt nicht im Repo.**
-- Aufbau (Ordner je Klasse, wie bei Ultralytics-Klassifizierung): `train/<klasse>/*.png` (70 %), `val/<klasse>/*.png` (20 %), `test/<klasse>/*.png` (10 %); dazu `manifest.csv` (Datei, Klasse, Datenklasse, Split, Seed) und `DATASET_CARD.md` (Herkunft, Lizenz, Grenzen).
-- Neu erzeugen mit anderer Menge/Seed: `python3 tools/vision_dataset/make_dataset.py --out ~/adc-vision-data --per-class 400 --size 320 --seed 1 --zip`.
-- Vor dem Hochladen: Stichprobe ansehen (3-5 Bilder je Klasse). Du darfst kein Bild hochladen, das echte Daten zeigt; hier ist nichts echt.
+**Warum 1 GPU:** Der Datensatz ist klein (2.240 Trainingsbilder); ein Nano-Lauf dauert etwa 8-10 min, Medium etwa 20 min. 8 GPUs beschleunigen einen einzelnen Lauf hier nicht; sie nuetzen nur, wenn **mehrere Laeufe gleichzeitig** je auf einer GPU laufen. Preise: Tek GPU 10 CR/h, Cift GPU 22, 4 GPU 48, Tam Node (8 GPU) 120.
 
-## 3. Hochladen [ERLEDIGT 2026-11-22, Screenshots Hakan]
-1. **Veri Setleri -> Yeni Veri Seti**: Veri Tipi **Gorsel**, Name `ADC_vision_data`, Sahiplik **Bireysel (ben)**; Sichtbarkeit **Ozel** (privat, nicht "Herkese Acik"), **Topluluk Katkisi aus**; Lizenz optional, Tags/Sprache/Aufgabe nach Wunsch. **Aufgabe bitte "Bildklassifizierung"** (nicht "Metin siniflandirma").
-2. **"Yukle" (Upload) nimmt kein ZIP an. Der Weg ist "Ice Aktar" (Import) -> "ZIP'ten Ice Aktar"**: unterstuetzt YOLO (Kasten/Polygon/OBB), COCO JSON, Pascal VOC XML und **Klassenordner**. Importiert wurde `adc-vision-data.zip` (Struktur `train|val|test/<klasse>/`).
-3. Ergebnis (geprueft): **3.200 Elemente, 3.200 beschriftet, 8 Klassen, 155,6 MB**; **Aufteilung Training 2.240 (70 %) / Validierung 640 (20 %) / Test 320 (10 %)** aus den Ordnern uebernommen; Datensatz-Gesundheit "Mukemmel" (A, 90). Die Ersatz-ZIP `adc-vision-data-klassenordner.zip` (nur Klassenordner) wird nicht gebraucht.
-4. Naechster Schritt: Reiter **Versiyonlar** -> Version `v1` erzeugen, **Plattform-Augmentation aus**.
+## 4. Laufplan (Reihenfolge; jeder Lauf = eigener Job, Tek GPU)
+Alle mit imgsz 224 (Standard), damit die Ergebnisse vergleichbar sind. Wenn die Plattform parallele Jobs erlaubt, starte Gruppe A und B gleichzeitig (bis zu 8 Jobs mit je 1 GPU der Reservierung).
 
-## 3b. Formularstand und Kosten (Screenshots 2026-11-22 00:07-00:11, Hakan)
-- **Bei Aufgabe Siniflandirma** gibt es nur die Familien **YOLO26, YOLO11, YOLOv8** (Objekterkennung: alle acht). Groessen: Nano 2,6 M (530 Bilder/s), Small 9,4 M (340), Medium 20,1 M (195), Large 25,3 M (120), XLarge 56,9 M (70).
-- **Standardwerte** (Tarif "Standart"): Epoch 100, Batch automatisch, imgsz 224, Patience 50, Validierung automatisch, Optimizer auto, Cache RAM, Augmentation "Varsayilan (orta)", LR 0,01.
-- **Hesaplama Gucu (Abrechnung CR pro Stunde):** Tek GPU 10, Cift GPU 22, 4 GPU 48, 6 GPU 78, Tam Node (8 GPU) 120, 16 GPU 288. "Oncelikli Egitim" = 1,5-facher Preis, Vorrang in der Warteschlange.
-- **Rechnung:** 2.240 Trainingsbilder; Nano ca. 8-10 min, Medium ca. 20 min, XLarge ca. 1 h bei 100 Epochen -> auf **einer GPU ca. 1,5-10 CR je Lauf**, alle Laeufe zusammen < 50 CR. Die Reservierung (8 GPUs x 2 h = 288 CR, entspricht 120 CR/h x 2 h x 1,2) ist fuer diesen Datensatz **ueberdimensioniert**; 8 GPUs beschleunigen einen einzelnen Lauf bei 3.200 Bildern nicht. Empfehlung: **Tek GPU** je Lauf; Reservierung stornieren/aendern, oder (falls nicht erstattbar) mehrere Laeufe parallel mit je 1 GPU.
-- **Fruehstart moeglich:** Ein Nano-Lauf auf 1 GPU kostet ca. 1,5 CR, ein Testlauf vor dem Slot ist unkritisch.
-- **Offen:** Augmentation "Varsayilan (orta)" enthaelt vermutlich horizontales Spiegeln (fuer Dokumente unerwuenscht); Tarif-/Augmentationsoptionen noch nicht gesehen.
+| Nr | Name | Familie | Groesse |
+|---|---|---|---|
+| **R1 (Testlauf, schon jetzt moeglich)** | `adc-cls-yolo11n-224` | YOLO11 | Nano |
+| R2 | `adc-cls-yolo11s-224` | YOLO11 | Small |
+| R3 | `adc-cls-yolo11m-224` | YOLO11 | Medium |
+| R4 | `adc-cls-yolo26n-224` | YOLO26 | Nano |
+| R5 | `adc-cls-yolo26s-224` | YOLO26 | Small |
+| R6 | `adc-cls-yolo26m-224` | YOLO26 | Medium |
+| R7 | `adc-cls-yolov8n-224` | YOLOv8 | Nano |
+| R8 | `adc-cls-yolov8s-224` | YOLOv8 | Small |
 
-## 4. Training starten (Egitim -> Yeni Egitim)
-Felder des Formulars und empfohlene Werte:
+Danach (zweite Runde, nur fuer die zwei besten): gleicher Lauf mit **imgsz 320** (unsere Bilder sind 320x320), falls das Formular imgsz nicht anbietet, entfaellt das. Large/XLarge nur, wenn Medium deutlich besser als Small ist.
 
-| Feld | Wert | Warum |
-|---|---|---|
-| Calisma Adi | `adc-cls-yolo11n-v1` (Modell, Version) | Spaeter wiederfinden |
-| Etiketler | `adc, synthetisch, dokumenttyp` | Ordnung |
-| Proje / Veri Seti / Versiyon | dein Projekt, der Datensatz, `v1` | |
-| Deney (Experiment) | neues Experiment `adc-dokumenttyp` | Laeufe vergleichbar gruppieren |
-| **Gorev (Aufgabe)** | **Siniflandirma** (Klassifizierung) | nicht Nesne Tespiti |
-| **Model Ailesi** | **YOLO11** (Klassifizierungsvariante) | kleines, schnelles, bewaehrtes Modell; YOLO26 als zweiter Lauf zum Vergleich |
-| **Model Boyutu** | Lauf 1: **n** (nano), Lauf 2: **s** (small), Lauf 3: **m** | Bei 3.200 Bildern reichen kleine Modelle; groessere zeigen, ob Kapazitaet fehlt |
-| Egitim Ayarlari / Tarif | zuerst **Standart**; **Hesaplama Gucu: Tek GPU (1 GPU)**; Oncelikli Egitim aus | Kosten, siehe 3b |
+**Augmentation:** Standard ("Varsayilan (orta)") fuer alle Laeufe der ersten Runde (Vergleichbarkeit). Enthaelt sie horizontales Spiegeln (fuer Dokumente unerwuenscht), bitte die Tarif-/Augmentationsoptionen fotografieren: gibt es eine Stufe ohne Spiegeln, wird R1 damit wiederholt und verglichen.
 
-**Wenn das Formular Hyperparameter zeigt (sonst Standard lassen):**
-- **imgsz (Bildgroesse): 224** (Lauf 1) und **320** (Lauf 2); unsere Bilder sind 320x320.
-- **epochs: 60**, **patience (frueher Abbruch): 15**, **batch: 64-128** (8 GPUs, pro Lauf ausreichend), Vortrainierte Gewichte (**pretrained**) **an**.
-- **Augmentation:** **horizontales Spiegeln (fliplr) AUS = 0**, **vertikales Spiegeln AUS = 0** (gespiegelte Schrift/Karten gibt es in echt nicht; sonst lernt das Modell Unsinn). Erlaubt: leichte Drehung (degrees <= 5), Helligkeit/Kontrast (hsv_*) Standard, Skalierung (scale) <= 0.2, Mosaik/MixUp aus (bei Klassifizierung ohne Nutzen).
-- **seed: 1**, deterministisch an, **best** und **last** Gewichte speichern.
-- Optimierer/Lernrate: Standard (auto).
+## 5. Ablauf
+1. Datensatz-Etikett korrigieren (2), Experiment anlegen.
+2. **R1 starten** (Test). Auf der Detailseite des Jobs: Konsolenausgabe, Verlauf, Endergebnis ansehen. Pruefen: Lauf endet ohne Fehler, Genauigkeit plausibel (> 90 % erwartet, weil Vorlagen).
+3. Reservierung: bitte pruefen, ob sie sich stornieren/aendern laesst (288 CR fuer 8 GPUs x 2 h; fuer diesen Plan reichen 2 GPUs). Ist sie nicht erstattbar, im Slot R2-R8 moeglichst parallel starten.
+4. Nach jedem Lauf Werte notieren (6).
 
-## 5. Zeitplan fuer den 2-Stunden-Slot
-Training ist bei diesem Datensatz sehr schnell (vermutlich Minuten je Lauf); der Slot reicht fuer mehrere Laeufe. Reihenfolge (jeweils nach Abschluss die Genauigkeit pruefen, dann weiter):
-1. YOLO11 **n**, imgsz 224 (Baseline).
-2. YOLO11 **s**, imgsz 320.
-3. YOLO26 **n/s** zum Vergleich der Familie.
-4. Nur wenn Zeit bleibt: YOLO11 **m**.
-Alle Laeufe im selben **Deney (Experiment)**, damit der Vergleich auf einer Seite steht. Konsolenausgabe und Fortschritt siehst du auf der Detailseite des Trainingsjobs.
+## 6. Auswertung (bitte je Lauf notieren oder fotografieren)
+Genauigkeit **Top-1 auf Validierung und Test**, **Konfusionsmatrix**, Dauer, verbrauchte CR, Epochen bis zum Besten (Early-Stopping).
+- **Kritisch** sind Verwechslungen zwischen Klassen mit **unterschiedlicher** Datenklasse, besonders eine Einstufung **nach unten** (z. B. ausweis -> besprechungsnotiz, terminal_mit_zugangsdaten -> praesentationsfolie). Verwechslungen innerhalb **derselben** Datenklasse (rechnung <-> vertrag <-> kreditkarte, alle Confidential; ausweis <-> lohnabrechnung, beide Restricted) sind unkritisch.
+- Sicherheitsziel wie bei der Textklassifizierung: nie niedriger einstufen als noetig.
 
-## 6. Auswertung (bitte notieren und mir geben)
-Je Lauf: **Top-1-Genauigkeit auf val** und **auf test** (falls die Plattform test getrennt berichtet), die **Konfusionsmatrix** (welche Klassen werden verwechselt), Trainingsdauer, Credits. Gewuenscht: Verwechslungen zwischen Klassen mit **unterschiedlicher Datenklasse** (z. B. ausweis <-> besprechungsnotiz) sind kritisch; Verwechslungen innerhalb gleicher Datenklasse (rechnung <-> vertrag, beide Confidential) sind unkritisch. Sicherheitsziel: nie niedriger einstufen (wie bei der Textklassifizierung).
-Gewichte (`best.pt` / ONNX, falls angeboten) herunterladen und in `~/adc-vision-models/` ablegen (nicht ins Repo). **Hinweis:** Zur lokalen Nutzung braeuchten wir eine Bild-Laufzeit (z. B. `onnxruntime` oder `ultralytics`), die auf dem Host/der VM nicht installiert ist; das ist eine neue Abhaengigkeit und braucht einen ADR und dein Wort. Bis dahin ist das ein reiner Pilot.
+| Lauf | Val Top-1 | Test Top-1 | kritische Verwechslungen | Dauer | CR |
+|---|---|---|---|---|---|
+| R1 | | | | | |
 
-## 7. Nicht vergessen
-- Nur synthetische Daten hochladen; Datensatz privat lassen.
-- Zugangsdaten/API-Schluessel nie in Chat oder Repo.
-- Reservierung hat feste Zeiten; Laeufe vorher als Vorlage vorbereiten (Namen/Einstellungen in einer Notiz), damit im Slot keine Zeit verloren geht.
-- Credits: geschaetzt 288 CR fuer den Slot; Trainingslaeufe verbrauchen innerhalb davon.
+## 7. Danach
+Beste Gewichte (`best.pt`/ONNX, falls angeboten) herunterladen nach `~/adc-vision-models/` (nicht ins Repo). Das Ergebnis dient als **Machbarkeitsnachweis**; fuer einen Betriebseinsatz bräuchte es echte (anonymisierte, freigegebene) Testbilder, eine Bild-Laufzeit (ADR) und die Kopplung an die Datenklassen-Durchsetzung. Entscheidung dazu: Hakan.
+
+## 8. Nicht vergessen
+Nur synthetische Daten, Datensatz privat, "Topluluk Katkisi" aus, keine Zugangsdaten in Chat/Repo/Screenshots. Reservierungszeit pruefen (tuerkische Zeit).

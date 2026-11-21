@@ -361,7 +361,9 @@ pub fn status(index: &Path) -> Result<serde_json::Value, BrainError> {
         by_class.insert(c, json!(n));
     }
     let last: Option<(i64, String)> = conn
-        .query_row("SELECT ts, body FROM report WHERE id = 1", [], |r| Ok((r.get(0)?, r.get(1)?)))
+        .query_row("SELECT ts, body FROM report WHERE id = 1", [], |r| {
+            Ok((r.get(0)?, r.get(1)?))
+        })
         .ok();
     Ok(json!({
         "notes": count("SELECT COUNT(*) FROM notes")?, "chunks": count("SELECT COUNT(*) FROM chunks")?,

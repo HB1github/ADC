@@ -216,8 +216,20 @@ fn anchors_signed_by_separate_key_need_anchor_pubkey() {
         ]),
         0
     );
-    assert_eq!(verify(&e, Some(&a)), 1, "mit dem Ketten-Schluessel nicht pruefbar");
-    let base = ["verify", "--db", e.db.to_str().unwrap(), "--pubkey", &e.pk, "--anchors", a.to_str().unwrap()];
+    assert_eq!(
+        verify(&e, Some(&a)),
+        1,
+        "mit dem Ketten-Schluessel nicht pruefbar"
+    );
+    let base = [
+        "verify",
+        "--db",
+        e.db.to_str().unwrap(),
+        "--pubkey",
+        &e.pk,
+        "--anchors",
+        a.to_str().unwrap(),
+    ];
     let mut ok = base.to_vec();
     ok.extend(["--anchor-pubkey", &other_pk]);
     assert_eq!(code(&ok), 0);

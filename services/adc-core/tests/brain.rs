@@ -402,13 +402,23 @@ fn forget_removes_note_immediately_and_audits_hash_only() {
 #[test]
 fn status_reports_counts_classes_and_last_run_read_only() {
     let f = fx();
-    let e = Embedder { calls: Cell::new(0) };
-    note(&f.vault, "09-Research/a.md", "Internal", "# A\nKaffee.\n## B\nTee.\n");
+    let e = Embedder {
+        calls: Cell::new(0),
+    };
+    note(
+        &f.vault,
+        "09-Research/a.md",
+        "Internal",
+        "# A\nKaffee.\n## B\nTee.\n",
+    );
     note(&f.vault, "03-Legal/b.md", "Restricted", "# C\nVergleich.\n");
     fs::write(f.vault.join("03-Legal/kaputt.md"), "ohne Frontmatter\n").unwrap();
     run(&f, &e);
     let s = adc_core::brain::status(&f.index).unwrap();
-    assert_eq!((s["notes"].as_i64(), s["chunks"].as_i64()), (Some(2), Some(3)));
+    assert_eq!(
+        (s["notes"].as_i64(), s["chunks"].as_i64()),
+        (Some(2), Some(3))
+    );
     assert_eq!(s["by_class"]["Internal"], 1);
     assert_eq!(s["by_class"]["Restricted"], 1);
     let rep = &s["last_run"]["report"];
@@ -416,5 +426,8 @@ fn status_reports_counts_classes_and_last_run_read_only() {
     assert_eq!(rep["skipped"][0]["path"], "03-Legal/kaputt.md");
     assert_eq!(rep["skipped"][0]["reason"], "frontmatter_missing");
     assert!(s["last_run"]["ts"].as_i64().unwrap() > 0);
-    assert!(adc_core::brain::status(&f._d.path().join("fehlt.db")).is_err(), "kein Anlegen eines fehlenden Index");
+    assert!(
+        adc_core::brain::status(&f._d.path().join("fehlt.db")).is_err(),
+        "kein Anlegen eines fehlenden Index"
+    );
 }

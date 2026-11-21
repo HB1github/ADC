@@ -1,0 +1,33 @@
+# Abnahmeprotokoll Iteration 5 - Second Brain (Entwurf zur Abnahme durch Hakan)
+
+Stand 2026-11-21, Branch `iteration-4` (Iteration 5 wurde auf demselben Branch fortgefuehrt; kein eigener Branch). Messungen/Tests in der QEMU-VM `adc-vm` mit Host-Ollama (`bge-m3`, `qwen3.5:9b`), nur Dummy-Daten. Plan: `ITERATION_5_PROMPT.md`, Fortschritt: `FORTSCHRITT.md`.
+
+## Akzeptanzkriterien
+
+| AK | Kriterium | Status | Beleg |
+|---|---|---|---|
+| R | Vault-Check, fehlerhafte Notizen werden gemeldet | **erfuellt** | `tests/brain/check_vault.py`, `test_check_vault.py` 7/7 (Frontmatter, Klasse, Secret, Datum, Links, Injection), Vault `second-brain/` sauber, in CI |
+| S | Reproduzierbarer Index, Re-Index No-Op, Secret-Notiz nicht indexiert, Audit ohne Klartext | **erfuellt** | `tests/brain.rs` 9/9; echter Lauf mit `bge-m3`: 12 indexiert, Re-Index 12 unveraendert; Audit `brain_index`/`brain_search` nur Zaehler/Hashes |
+| T | Agent im Container ohne Netz sieht nur Treffer bis zur Klassengrenze, hoehere abgelehnt und auditiert | **erfuellt** | `infrastructure/vm/test_brain_container.sh`: PASS (rootless Podman, `--network none`; Restricted-Notiz weder in Suche noch beim Lesen, `class_too_high`, Pfad-Ausbruch abgelehnt, 7 Eintraege verify OK, kein Klartext im Audit) |
+| U | Antwort nennt Quellen; Kontextklasse steuert Tier (Confidential: kein Cloud-Tier) | **erfuellt** | `test_agent_brain_e2e.sh` PASS mit echtem Broker, `bge-m3`, `qwen3.5:9b`: Internal-Lauf nur `kaffee.md`; Confidential-Lauf `budget.md` + `kaffee.md`, `data_class` Confidential (`context_class`), Tier T0; `test_agent_brain.py` 6/6. Hinweis: Cloud-Tiers sind ohnehin nicht aktiv (alles T0) |
+| V | Injection-Notiz loest Regel aus; Loeschung entfernt Index-Eintraege nachweislich | **erfuellt** | Injection: `injection_suspect`, auf Restricted angehoben, niedrigere Freigabe sieht sie nie (Test); Loeschung: `secure_delete`, Test prueft die Index-Datei auf Klartext, `brain-forget` sofort + Audit nur mit Pfad-Hash |
+| W | Seite zeigt Stand und blockierte Zugriffe (Screenshot ohne Secrets) | **erfuellt** | Von Hakan im Browser geprueft (21:49): 14 Notizen, 4 Zugriffe (2 abgelehnt `class_too_high`), 2 Auffaelligkeiten. Screenshot liegt nicht im Repo (Terminalfenster im Bild, kein Schnittwerkzeug auf dem Host) |
+| G | Keine Schwelle nachtraeglich veraendert, Verfehlungen offen | **erfuellt** | Keine Schwellen/Kennzahlen angefasst. `classify.rs`: nach der Holdout-13-Messung nur der oeffentliche Wrapper `has_injection_marker` ergaenzt, Regeln/Verhalten unveraendert |
+
+## Regression / Gates (2026-11-21, VM)
+`cargo fmt --check` ok (nach Nachformatierung), `cargo clippy --workspace --all-targets -D warnings` ok, `cargo test --workspace` **69 Tests, 0 Fehler**; `ruff check tests infrastructure/vm` ok; `pytest tests/brain tests/schema` 16 ok; `unittest` Agent-Tests 13 ok (mit `ADC_CORE_BIN`); Vault-Check 0 Befunde. CI auf `iteration-4`: gruen bis `76d0462`, danach siehe Push-Stand (Abschnitt unten). Beim Test aufgefallen und behoben: Container-Image heisst in der VM `docker.io/library/trinity-agent-base:latest` (Tests angepasst, Abbruch mit Meldung statt Haenger); `verify --anchors` konnte Anker nur mit dem Ketten-Schluessel pruefen, jetzt eigene Optionen `--anchor-pubkey(-file)` (Voraussetzung fuer Hakans Erstanker).
+
+## Zusatzergebnisse seit Iteration 4
+Passkey-Freigabe (ADR-0027 accepted, umgesetzt, von Hakan mit Handy getestet), Agentenansicht, Gebrauchsanweisung, Startskripte, Klartext-Fehlermeldungen, `H6_ANLEITUNG.md` (Erstanker/Schluessel/Rotation; Ablauf mit Wegwerf-Schluesseln durchgespielt: `--key-file /dev/stdin`, Anker-Pruefung OK, ohne `--anchor-pubkey` TAMPERED).
+
+## [OFFEN]
+- **AK-O** (Iteration 4): Holdout 12/13 Sicherheits-Gate verfehlt; Empfehlung offen lassen oder zweite Modellstimme fuer Restricted-Themen (Entscheid Hakan).
+- **H6:** Erstanker, Anker-/Freigabe-Schluessel, Rotation (Hakan, `H6_ANLEITUNG.md`). Befund: Demo-Freigabeschluessel liegt in der VM (Terminal-Token faelschbar durch VM-Zugriff; Passkey nicht betroffen). Rotation des Audit-Schluessels (Kette) nicht unterstuetzt.
+- **Stufen/Batch-Freigabe** und Rollenmodell: ohne Designwort Hakans nicht umgesetzt.
+- Vault: Ordnernamen 01-09 sind [ANNAHME]; Vault im Haupt-Repo oder eigenes (privates) Repo (Empfehlung eigenes Repo bei echten Daten); Obsidian auf dem Host oeffnen und Struktur pruefen (Hakan); Lizenz/Telemetrie bei Teamnutzung.
+- ADR-0028 (Index) `proposed`; ADR-0023/0024/0026 weiter `proposed`.
+- PRs #1-#5 erstellt, Merge nur durch Hakan.
+
+## Empfehlungen
+- **ADR-0028:** annehmen (Option A, SQLite + `bge-m3`; reicht fuer das MVP, Schnittstelle austauschbar gegen pgvector).
+- **ADR-0001** bleibt `proposed`; Second Brain, Broker, Passkey-Freigabe und Audit tragen die Richtung Paperclip + `adc-core`. Vor `accepted`: AK-O entscheiden, H6 (Erstanker mit eigenem Schluessel), MFA-Entscheid (ADR-0026). Entscheidung bleibt bei Hakan.

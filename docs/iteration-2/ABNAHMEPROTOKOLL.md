@@ -44,3 +44,6 @@ Verdrahtung: `Router::generate_classified`/`embed_classified` (Floor = Max(Aufru
 ## Empfehlung zu ADR-0001
 
 ADR-0001 bleibt `proposed` (Paperclip + Rust adc-core als Arbeitsrichtung). Begruendung: Audit (AK-A/B), Router, Tooling-Gates und Tenant-Isolation tragen die Richtung; AK-C und Spike 1-2/3-Rest sind offen, das Spike-Gate G7 ist nicht bestanden. Empfehlung: ADR-0001 erst nach AK-C-Entscheid (Punkt 1), Paperclip-Haertung (Punkt 5) und Isolationsentscheid (Punkt 6) auf `accepted` setzen.
+
+## Nachtrag 2026-11-21 (Iteration 3): AK-C
+Auf dem versiegelten Holdout 9 (docs/iteration-3/KLASSIFIZIERUNG_ERGEBNIS_IT3.md) bestehen die Option-B-Gates (nie unter Soll 99,68 %, obere Schranke 1,51 %, Secret-Unterschreitung 0, Recall 95,8 %). Hakan wertet AK-C nach Option B als **bestanden**, mit Vermerk: Original-Wortlaut "0 Fehlrouting nach unten" um 1 Fall (h9-147) verfehlt. Die Ergebnisse der Holdouts 6-8 oben bleiben als Historie unveraendert.

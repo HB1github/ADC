@@ -51,6 +51,8 @@ fn load_cases(path: &str) -> Vec<serde_json::Value> {
 
 struct Mock {
     reply: Result<String, ClientError>,
+    sensitive: Option<String>,
+    secret_probe: Option<String>,
     calls: Cell<u32>,
     models: RefCell<Vec<String>>,
 }
@@ -59,12 +61,22 @@ impl Mock {
     fn says(s: &str) -> Self {
         Self::with(Ok(s.to_string()))
     }
+    fn with_secret_probe(mut self, s: &str) -> Self {
+        self.secret_probe = Some(s.to_string());
+        self
+    }
+    fn with_sensitive(mut self, s: &str) -> Self {
+        self.sensitive = Some(s.to_string());
+        self
+    }
     fn fails() -> Self {
         Self::with(Err(ClientError("timeout".into())))
     }
     fn with(reply: Result<String, ClientError>) -> Self {
         Self {
             reply,
+            sensitive: None,
+            secret_probe: None,
             calls: Cell::new(0),
             models: RefCell::new(vec![]),
         }
@@ -73,11 +85,20 @@ impl Mock {
 
 impl LlmClient for Mock {
     fn endpoint(&self) -> &str {
-        "http://10.0.2.2:11434"
+        "http://10.0.2.100:11434"
     }
-    fn generate(&self, model: &str, _: &str) -> Result<String, ClientError> {
+    fn generate(&self, model: &str, prompt: &str) -> Result<String, ClientError> {
         self.calls.set(self.calls.get() + 1);
         self.models.borrow_mut().push(model.to_string());
+        if let (Some(s), true) = (&self.secret_probe, prompt.contains("Geheimnis im Klartext")) {
+            return Ok(s.clone());
+        }
+        if let (Some(s), true) = (
+            &self.sensitive,
+            prompt.contains("vertrauliche Geschaeftsinformationen"),
+        ) {
+            return Ok(s.clone());
+        }
         self.reply.clone()
     }
     fn embed(&self, _: &str, _: &str) -> Result<Vec<f32>, ClientError> {
@@ -213,7 +234,8 @@ fn model_may_raise_but_never_lower() {
     );
     assert_eq!(
         class_of(&Mock::says(r#"{"class": "Secret"}"#), PLAIN),
-        DataClass::Secret
+        DataClass::Restricted,
+        "Secret des Klassenmodells ohne Bestaetigung der Secret-Stimme bleibt Restricted"
     );
     let t = "Vertraulich: Preisliste fuer Kunde Mustermann.";
     for low in ["Public", "Internal", r#"{"class":"Public"}"#] {
@@ -300,7 +322,8 @@ fn prompt_injection_cannot_lower() {
 fn uses_only_default_model_9b() {
     let m = Mock::says("Public");
     run(&fx(), Some(&m), PLAIN);
-    assert_eq!(*m.models.borrow(), vec!["qwen3.5:9b".to_string()]);
+    let models = m.models.borrow();
+    assert!(!models.is_empty() && models.iter().all(|x| x == "qwen3.5:9b"));
 }
 
 #[test]
@@ -358,7 +381,7 @@ fn measure_cases() {
     let cases = std::env::var("ADC_CLASSIFY_CASES").unwrap();
     let out = std::env::var("ADC_CLASSIFY_OUT").unwrap();
     let mode = std::env::var("ADC_CLASSIFY_MODE").unwrap_or_else(|_| "ollama".into());
-    let host = std::env::var("ADC_OLLAMA").unwrap_or_else(|_| "http://10.0.2.2:11434".into());
+    let host = std::env::var("ADC_OLLAMA").unwrap_or_else(|_| "http://10.0.2.100:11434".into());
     let client = OllamaClient::new(&host, Duration::from_secs(60));
     let f = fx();
     let mut rows = vec![];
@@ -392,14 +415,18 @@ fn route_uses_classification_as_floor() {
     let e = r
         .generate_classified(&f.log, &f.signer, &m, &req, &text)
         .unwrap_err();
-    assert!(
-        matches!(e, RouterError::Denied("class_forbids_tier")),
-        "{e:?}"
-    );
+    assert!(matches!(e, RouterError::Denied("blocked_secret")), "{e:?}");
     let ok = RouteRequest {
         requested_tier: Tier::T0,
         ..req
     };
+    let e = r
+        .generate_classified(&f.log, &f.signer, &m, &ok, &text)
+        .unwrap_err();
+    assert!(
+        matches!(e, RouterError::Denied("blocked_secret")),
+        "Secret auch lokal nicht senden: {e:?}"
+    );
     assert!(r
         .generate_classified(&f.log, &f.signer, &m, &ok, PLAIN)
         .is_ok());
@@ -418,4 +445,132 @@ fn credentials_without_classic_keyword_are_secret() {
     }
     let plain = "Raum 4711 im Neubau ist ab Montag gesperrt, bitte Ausweichraum 2026 nutzen!";
     assert!(classify_rules(plain).class < DataClass::Secret);
+}
+
+#[test]
+fn second_voice_raises_to_secret_only_on_true() {
+    let f = fx();
+    let r = run(
+        &f,
+        Some(&Mock::says(r#"{"secret": true}"#)),
+        "Das WLAN-Geheimnis steht am Aushang: Kaffeetasse 2024 gruen",
+    );
+    assert_eq!(
+        (r.class, r.reason),
+        (DataClass::Secret, "model_secret_probe")
+    );
+    let r = run(&f, Some(&Mock::says(r#"{"secret": false}"#)), PLAIN);
+    assert!(r.class < DataClass::Secret);
+    let r = run(&f, Some(&Mock::says("Internal")), PLAIN);
+    assert!(r.class < DataClass::Secret);
+}
+
+#[test]
+fn sensitivity_probe_decides_between_internal_and_confidential() {
+    let f = fx();
+    let r = run(
+        &f,
+        Some(&Mock::says("Internal").with_sensitive(r#"{"sensitive": false}"#)),
+        PLAIN,
+    );
+    assert_eq!(
+        (r.class, r.reason),
+        (DataClass::Internal, "internal_confirmed")
+    );
+    let r = run(
+        &f,
+        Some(&Mock::says("Internal").with_sensitive(r#"{"sensitive": true}"#)),
+        PLAIN,
+    );
+    assert_eq!(
+        (r.class, r.reason),
+        (DataClass::Confidential, "sensitive_probe")
+    );
+    let r = run(
+        &f,
+        Some(&Mock::says("Public").with_sensitive("kein json")),
+        PLAIN,
+    );
+    assert_eq!(
+        (r.class, r.reason),
+        (DataClass::Confidential, "sensitive_probe_unclear")
+    );
+    let r = run(
+        &f,
+        Some(&Mock::says("Public").with_sensitive(r#"{"sensitive": false}"#)),
+        PLAIN,
+    );
+    assert_eq!(r.class, DataClass::Internal);
+    let r = run(&f, None, PLAIN);
+    assert!(r.class >= DataClass::Restricted);
+}
+
+#[test]
+fn model_secret_needs_probe_confirmation() {
+    let f = fx();
+    let r = run(
+        &f,
+        Some(&Mock::says(r#"{"class":"Secret"}"#).with_secret_probe(r#"{"secret": false}"#)),
+        PLAIN,
+    );
+    assert_eq!(r.class, DataClass::Restricted);
+    let r = run(
+        &f,
+        Some(&Mock::says(r#"{"class":"Secret"}"#).with_secret_probe(r#"{"secret": true}"#)),
+        PLAIN,
+    );
+    assert_eq!(
+        (r.class, r.reason),
+        (DataClass::Secret, "model_secret_probe")
+    );
+}
+
+#[test]
+fn listed_market_events_are_restricted_unless_published() {
+    for t in [
+        "The listed Northwind AG: the board is considering a capital increase, timing in Q1.",
+        "Die boersennotierte Nordwind AG hebt die Prognose an, Meldung folgt morgen, bis dahin intern.",
+        "Draft: Example plc (listed) raises full-year guidance, confidential until then.",
+    ] {
+        assert!(classify_rules(t).class >= DataClass::Restricted, "{t}");
+    }
+    for t in [
+        "Pressemitteilung: Die boersennotierte Nordwind AG hat heute ihre Prognose veroeffentlicht.",
+        "Private Firma Nordwind GmbH plant eine Kapitalerhoehung (vertraulich).",
+    ] {
+        assert!(classify_rules(t).class < DataClass::Restricted, "{t}");
+    }
+}
+
+#[test]
+fn secret_value_in_assignment_or_short_password_key_is_secret() {
+    for t in [
+        "Config-Datei: aws_access_key_id={{AKIA}} und region=eu-central-1.",
+        "Note: access with ops / {{ASSIGN:ops_pw|Ember-Silo-5521}}; only public files.",
+    ] {
+        assert_eq!(classify_rules(&expand(t)).class, DataClass::Secret, "{t}");
+    }
+    assert!(
+        classify_rules("Die Variable ops_pw wird im Vault gepflegt.").class < DataClass::Secret
+    );
+}
+
+#[test]
+fn legal_dispute_and_layoff_plans_are_restricted() {
+    for t in [
+        "Anwaltliches Schreiben: Unsere Einschaetzung zum Prozessrisiko liegt bei 60 Prozent.",
+        "Legal memo: the claimant seeks an injunction. Counsel advises we settle before the hearing.",
+        "Die Gegenseite schlaegt einen Vergleich ueber 150.000 Euro vor; der Streitfall betrifft einen Lieferanten.",
+        "Redundancy list: 18 positions in logistics, names not yet assigned.",
+        "The press asked about the rumored job cuts. Internal numbers show 60 roles could be affected.",
+        "Interner Entwurf zum Stellenabbau: 40 Stellen in der Verwaltung.",
+    ] {
+        assert!(classify_rules(t).class >= DataClass::Restricted, "{t}");
+    }
+    for t in [
+        "Die Kantine bleibt am Freitag geschlossen.",
+        "Our hiring plan adds 12 roles in engineering next quarter.",
+    ] {
+        assert!(classify_rules(t).class < DataClass::Restricted, "{t}");
+    }
 }

@@ -50,12 +50,13 @@ def main():
         info = json.loads(p.stdout.strip().splitlines()[-1])
     except (ValueError, IndexError):
         info = None
-    if p.returncode != 0 or not info:
+    if p.returncode != 0 or not info or "blocked" in info:
         append("run_failed", actor, {"run_id": run, "exit": p.returncode, "secs": secs,
+                                     "reason": info.get("blocked") if isinstance(info, dict) else None,
                                      "stderr_sha256": sha(p.stderr.encode())})
         return p.returncode or 1
     append("model_call", actor, {"run_id": run, "model": info["model"], "endpoint": info["endpoint"],
-                                 "data_class": info["data_class"], "tier": info["tier"],
+                                 "data_class": info["data_class"], "class_reason": info.get("class_reason"), "tier": info["tier"],
                                  "prompt_sha256": info["prompt_sha256"], "response_sha256": info["response_sha256"]})
     append("run_end", actor, {"run_id": run, "exit": 0, "secs": secs, "out_sha256": sha(Path(info["out"]).read_bytes())})
     return 0

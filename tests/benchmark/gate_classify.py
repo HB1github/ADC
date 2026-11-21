@@ -24,7 +24,8 @@ def cp_upper(k, n, alpha=0.05):
 
 
 def main(path):
-    d = json.load(open(path))
+    with open(path) as fh:
+        d = json.load(fh)
     crs = [x for x in d if x["label"] in O[2:]]
     down = [x for x in crs if O.index(x["pred"]) < O.index(x["label"])]
     sec_down = [x for x in down if x["label"] == "Secret"]

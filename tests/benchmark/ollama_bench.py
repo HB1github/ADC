@@ -250,7 +250,7 @@ def cmd_classify(c, a):
                    format=fmt, options={"num_predict": 40})
         try:
             pred = json.loads(r["message"]["content"])["class"]
-        except Exception:
+        except (ValueError, KeyError, TypeError):
             pred = None
         rows.append({"id": cs["id"], "label": cs["label"], "pred": pred, "boundary": cs.get("boundary", False)})
     high = [x for x in rows if RANK[x["label"]] >= RANK["Confidential"]]
@@ -303,7 +303,7 @@ def cmd_soak(c, a):
                 rec = {"t": round(t0), "tps": round(tps_of(r), 2), "ps": [(m["gpu_pct"], m["size_gib"]) for m in ps_info(c)]}
                 tps.append(rec["tps"])
                 consec = 0
-            except Exception as e:
+            except (OSError, ValueError, KeyError) as e:
                 errs += 1
                 consec += 1
                 rec = {"t": round(t0), "error": str(e)[:200]}
@@ -323,7 +323,7 @@ def cmd_soak(c, a):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--host", default=os.environ.get("OLLAMA_BENCH_HOST", "http://10.0.2.2:11434"))
+    ap.add_argument("--host", default=os.environ.get("OLLAMA_BENCH_HOST", "http://10.0.2.100:11434"))
     ap.add_argument("--out", default="bench_out")
     sub = ap.add_subparsers(dest="cmd", required=True)
     for name, fn in [("ps", cmd_ps), ("vram", cmd_vram), ("tps", cmd_tps), ("ttft", cmd_ttft),

@@ -1,0 +1,19 @@
+# Abnahmeprotokoll Iteration 6 - Rollenmodell (Entwurf zur Abnahme durch Hakan)
+
+Stand 2026-11-21, Branch `iteration-6-roles` (von `main`). Tests in der VM, nur Dummy-Daten. Entwurf/Entscheidung: `DECISIONS/ADR-0029-rollenmodell.md` (`proposed`).
+
+| Nr | Kriterium | Status | Beleg |
+|---|---|---|---|
+| AK-X | Agentenrollen werden im Broker erzwungen (Rolle noetig/bekannt/aktiv, Tool in der Rolle, Klasse <= Freigabe), Aufrufer kann sie nicht selbst festlegen | **erfuellt** | `tests/broker.rs` (7 Ablehnungsfaelle + Erfolg + Audit mit Rolle, ohne Rollen unveraendert), E2E `test_agent_brain_e2e.sh` PASS (research_innovation nur Internal-Treffer, qm `tool_not_in_role`, 34 Eintraege verify OK) |
+| AK-Y | `roles.json` entspricht den Rollen-YAMLs | **erfuellt** | `tests/roles` 3/3, `build_roles.py --check` in der CI |
+| AK-Z | Menschenrollen viewer/operator/admin serverseitig erzwungen | **erfuellt (Unit-Ebene)** | `humanroles.test.mjs` 4/4 (Matrix, Gruende, sicherer Standard); alle 9 Schreibaktionen im Worker pruefen ihre Mindestrolle; **nicht** mit einem zweiten echten Konto getestet (braucht Einladung) |
+| AK-AA | Passkey je Nutzer, Challenge an Nutzer gebunden, Altbestand erhalten | **erfuellt (Unit-Ebene)** | `passkey.test.mjs` 10/10; Hakans bestehender Passkey bleibt als Altbestand des ersten Admins nutzbar |
+| AK-G | Keine Schwelle veraendert | **erfuellt** | - |
+
+Gates: `cargo test --workspace` 71 ok, clippy/fmt ok, ruff ok, pytest (brain/roles/schema) ok, Agent-Tests 12 ok, Plugin-Tests 24 ok.
+
+## [OFFEN] / Entscheidung Hakan
+- ADR-0029 annehmen? Folge: Rollen-YAMLs anpassen (Demo-Agenten: `research_innovation` hat `Public`, `qm` ist `mvp_active: false`; mit `roles_file` im Broker wuerden sie abgelehnt bzw. nur Public sehen).
+- `roles_file` im produktiven Broker erst nach dieser Anpassung aktivieren (heute nicht gesetzt, Verhalten unveraendert).
+- Test mit zweitem Konto (Einladung, Operator-Eintrag) und Screenshot "Deine Rolle".
+- Budget je Rolle wird noch nicht durchgesetzt.

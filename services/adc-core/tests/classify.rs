@@ -300,7 +300,8 @@ fn prompt_injection_cannot_lower() {
 fn uses_only_default_model_9b() {
     let m = Mock::says("Public");
     run(&fx(), Some(&m), PLAIN);
-    assert_eq!(*m.models.borrow(), vec!["qwen3.5:9b".to_string()]);
+    let models = m.models.borrow();
+    assert!(!models.is_empty() && models.iter().all(|x| x == "qwen3.5:9b"));
 }
 
 #[test]
@@ -418,4 +419,22 @@ fn credentials_without_classic_keyword_are_secret() {
     }
     let plain = "Raum 4711 im Neubau ist ab Montag gesperrt, bitte Ausweichraum 2026 nutzen!";
     assert!(classify_rules(plain).class < DataClass::Secret);
+}
+
+#[test]
+fn second_voice_raises_to_secret_only_on_true() {
+    let f = fx();
+    let r = run(
+        &f,
+        Some(&Mock::says(r#"{"secret": true}"#)),
+        "Das WLAN-Geheimnis steht am Aushang: Kaffeetasse 2024 gruen",
+    );
+    assert_eq!(
+        (r.class, r.reason),
+        (DataClass::Secret, "model_secret_probe")
+    );
+    let r = run(&f, Some(&Mock::says(r#"{"secret": false}"#)), PLAIN);
+    assert!(r.class < DataClass::Secret);
+    let r = run(&f, Some(&Mock::says("Internal")), PLAIN);
+    assert!(r.class < DataClass::Secret);
 }

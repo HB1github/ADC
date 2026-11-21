@@ -16,3 +16,6 @@ Sign-up in der produktiven Instanz zu (Test 400), Skill-Policy mit Agent geteste
 
 ## WP4 Klassifizierung (2026-11-21)
 Holdout 11 verworfen (Zweitlabel 861/861 identisch, Unabhaengigkeit nicht belegt). Holdout 12 neu (831, Labels waehrend Zweitlabel nur in der VM, Kappa 0,988), versiegelt `8a05e3a`, eine Messung: Sicherheits-Gate NICHT bestanden (98,61 %, Schranke 2,60 %, Secret-Unterschreitung 2), Kosten ok (Internal exakt 89,0 %), Qualitaet ok. Details KLASSIFIZIERUNG_ERGEBNIS_IT4.md. Entscheidung Hakan: Nachbesserung + Holdout 13 oder Gate-Verfehlung dokumentieren (AK-O offen).
+
+## Iteration 5 (Vorschlag)
+Agentenansicht mit Karten/Tabelle und Aktivieren/Deaktivieren (Trinity-Vorbild), Run-Detail: `docs/iteration-4/AGENTENTABELLE_KONZEPT.md`; wird nach AK-O eingeschoben.

@@ -98,8 +98,20 @@ const plugin = definePlugin({
     ctx.data.register("agents", async (params) => {
       const companyId = String(params.companyId ?? "");
       const cfg = await config();
-      const agents = (await ctx.agents.list({ companyId })).map((a: any) => ({ id: a.id, name: a.name, status: a.status, ...resumeRequest(a.id) }));
-      const events = loadExport(cfg, 300).events.filter((e) => e.event_type === "control_action").slice(0, 30);
+      const ex = loadExport(cfg, 1000);
+      const runs = groupRuns(ex.events);
+      const day = Date.now() - 86_400_000;
+      const agents = (await ctx.agents.list({ companyId })).map((a: any) => {
+        const mine = runs.filter((r) => r.actor === `agent:${a.name}` || r.actor === `agent:${String(a.name).toLowerCase()}`);
+        const last = mine[0];
+        const stats = {
+          runs_24h: mine.filter((r) => r.end_ts >= day).length,
+          failed_24h: mine.filter((r) => r.end_ts >= day && r.status === "fehlgeschlagen").length,
+          last_run: last ? { ts: last.end_ts, status: last.status, data_class: last.data_class, tier: last.tier, model: last.model } : null,
+        };
+        return { id: a.id, name: a.name, status: a.status, ...stats, ...resumeRequest(a.id) };
+      });
+      const events = ex.events.filter((e) => e.event_type === "control_action").slice(0, 30);
       return { agents, actions: events, canWrite: !!(cfg.allowedUserIds ?? "").trim() };
     });
     const audit = (cfg: Cfg, event: string, actor: string, payload: unknown) =>

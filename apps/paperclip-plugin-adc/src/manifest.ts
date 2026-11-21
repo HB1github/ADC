@@ -28,6 +28,8 @@ const manifest: PaperclipPluginManifestV1 = {
       { type: "page", id: "adc-audit-page", displayName: "ADC Audit", exportName: "AdcAuditPage", routePath: "adc" },
       { type: "page", id: "adc-decisions-page", displayName: "ADC Entscheidungen", exportName: "AdcDecisionsPage", routePath: "adc-decisions" },
       { type: "page", id: "adc-control-page", displayName: "ADC Steuerung", exportName: "AdcControlPage", routePath: "adc-control" },
+      { type: "page", id: "adc-agents-page", displayName: "ADC Agenten", exportName: "AdcAgentsPage", routePath: "adc-agents" },
+      { type: "sidebar", id: "adc-agents-sidebar", displayName: "ADC Agenten", exportName: "AdcAgentsSidebarLink" },
       { type: "sidebar", id: "adc-audit-sidebar", displayName: "ADC Audit", exportName: "AdcAuditSidebarLink" },
       { type: "sidebar", id: "adc-decisions-sidebar", displayName: "ADC Entscheidungen", exportName: "AdcDecisionsSidebarLink" },
       { type: "sidebar", id: "adc-control-sidebar", displayName: "ADC Steuerung", exportName: "AdcControlSidebarLink" },

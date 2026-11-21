@@ -206,7 +206,8 @@ export function AdcDecisionsPage() {
   );
 }
 
-type Ag = { id: string; name: string; status: string; issue_id: string; diff_hash: string };
+type LastRun = { ts: number; status: string; data_class: string | null; tier: string | null; model: string | null };
+type Ag = { id: string; name: string; status: string; issue_id: string; diff_hash: string; runs_24h?: number; failed_24h?: number; last_run?: LastRun | null };
 type Ctl = { agents: Ag[]; actions: { ts: number; actor: string; payload: Record<string, any> }[]; canWrite: boolean };
 
 function AgentRow({ a, done }: { a: Ag; done: () => void }) {
@@ -286,6 +287,108 @@ export function AdcControlPage() {
       <h2 className="text-sm font-semibold">Letzte Steueraktionen</h2>
       <table className="w-full border-collapse"><thead><tr>{["Zeit", "Akteur", "Aktion", "Agent", "Begruendung"].map((h) => <Th key={h}>{h}</Th>)}</tr></thead>
         <tbody>{data.actions.map((e, i) => (<tr key={i}><Td>{when(e.ts)}</Td><Td>{e.actor}</Td><Td>{String(e.payload.action)}</Td><Td mono>{String(e.payload.agent_id ?? e.payload.agents ?? "-").slice(0, 8)}</Td><Td>{String(e.payload.reason ?? "")}</Td></tr>))}</tbody></table>
+    </main>
+  );
+}
+
+export function AdcAgentsSidebarLink(_p: PluginSidebarProps) { return <SideLink to="/adc-agents" label="ADC Agenten" />; }
+
+const AMPEL = (a: Ag) => {
+  if (a.status === "paused") return { c: "#757575", t: "pausiert" };
+  if (a.status === "terminated" || a.status === "error" || a.last_run?.status === "fehlgeschlagen") return { c: "#c62828", t: a.status === "terminated" ? "beendet" : "Fehler" };
+  if (a.status === "running" || a.last_run?.status === "laeuft") return { c: "#1565c0", t: "aktiv" };
+  return { c: "#2e7d32", t: "bereit" };
+};
+
+function AgentCard({ a, canWrite, done }: { a: Ag; canWrite: boolean; done: () => void }) {
+  const pause = usePluginAction("agent-pause");
+  const resume = usePluginAction("agent-resume");
+  const [open, setOpen] = useState<"none" | "pause" | "resume">("none");
+  const [reason, setReason] = useState("");
+  const [token, setToken] = useState("");
+  const [msg, setMsg] = useState<string | null>(null);
+  const am = AMPEL(a);
+  const go = async () => {
+    const r = (open === "pause" ? await pause({ agentId: a.id, reason }) : await resume({ agentId: a.id, reason, token })) as Res;
+    setMsg(r.ok ? "OK: " + r.message : "Abgelehnt: " + r.message);
+    if (r.ok) { setOpen("none"); setReason(""); setToken(""); done(); }
+  };
+  return (
+    <div className="rounded-md border p-3 space-y-2">
+      <div className="flex items-center justify-between">
+        <strong>{a.name}</strong>
+        <span className="text-xs" style={{ color: am.c }}>&#9679; {am.t}</span>
+      </div>
+      <div className="text-xs text-muted-foreground">
+        {a.last_run ? <>Letzter Lauf: {when(a.last_run.ts)} ({a.last_run.status})</> : "Noch kein Lauf in der Kette"}
+      </div>
+      <div className="flex flex-wrap items-center gap-2 text-xs">
+        <span>Laeufe 24 h: {a.runs_24h ?? 0}</span>
+        <span style={{ color: (a.failed_24h ?? 0) > 0 ? "#c62828" : undefined }}>Fehler: {a.failed_24h ?? 0}</span>
+        {a.last_run?.data_class && <Badge c={a.last_run.data_class} />}
+        {a.last_run?.tier && <span>{a.last_run.tier}</span>}
+        {a.last_run?.model && <span className="font-mono">{a.last_run.model}</span>}
+      </div>
+      {canWrite && open === "none" && (
+        <div>
+          {a.status !== "paused" && <button className={btn} onClick={() => { setOpen("pause"); setMsg(null); }}>Deaktivieren ...</button>}
+          {a.status === "paused" && <button className={btn} onClick={() => { setOpen("resume"); setMsg(null); }}>Aktivieren ...</button>}
+        </div>
+      )}
+      {open !== "none" && (
+        <div className="space-y-2 text-sm">
+          <div>{open === "pause" ? "Agent deaktivieren (pausieren)" : "Agent aktivieren (risikoerhoehend: braucht dein signiertes Token)"} - Begruendung (Pflicht):</div>
+          <input className="w-full rounded border p-2" value={reason} onChange={(e) => setReason(e.target.value)} />
+          {open === "resume" && (
+            <>
+              <pre className="rounded bg-accent p-2 text-xs whitespace-pre-wrap break-all">{signCmd(a.issue_id, a.diff_hash)}</pre>
+              <textarea className="w-full rounded border p-2 font-mono text-xs" rows={3} placeholder="Token" value={token} onChange={(e) => setToken(e.target.value)} />
+            </>
+          )}
+          <div className="flex gap-2"><button className={btn} onClick={go}>Bestaetigen</button><button className={btn} onClick={() => setOpen("none")}>Abbrechen</button></div>
+        </div>
+      )}
+      {msg && <div className={`text-sm ${msg.startsWith("OK") ? "text-green-700" : "text-red-700"}`}>{msg}</div>}
+    </div>
+  );
+}
+
+export function AdcAgentsPage() {
+  const ctx = useHostContext();
+  const { data, loading, error, refresh } = usePluginData<Ctl>("agents", { companyId: ctx.companyId });
+  const [view, setView] = useState<"karten" | "liste">("karten");
+  const [filter, setFilter] = useState<"alle" | "aktiv" | "pausiert" | "fehler">("alle");
+  if (loading) return <div className="p-6 text-sm">Lade ...</div>;
+  if (error || !data) return <div className="p-6 text-sm">Fehler: {error?.message}</div>;
+  const kind = (a: Ag) => (a.status === "paused" ? "pausiert" : AMPEL(a).t === "Fehler" ? "fehler" : "aktiv");
+  const count = (k: string) => data.agents.filter((a) => kind(a) === k).length;
+  const shown = data.agents.filter((a) => filter === "alle" || kind(a) === filter);
+  return (
+    <main className="p-6 space-y-4 max-w-5xl">
+      <div className="flex items-center justify-between">
+        <h1 className="text-lg font-semibold">ADC Agenten</h1>
+        <div className="flex gap-2">
+          <button className={btn} onClick={() => setView(view === "karten" ? "liste" : "karten")}>{view === "karten" ? "Liste" : "Karten"}</button>
+          <button className={btn} onClick={refresh}>Aktualisieren</button>
+        </div>
+      </div>
+      <div className="flex flex-wrap gap-2 text-sm">
+        {(["alle", "aktiv", "pausiert", "fehler"] as const).map((f) => (
+          <button key={f} className={btn} style={filter === f ? { background: "var(--accent, #eee)" } : undefined} onClick={() => setFilter(f)}>
+            {f}{f === "alle" ? ` (${data.agents.length})` : ` (${count(f)})`}
+          </button>
+        ))}
+      </div>
+      {!data.canWrite && <div className="rounded-md border p-3 text-sm">Schreiben gesperrt: in der Plugin-Konfiguration sind keine erlaubten Board-User-IDs gesetzt.</div>}
+      {view === "karten" ? (
+        <div className="grid gap-3" style={{ gridTemplateColumns: "repeat(auto-fill, minmax(280px, 1fr))" }}>
+          {shown.map((a) => <AgentCard key={a.id} a={a} canWrite={data.canWrite} done={refresh} />)}
+        </div>
+      ) : (
+        <table className="w-full border-collapse"><thead><tr>{["Agent", "Status", "Laeufe 24 h", "Fehler", "Letzter Lauf", "Klasse"].map((h) => <Th key={h}>{h}</Th>)}</tr></thead>
+          <tbody>{shown.map((a) => (<tr key={a.id}><Td>{a.name}</Td><Td><span style={{ color: AMPEL(a).c }}>&#9679; {AMPEL(a).t}</span></Td><Td>{a.runs_24h ?? 0}</Td><Td>{a.failed_24h ?? 0}</Td><Td>{a.last_run ? when(a.last_run.ts) : "-"}</Td><Td>{a.last_run?.data_class ?? "-"}</Td></tr>))}</tbody></table>
+      )}
+      <p className="text-xs text-muted-foreground">Jede Aktion erzeugt einen signierten Audit-Eintrag (control_action). Kill-Switch und Verlauf: ADC Steuerung.</p>
     </main>
   );
 }

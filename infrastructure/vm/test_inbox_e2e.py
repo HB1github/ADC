@@ -153,6 +153,7 @@ configure(uid)
 # Steuerung
 ag = data("agents", {"companyId": CID})["agents"]
 tgt = ag[0]
+check("Agentenansicht: Statistikfelder je Agent", all({"runs_24h", "failed_24h", "last_run"} <= x.keys() for x in ag), str(ag)[:200])
 r = action("agent-pause", {"agentId": tgt["id"], "reason": ""})
 check("Pause ohne Begruendung verweigert", r.get("ok") is False)
 r = action("agent-pause", {"agentId": tgt["id"], "reason": "Test: Pause per Plugin"})

@@ -19,3 +19,5 @@ Holdout 11 verworfen (Zweitlabel 861/861 identisch, Unabhaengigkeit nicht belegt
 
 ## Iteration 5 (Vorschlag)
 Agentenansicht mit Karten/Tabelle und Aktivieren/Deaktivieren (Trinity-Vorbild), Run-Detail: `docs/iteration-4/AGENTENTABELLE_KONZEPT.md`; wird nach AK-O eingeschoben.
+
+Holdout 13 (nach Regelnachbesserung, eine Messung): Sicherheits-Gate NICHT bestanden (98,01 %, Schranke 3,28 %), Secret 0, Kosten 81,2 % ok. AK-O offen, Entscheidung Hakan.

@@ -1,0 +1,66 @@
+# EVREN-Training: Datensatz hochladen und Einstellungen (Anleitung fuer Hakan)
+
+Stand 2026-11-21. Reservierung: 2026-11-23 12:00-14:00 (8 GPUs, wahrscheinlich tuerkische Zeit = 10:00-12:00 MEZ). Die Oberflaeche ist tuerkisch; Begriffe stehen in Klammern. **Wichtig:** Ich kenne nur das Formular "Egitim Baslat" aus deinem Screenshot (Felder: Calisma Adi, Etiketler, Proje, Veri Seti, Versiyon, Deney, Gorev, Model Ailesi, Model Boyutu, Egitim Ayarlari/Tarif). Die Seiten "Projeler" und "Veri Setleri" (Upload) kenne ich nicht; Abschnitte dazu sind [ANNAHME]. Schick mir bitte Screenshots davon (ohne Zugangsdaten), dann ergaenze ich genau.
+
+## 1. Was trainiert wird (Pilot)
+**Bildklassifizierung (Siniflandirma) "Dokumenttyp -> Datenklasse"**: Ein Bildmodell erkennt, welche Art Dokument ein Bild zeigt. 8 Klassen und die zugeordnete ADC-Datenklasse (ADR-0025):
+
+| Klasse | Datenklasse | | Klasse | Datenklasse |
+|---|---|---|---|---|
+| ausweis | Restricted | | besprechungsnotiz | Internal |
+| lohnabrechnung | Restricted | | praesentationsfolie | Public |
+| kreditkarte | Confidential | | terminal_mit_zugangsdaten | Secret |
+| rechnung | Confidential | | vertrag | Confidential |
+
+Der Datensatz ist **vollstaendig synthetisch** (erfundene Namen/Nummern, aus HTML-Vorlagen gerendert), keine echten Daten. Er ist ein Pilot: Das Modell lernt unsere Vorlagenwelt; auf echten Scans waere es noch nicht verlaesslich und ersetzt nie die Text-Klassifizierung.
+
+## 2. Datensatz vorbereiten (hast du schon, ich habe ihn erzeugt)
+- Ordner: `/home/hb/adc-vision-data/` und `/home/hb/adc-vision-data.zip` (3.200 Bilder, 320x320 px, PNG). **Liegt nicht im Repo.**
+- Aufbau (Ordner je Klasse, wie bei Ultralytics-Klassifizierung): `train/<klasse>/*.png` (70 %), `val/<klasse>/*.png` (20 %), `test/<klasse>/*.png` (10 %); dazu `manifest.csv` (Datei, Klasse, Datenklasse, Split, Seed) und `DATASET_CARD.md` (Herkunft, Lizenz, Grenzen).
+- Neu erzeugen mit anderer Menge/Seed: `python3 tools/vision_dataset/make_dataset.py --out ~/adc-vision-data --per-class 400 --size 320 --seed 1 --zip`.
+- Vor dem Hochladen: Stichprobe ansehen (3-5 Bilder je Klasse). Du darfst kein Bild hochladen, das echte Daten zeigt; hier ist nichts echt.
+
+## 3. Hochladen [ANNAHME, bitte mit Screenshot bestaetigen]
+1. Menue **Projeler**: neues Projekt anlegen (z. B. `adc-dokumenttyp`), Art: Klassifizierung.
+2. Im Projekt einen **Veri Seti** (Datensatz) anlegen, **Privat** waehlen (nicht teilen/oeffentlich; Berichte sagen, geteilte Datensaetze bringen Credits, das wollen wir nicht), die ZIP-Datei hochladen. Nach dem Upload die **Klassenliste** pruefen: genau 8 Klassen mit je 400 Bildern (280/80/40).
+3. Eine **Versiyon** (Version) des Datensatzes erzeugen (falls verlangt), Namen `v1`.
+4. Plattform-eigene Augmentation beim Erzeugen der Version **aus lassen**, wir steuern sie im Training (siehe 4).
+
+## 4. Training starten (Egitim -> Yeni Egitim)
+Felder des Formulars und empfohlene Werte:
+
+| Feld | Wert | Warum |
+|---|---|---|
+| Calisma Adi | `adc-cls-yolo11n-v1` (Modell, Version) | Spaeter wiederfinden |
+| Etiketler | `adc, synthetisch, dokumenttyp` | Ordnung |
+| Proje / Veri Seti / Versiyon | dein Projekt, der Datensatz, `v1` | |
+| Deney (Experiment) | neues Experiment `adc-dokumenttyp` | Laeufe vergleichbar gruppieren |
+| **Gorev (Aufgabe)** | **Siniflandirma** (Klassifizierung) | nicht Nesne Tespiti |
+| **Model Ailesi** | **YOLO11** (Klassifizierungsvariante) | kleines, schnelles, bewaehrtes Modell; YOLO26 als zweiter Lauf zum Vergleich |
+| **Model Boyutu** | Lauf 1: **n** (nano), Lauf 2: **s** (small), Lauf 3: **m** | Bei 3.200 Bildern reichen kleine Modelle; groessere zeigen, ob Kapazitaet fehlt |
+| Egitim Ayarlari / Tarif | zuerst **Standart** (empfohlene Voreinstellung); nur anpassen, wenn das Formular die Felder zeigt (siehe unten) | |
+
+**Wenn das Formular Hyperparameter zeigt (sonst Standard lassen):**
+- **imgsz (Bildgroesse): 224** (Lauf 1) und **320** (Lauf 2); unsere Bilder sind 320x320.
+- **epochs: 60**, **patience (frueher Abbruch): 15**, **batch: 64-128** (8 GPUs, pro Lauf ausreichend), Vortrainierte Gewichte (**pretrained**) **an**.
+- **Augmentation:** **horizontales Spiegeln (fliplr) AUS = 0**, **vertikales Spiegeln AUS = 0** (gespiegelte Schrift/Karten gibt es in echt nicht; sonst lernt das Modell Unsinn). Erlaubt: leichte Drehung (degrees <= 5), Helligkeit/Kontrast (hsv_*) Standard, Skalierung (scale) <= 0.2, Mosaik/MixUp aus (bei Klassifizierung ohne Nutzen).
+- **seed: 1**, deterministisch an, **best** und **last** Gewichte speichern.
+- Optimierer/Lernrate: Standard (auto).
+
+## 5. Zeitplan fuer den 2-Stunden-Slot
+Training ist bei diesem Datensatz sehr schnell (vermutlich Minuten je Lauf); der Slot reicht fuer mehrere Laeufe. Reihenfolge (jeweils nach Abschluss die Genauigkeit pruefen, dann weiter):
+1. YOLO11 **n**, imgsz 224 (Baseline).
+2. YOLO11 **s**, imgsz 320.
+3. YOLO26 **n/s** zum Vergleich der Familie.
+4. Nur wenn Zeit bleibt: YOLO11 **m**.
+Alle Laeufe im selben **Deney (Experiment)**, damit der Vergleich auf einer Seite steht. Konsolenausgabe und Fortschritt siehst du auf der Detailseite des Trainingsjobs.
+
+## 6. Auswertung (bitte notieren und mir geben)
+Je Lauf: **Top-1-Genauigkeit auf val** und **auf test** (falls die Plattform test getrennt berichtet), die **Konfusionsmatrix** (welche Klassen werden verwechselt), Trainingsdauer, Credits. Gewuenscht: Verwechslungen zwischen Klassen mit **unterschiedlicher Datenklasse** (z. B. ausweis <-> besprechungsnotiz) sind kritisch; Verwechslungen innerhalb gleicher Datenklasse (rechnung <-> vertrag, beide Confidential) sind unkritisch. Sicherheitsziel: nie niedriger einstufen (wie bei der Textklassifizierung).
+Gewichte (`best.pt` / ONNX, falls angeboten) herunterladen und in `~/adc-vision-models/` ablegen (nicht ins Repo). **Hinweis:** Zur lokalen Nutzung braeuchten wir eine Bild-Laufzeit (z. B. `onnxruntime` oder `ultralytics`), die auf dem Host/der VM nicht installiert ist; das ist eine neue Abhaengigkeit und braucht einen ADR und dein Wort. Bis dahin ist das ein reiner Pilot.
+
+## 7. Nicht vergessen
+- Nur synthetische Daten hochladen; Datensatz privat lassen.
+- Zugangsdaten/API-Schluessel nie in Chat oder Repo.
+- Reservierung hat feste Zeiten; Laeufe vorher als Vorlage vorbereiten (Namen/Einstellungen in einer Notiz), damit im Slot keine Zeit verloren geht.
+- Credits: geschaetzt 288 CR fuer den Slot; Trainingslaeufe verbrauchen innerhalb davon.

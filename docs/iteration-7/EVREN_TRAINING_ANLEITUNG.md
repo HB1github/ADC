@@ -32,6 +32,8 @@ Stand 2026-11-22 (Formular und Datensatz von Hakan per Screenshot bestaetigt). R
 
 **Warum 1 GPU:** Der Datensatz ist klein (2.240 Trainingsbilder); ein Nano-Lauf dauert etwa 8-10 min, Medium etwa 20 min. 8 GPUs beschleunigen einen einzelnen Lauf hier nicht; sie nuetzen nur, wenn **mehrere Laeufe gleichzeitig** je auf einer GPU laufen. Preise: Tek GPU 10 CR/h, Cift GPU 22, 4 GPU 48, Tam Node (8 GPU) 120.
 
+**Plattform-Hinweise aus dem Formular (Screenshot 2026-11-22 00:19):** Kostenvoranschlag Medium/1 GPU **1,21 CR** (P95 ca. 2 CR), Dauer ca. 0,16 h; "Kapazitaet frei, startet sofort ohne Warteschlange" (die Reservierung ist fuer diese Laeufe nicht noetig); Abrechnung ueber das persoenliche Guthaben ("Kisisel", 797 CR); Server-Hinweis: "automatische Version wird erzeugt, Split-Kontrolle wird uebersprungen" -> auf der Ergebnisseite pruefen, dass 2.240/640/320 Bilder je Split verwendet wurden. Vor dem Start im Formular setzen: Name (z. B. `adc-cls-yolo11m-224`), Tags `adc, synthetisch, dokumenttyp`, Deney `adc-dokumenttyp-vergleich`, "Tumunu Sec" bei den Klassen.
+
 ## 4. Laufplan (Reihenfolge; jeder Lauf = eigener Job, Tek GPU)
 Alle mit imgsz 224 (Standard), damit die Ergebnisse vergleichbar sind. Wenn die Plattform parallele Jobs erlaubt, starte Gruppe A und B gleichzeitig (bis zu 8 Jobs mit je 1 GPU der Reservierung).
 

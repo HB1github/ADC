@@ -1,4 +1,5 @@
 import { execFileSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import { definePlugin, runWorker } from "@paperclipai/plugin-sdk";
 
 type Ev = { seq: number; ts: number; event_type: string; actor: string; payload: Record<string, unknown>; hash: string };
@@ -7,7 +8,58 @@ type Export = { verify: { ok: boolean; entries: number; anchors: number | null; 
 const str = (v: unknown) => (typeof v === "string" ? v : null);
 
 /** Nur lesend: ruft `adc-core audit-export` auf (verify + letzte Eintraege), nie Schreibzugriff auf die Kette. */
-type Cfg = { auditDb?: string; pubkeyFile?: string; anchorsFile?: string; coreBin?: string };
+type Cfg = {
+  auditDb?: string; pubkeyFile?: string; anchorsFile?: string; coreBin?: string;
+  auditKeyFile?: string; approverPubkeyFile?: string; approverId?: string; allowedUserIds?: string;
+};
+
+/** adc-core aufrufen; liefert Erfolg + Ausgabe (stdout) bzw. Fehlertext (stderr). */
+function core(cfg: Cfg, args: string[], input?: string): { ok: boolean; out: string } {
+  try {
+    const out = execFileSync(cfg.coreBin || "adc-core", args, { encoding: "utf8", timeout: 20000, input, stdio: ["pipe", "pipe", "pipe"] });
+    return { ok: true, out: out.trim() };
+  } catch (e: any) {
+    return { ok: false, out: String(e?.stderr ?? e?.stdout ?? e?.message ?? e).trim() };
+  }
+}
+
+/** Nur freigegebene Board-Nutzer duerfen schreiben (sicher per Default: leere Liste = gesperrt). */
+function guard(cfg: Cfg, ctx: { actor: { type: string; userId: string | null } }): string | null {
+  const uid = ctx.actor.userId;
+  if (ctx.actor.type !== "user" || !uid) return "not_a_board_user";
+  const allowed = (cfg.allowedUserIds ?? "").split(",").map((s) => s.trim()).filter(Boolean);
+  if (!allowed.length) return "allowedUserIds_not_configured";
+  return allowed.includes(uid) ? null : "user_not_allowed";
+}
+
+const sha = (s: string) => "sha256:" + createHash("sha256").update(s).digest("hex");
+const resumeRequest = (agentId: string) => {
+  const id = `control:resume:${agentId}`;
+  return { issue_id: id, diff_hash: sha(JSON.stringify({ id, action: "resume", agent: agentId })) };
+};
+
+/** Freigabe-Anfragen und Entscheidungen aus der Kette (hitl_request / hitl_approved / hitl_denied / hitl_rejected). */
+export function buildInbox(events: Ev[]) {
+  const chrono = [...events].sort((a, b) => a.seq - b.seq);
+  const items = new Map<string, any>();
+  const attempts: any[] = [];
+  for (const e of chrono) {
+    const p = e.payload as Record<string, any>;
+    if (e.event_type === "hitl_request" && typeof p.issue_id === "string") {
+      items.set(`${p.issue_id}|${p.diff_hash}`, { ...p, ts: e.ts, seq: e.seq, status: "offen", decided_by: null, decided_ts: null });
+    } else if (["hitl_approved", "hitl_denied"].includes(e.event_type)) {
+      const it = [...items.values()].find((x) => x.issue_id === p.issue_id && x.status === "offen");
+      if (it) { it.status = e.event_type === "hitl_approved" ? "freigegeben" : "abgelehnt"; it.decided_by = p.approver ?? e.actor; it.decided_ts = e.ts; it.reason = p.reason ?? null; }
+    } else if (e.event_type === "hitl_rejected") {
+      attempts.push({ ts: e.ts, issue_id: p.issue_id, reason: p.reason, actor: e.actor });
+    }
+  }
+  const rank: Record<string, number> = { high: 0, medium: 1, low: 2 };
+  const all = [...items.values()];
+  const pending = all.filter((x) => x.status === "offen").sort((a, b) => (rank[a.risk] ?? 1) - (rank[b.risk] ?? 1) || a.ts - b.ts);
+  const decided = all.filter((x) => x.status !== "offen").sort((a, b) => (b.decided_ts ?? 0) - (a.decided_ts ?? 0));
+  return { pending, decided, attempts: attempts.slice(-20).reverse() };
+}
 
 function loadExport(cfg: Cfg, limit: number): Export {
   if (!cfg.auditDb || !cfg.pubkeyFile) throw new Error("Plugin-Konfiguration: auditDb und pubkeyFile setzen");
@@ -41,6 +93,82 @@ export function groupRuns(events: Ev[]) {
 
 const plugin = definePlugin({
   async setup(ctx) {
+    const config = async () => (await ctx.config.get()) as Cfg;
+    ctx.data.register("inbox", async () => buildInbox(loadExport(await config(), 1000).events));
+    ctx.data.register("agents", async (params) => {
+      const companyId = String(params.companyId ?? "");
+      const cfg = await config();
+      const agents = (await ctx.agents.list({ companyId })).map((a: any) => ({ id: a.id, name: a.name, status: a.status, ...resumeRequest(a.id) }));
+      const events = loadExport(cfg, 300).events.filter((e) => e.event_type === "control_action").slice(0, 30);
+      return { agents, actions: events, canWrite: !!(cfg.allowedUserIds ?? "").trim() };
+    });
+    const audit = (cfg: Cfg, event: string, actor: string, payload: unknown) =>
+      core(cfg, ["audit-append", "--db", cfg.auditDb!, "--audit-key-file", cfg.auditKeyFile!, "--event-type", event, "--actor", actor, "--payload", JSON.stringify(payload)]);
+    ctx.actions.register("approve", async (params, actx) => {
+      const cfg = await config();
+      const denied = guard(cfg, actx);
+      if (denied) return { ok: false, message: denied };
+      if (!cfg.auditKeyFile || !cfg.approverPubkeyFile) return { ok: false, message: "Plugin-Konfiguration: auditKeyFile/approverPubkeyFile fehlen" };
+      const id = String(params.issue_id ?? ""), hash = String(params.diff_hash ?? ""), token = String(params.token ?? "");
+      const item = buildInbox(loadExport(cfg, 1000).events).pending.find((x) => x.issue_id === id && x.diff_hash === hash);
+      if (!item) return { ok: false, message: "unbekannte oder bereits entschiedene Anfrage" };
+      const r = core(cfg, ["approve", "--db", cfg.auditDb!, "--audit-key-file", cfg.auditKeyFile, "--approver-pubkey-file", cfg.approverPubkeyFile,
+        "--approver-id", cfg.approverId || "hakan", "--issue", id, "--diff-hash", hash, "--author", item.author, "--token-stdin"], token);
+      return { ok: r.ok, message: r.out };
+    });
+    ctx.actions.register("deny", async (params, actx) => {
+      const cfg = await config();
+      const denied = guard(cfg, actx);
+      if (denied) return { ok: false, message: denied };
+      const reason = String(params.reason ?? "").trim();
+      if (reason.length < 5) return { ok: false, message: "Begruendung (mind. 5 Zeichen) erforderlich" };
+      const id = String(params.issue_id ?? "");
+      if (!buildInbox(loadExport(cfg, 1000).events).pending.some((x) => x.issue_id === id)) return { ok: false, message: "unbekannte oder bereits entschiedene Anfrage" };
+      const r = audit(cfg, "hitl_denied", `board:${actx.actor.userId}`, { issue_id: id, approver: `board:${actx.actor.userId}`, decision: "denied", reason });
+      return { ok: r.ok, message: r.ok ? "abgelehnt" : r.out };
+    });
+    const control = async (cfg: Cfg, actx: any, action: string, agentId: string, reason: string) => {
+      const companyId = actx.companyId as string;
+      if (action === "pause") await ctx.agents.pause(agentId, companyId);
+      else await ctx.agents.resume(agentId, companyId);
+      audit(cfg, "control_action", `board:${actx.actor.userId}`, { action, agent_id: agentId, reason });
+    };
+    ctx.actions.register("agent-pause", async (params, actx) => {
+      const cfg = await config();
+      const denied = guard(cfg, actx);
+      if (denied) return { ok: false, message: denied };
+      const reason = String(params.reason ?? "").trim();
+      if (reason.length < 5) return { ok: false, message: "Begruendung (mind. 5 Zeichen) erforderlich" };
+      await control(cfg, actx, "pause", String(params.agentId), reason);
+      return { ok: true, message: "pausiert" };
+    });
+    ctx.actions.register("agent-resume", async (params, actx) => {
+      const cfg = await config();
+      const denied = guard(cfg, actx);
+      if (denied) return { ok: false, message: denied };
+      const reason = String(params.reason ?? "").trim();
+      if (reason.length < 5) return { ok: false, message: "Begruendung (mind. 5 Zeichen) erforderlich" };
+      const agentId = String(params.agentId);
+      const rq = resumeRequest(agentId);
+      // Risikoerhoehende Aktion: nur mit gueltigem signiertem Token (wie HITL-Freigabe), Autor = Board-Nutzer.
+      const r = core(cfg, ["approve", "--db", cfg.auditDb!, "--audit-key-file", cfg.auditKeyFile!, "--approver-pubkey-file", cfg.approverPubkeyFile!,
+        "--approver-id", cfg.approverId || "hakan", "--issue", rq.issue_id, "--diff-hash", rq.diff_hash, "--author", `board:${actx.actor.userId}`, "--token-stdin"], String(params.token ?? ""));
+      if (!r.ok) return { ok: false, message: r.out };
+      await control(cfg, actx, "resume", agentId, reason);
+      return { ok: true, message: "fortgesetzt" };
+    });
+    ctx.actions.register("kill-switch", async (params, actx) => {
+      const cfg = await config();
+      const denied = guard(cfg, actx);
+      if (denied) return { ok: false, message: denied };
+      const reason = String(params.reason ?? "").trim();
+      if (reason.length < 5) return { ok: false, message: "Begruendung (mind. 5 Zeichen) erforderlich" };
+      const companyId = actx.companyId as string;
+      const agents = (await ctx.agents.list({ companyId })).filter((a: any) => a.status !== "paused" && a.status !== "terminated");
+      for (const a of agents) await control(cfg, actx, "pause", a.id, `kill-switch: ${reason}`);
+      audit(cfg, "control_action", `board:${actx.actor.userId}`, { action: "kill_switch", agents: agents.length, reason });
+      return { ok: true, message: `${agents.length} Agenten pausiert` };
+    });
     ctx.data.register("overview", async (params) => {
       const limit = typeof params.limit === "number" ? params.limit : 300;
       const ex = loadExport((await ctx.config.get()) as Cfg, limit);

@@ -9,6 +9,7 @@ use adc_core::audit::AuditLog;
 use adc_core::hitl::token::ApprovalToken;
 use adc_core::hitl::{authorize, ApprovalPolicy, ApprovalRequest, HitlError};
 use ed25519_dalek::{SigningKey, VerifyingKey};
+use sha2::Digest;
 use std::io::Read;
 
 const USAGE: &str = "usage:
@@ -18,6 +19,7 @@ const USAGE: &str = "usage:
   adc-core classify --db <audit.db> --audit-key-file <seed-hex> --actor <a> [--run-id <id>] [--ollama <url>] [--no-model]   (Text auf stdin, JSON-Ergebnis auf stdout, Audit classify_decision)
   adc-core audit-export --db <audit.db> (--pubkey <hex> | --pubkey-file <p>) [--anchors <jsonl>] [--limit <n>]   (nur lesend: JSON mit verify-Status und letzten Eintraegen)
   adc-core broker --socket <path> --config <tools.json> --creds <creds.json> --db <audit.db> --audit-key-file <seed-hex> [--max-requests <n>]   (Credential-Broker-Prototyp, Unix-Socket)
+  adc-core hitl-request --db <audit.db> --audit-key-file <seed-hex> --id <request-id> --author <agent> --action <text> --class <Klasse> --tier <T0|T1|T2> --policy <text> [--context-sha256 <h>] [--risk high|medium|low]   (Freigabe-Anfrage in die Kette; gibt id + diff_hash als JSON aus)
   adc-core pubkey --key-stdin   (Public Key als Hex zum Seed auf stdin)
   adc-core sign-approval --issue <id> --diff-hash <h> --approver <id> --ttl-secs <n> --key-stdin   (Seed als Hex auf stdin)
   adc-core approve --db <audit.db> --audit-key-file <seed-hex> (--approver-pubkey <hex> | --approver-pubkey-file <p>)
@@ -273,6 +275,63 @@ fn broker_cmd(args: &[String]) -> ExitCode {
     ExitCode::SUCCESS
 }
 
+fn hitl_request(args: &[String]) -> ExitCode {
+    let (
+        Some(db),
+        Some(key),
+        Some(id),
+        Some(author),
+        Some(action),
+        Some(class),
+        Some(tier),
+        Some(policy),
+    ) = (
+        arg(args, "--db"),
+        audit_key(args),
+        arg(args, "--id"),
+        arg(args, "--author"),
+        arg(args, "--action"),
+        arg(args, "--class"),
+        arg(args, "--tier"),
+        arg(args, "--policy"),
+    )
+    else {
+        eprintln!("{USAGE}");
+        return ExitCode::from(2);
+    };
+    let risk = arg(args, "--risk").unwrap_or_else(|| "medium".into());
+    let canon =
+        serde_json::json!({"id": id, "action": action, "class": class, "tier": tier}).to_string();
+    let diff_hash = format!(
+        "sha256:{}",
+        hex::encode(sha2::Sha256::digest(canon.as_bytes()))
+    );
+    let payload = serde_json::json!({
+        "issue_id": id, "diff_hash": diff_hash, "author": author, "action": action, "class": class,
+        "tier": tier, "policy": policy, "risk": risk, "context_sha256": arg(args, "--context-sha256"),
+    });
+    match AuditLog::open(&PathBuf::from(db)).and_then(|l| {
+        l.append(
+            &Ed25519Signer::new(key),
+            "hitl_request",
+            &author,
+            &payload.to_string(),
+        )
+    }) {
+        Ok(_) => {
+            println!(
+                "{}",
+                serde_json::json!({"issue_id": id, "diff_hash": diff_hash})
+            );
+            ExitCode::SUCCESS
+        }
+        Err(e) => {
+            eprintln!("ERROR: {e}");
+            ExitCode::from(2)
+        }
+    }
+}
+
 fn audit_append(args: &[String]) -> ExitCode {
     let (Some(db), Some(key), Some(ev), Some(actor), Some(payload)) = (
         arg(args, "--db"),
@@ -429,6 +488,7 @@ fn main() -> ExitCode {
         Some("audit-append") => audit_append(&args),
         Some("classify") => classify_cmd(&args),
         Some("broker") => broker_cmd(&args),
+        Some("hitl-request") => hitl_request(&args),
         Some("audit-export") => audit_export(&args),
         Some("pubkey") => pubkey(),
         Some("sign-approval") => sign_approval(&args),

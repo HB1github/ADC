@@ -8,7 +8,7 @@ const manifest: PaperclipPluginManifestV1 = {
   description: "Nur lesende Ansicht der signierten ADC-Audit-Kette: Laeufe, Datenklasse, Tier, Modell, verify-/Anker-Status.",
   author: "ADC",
   categories: ["ui"],
-  capabilities: ["ui.page.register", "ui.dashboardWidget.register", "ui.sidebar.register"],
+  capabilities: ["ui.page.register", "ui.dashboardWidget.register", "ui.sidebar.register", "agents.read", "agents.pause", "agents.resume", "approvals.read"],
   instanceConfigSchema: {
     type: "object",
     properties: {
@@ -16,13 +16,21 @@ const manifest: PaperclipPluginManifestV1 = {
       pubkeyFile: { type: "string", title: "Public-Key-Datei (Pfad)", description: "Hex-Public-Key zur Verifikation der Kette." },
       anchorsFile: { type: "string", title: "Anker-Datei (optional)" },
       coreBin: { type: "string", title: "adc-core Binary", default: "adc-core" },
+      auditKeyFile: { type: "string", title: "Audit-Schluesseldatei (Server-Key fuer Eintraege)", description: "Seed-Hex-Datei des System-Audit-Schluessels (nicht Hakans Schluessel)." },
+      approverPubkeyFile: { type: "string", title: "Public Key des Freigebenden (Hakan)", description: "Hex-Public-Key; der Server prueft Freigabe-Token nur damit." },
+      approverId: { type: "string", title: "Freigebender (ID)", default: "hakan" },
+      allowedUserIds: { type: "string", title: "Erlaubte Board-User-IDs (Komma)", description: "Nur diese Nutzer duerfen schreiben (Freigeben/Ablehnen/Pause/Resume/Kill-Switch). Leer = Schreiben gesperrt." },
     },
   },
   entrypoints: { worker: "./dist/worker.js", ui: "./dist/ui" },
   ui: {
     slots: [
       { type: "page", id: "adc-audit-page", displayName: "ADC Audit", exportName: "AdcAuditPage", routePath: "adc" },
+      { type: "page", id: "adc-decisions-page", displayName: "ADC Entscheidungen", exportName: "AdcDecisionsPage", routePath: "adc-decisions" },
+      { type: "page", id: "adc-control-page", displayName: "ADC Steuerung", exportName: "AdcControlPage", routePath: "adc-control" },
       { type: "sidebar", id: "adc-audit-sidebar", displayName: "ADC Audit", exportName: "AdcAuditSidebarLink" },
+      { type: "sidebar", id: "adc-decisions-sidebar", displayName: "ADC Entscheidungen", exportName: "AdcDecisionsSidebarLink" },
+      { type: "sidebar", id: "adc-control-sidebar", displayName: "ADC Steuerung", exportName: "AdcControlSidebarLink" },
       { type: "dashboardWidget", id: "adc-audit-widget", displayName: "ADC Sicherheit", exportName: "AdcAuditWidget" },
     ],
   },

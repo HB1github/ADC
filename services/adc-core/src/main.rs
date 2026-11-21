@@ -17,6 +17,8 @@ const USAGE: &str = "usage:
   adc-core anchor --db <audit.db> --key-file <seed-hex> --out <anchors.jsonl>   (haengt signierten Checkpoint an)
   adc-core audit-append --db <audit.db> --audit-key-file <seed-hex> --event-type <t> --actor <a> --payload <json>
   adc-core classify --db <audit.db> --audit-key-file <seed-hex> --actor <a> [--run-id <id>] [--ollama <url>] [--no-model]   (Text auf stdin, JSON-Ergebnis auf stdout, Audit classify_decision)
+  adc-core brain-index --vault <ordner> --index <index.db> --db <audit.db> --audit-key-file <seed-hex> [--model bge-m3] [--ollama <url>]   (Second-Brain-Vault indexieren, Audit brain_index)
+  adc-core brain-search --index <index.db> --db <audit.db> --audit-key-file <seed-hex> --query <text> [--max-class Internal] [--k 5] [--model bge-m3] [--ollama <url>]   (Suche, Klassenfilter, Audit brain_search)
   adc-core audit-export --db <audit.db> (--pubkey <hex> | --pubkey-file <p>) [--anchors <jsonl>] [--limit <n>]   (nur lesend: JSON mit verify-Status und letzten Eintraegen)
   adc-core broker --socket <path> --config <tools.json> --creds <creds.json> --db <audit.db> --audit-key-file <seed-hex> [--max-requests <n>]   (Credential-Broker-Prototyp, Unix-Socket)
   adc-core hitl-request --db <audit.db> --audit-key-file <seed-hex> --id <request-id> --author <agent> --action <text> --class <Klasse> --tier <T0|T1|T2> --policy <text> [--context-sha256 <h>] [--risk high|medium|low]   (Freigabe-Anfrage in die Kette; gibt id + diff_hash als JSON aus)
@@ -480,6 +482,105 @@ fn approve(args: &[String]) -> ExitCode {
     }
 }
 
+fn brain_client(args: &[String]) -> adc_core::router::client::OllamaClient {
+    let url = arg(args, "--ollama").unwrap_or_else(|| "http://10.0.2.100:11434".into());
+    adc_core::router::client::OllamaClient::new(&url, std::time::Duration::from_secs(120))
+}
+
+fn brain_index_cmd(args: &[String]) -> ExitCode {
+    let (Some(vault), Some(index), Some(db), Some(key)) = (
+        arg(args, "--vault"),
+        arg(args, "--index"),
+        arg(args, "--db"),
+        audit_key(args),
+    ) else {
+        eprintln!("{USAGE}");
+        return ExitCode::from(2);
+    };
+    let model = arg(args, "--model").unwrap_or_else(|| "bge-m3".into());
+    let res = AuditLog::open(&PathBuf::from(db))
+        .map_err(|e| e.to_string())
+        .and_then(|log| {
+            adc_core::brain::index_vault(
+                std::path::Path::new(&vault),
+                std::path::Path::new(&index),
+                &brain_client(args),
+                &model,
+                &log,
+                &Ed25519Signer::new(key),
+            )
+            .map_err(|e| e.0)
+        });
+    match res {
+        Ok(r) => {
+            let skipped: Vec<_> = r
+                .skipped
+                .iter()
+                .map(|(p, why)| serde_json::json!({"path": p, "reason": why}))
+                .collect();
+            println!(
+                "{}",
+                serde_json::json!({"indexed": r.indexed, "unchanged": r.unchanged, "removed": r.removed, "skipped": skipped})
+            );
+            ExitCode::SUCCESS
+        }
+        Err(e) => {
+            eprintln!("ERROR: {e}");
+            ExitCode::from(2)
+        }
+    }
+}
+
+fn brain_search_cmd(args: &[String]) -> ExitCode {
+    use adc_core::router::classes::DataClass;
+    let (Some(index), Some(db), Some(key), Some(query)) = (
+        arg(args, "--index"),
+        arg(args, "--db"),
+        audit_key(args),
+        arg(args, "--query"),
+    ) else {
+        eprintln!("{USAGE}");
+        return ExitCode::from(2);
+    };
+    let Some(max_class) =
+        DataClass::parse(&arg(args, "--max-class").unwrap_or_else(|| "Internal".into()))
+    else {
+        eprintln!("ERROR: invalid --max-class");
+        return ExitCode::from(2);
+    };
+    let k = arg(args, "--k").and_then(|v| v.parse().ok()).unwrap_or(5);
+    let model = arg(args, "--model").unwrap_or_else(|| "bge-m3".into());
+    let res = AuditLog::open(&PathBuf::from(db))
+        .map_err(|e| e.to_string())
+        .and_then(|log| {
+            adc_core::brain::search(
+                std::path::Path::new(&index),
+                &brain_client(args),
+                &model,
+                &query,
+                max_class,
+                k,
+                &log,
+                &Ed25519Signer::new(key),
+            )
+            .map_err(|e| e.0)
+        });
+    match res {
+        Ok(hits) => {
+            let out: Vec<_> = hits
+                .iter()
+                .map(|h| serde_json::json!({"path": h.path, "heading": h.heading, "class": h.class.as_str(), "score": h.score, "text": h.text}))
+                .collect();
+            println!("{}", serde_json::json!({"hits": out}));
+            ExitCode::SUCCESS
+        }
+        Err(e) => {
+            eprintln!("ERROR: {e}");
+            ExitCode::from(2)
+        }
+    }
+}
+
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
     match args.first().map(String::as_str) {
@@ -487,6 +588,8 @@ fn main() -> ExitCode {
         Some("anchor") => anchor(&args),
         Some("audit-append") => audit_append(&args),
         Some("classify") => classify_cmd(&args),
+        Some("brain-index") => brain_index_cmd(&args),
+        Some("brain-search") => brain_search_cmd(&args),
         Some("broker") => broker_cmd(&args),
         Some("hitl-request") => hitl_request(&args),
         Some("audit-export") => audit_export(&args),

@@ -1,0 +1,274 @@
+use adc_core::audit::sign::Ed25519Signer;
+use adc_core::audit::AuditLog;
+use adc_core::brain::{index_vault, search};
+use adc_core::router::classes::DataClass;
+use adc_core::router::client::{ClientError, LlmClient};
+use ed25519_dalek::SigningKey;
+use std::cell::Cell;
+use std::fs;
+use std::path::Path;
+
+/// Deterministischer Embedding-Mock: Bag-of-Words ueber 64 Buckets.
+struct Embedder {
+    calls: Cell<u32>,
+}
+impl LlmClient for Embedder {
+    fn endpoint(&self) -> &str {
+        "http://127.0.0.1:1"
+    }
+    fn generate(&self, _m: &str, _p: &str) -> Result<String, ClientError> {
+        Err(ClientError("unused".into()))
+    }
+    fn embed(&self, _m: &str, input: &str) -> Result<Vec<f32>, ClientError> {
+        self.calls.set(self.calls.get() + 1);
+        let mut v = vec![0f32; 64];
+        for w in input.to_lowercase().split(|c: char| !c.is_alphanumeric()) {
+            if !w.is_empty() {
+                let h = w
+                    .bytes()
+                    .fold(7usize, |a, b| a.wrapping_mul(31).wrapping_add(b as usize));
+                v[h % 64] += 1.0;
+            }
+        }
+        Ok(v)
+    }
+}
+
+struct Fx {
+    _d: tempfile::TempDir,
+    vault: std::path::PathBuf,
+    index: std::path::PathBuf,
+    log: AuditLog,
+    signer: Ed25519Signer,
+    audit_path: std::path::PathBuf,
+}
+
+fn fx() -> Fx {
+    let d = tempfile::tempdir().unwrap();
+    let mut seed = [0u8; 32];
+    getrandom::fill(&mut seed).unwrap();
+    let audit_path = d.path().join("audit.db");
+    let vault = d.path().join("vault");
+    fs::create_dir_all(&vault).unwrap();
+    Fx {
+        log: AuditLog::open(&audit_path).unwrap(),
+        signer: Ed25519Signer::new(SigningKey::from_bytes(&seed)),
+        index: d.path().join("index.db"),
+        audit_path,
+        vault,
+        _d: d,
+    }
+}
+
+fn note(root: &Path, rel: &str, class: &str, body: &str) {
+    let p = root.join(rel);
+    fs::create_dir_all(p.parent().unwrap()).unwrap();
+    fs::write(
+        p,
+        format!("---\ndata_class: {class}\nowner: board\nsource: Test\nupdated: 2026-11-21\n---\n{body}"),
+    )
+    .unwrap();
+}
+
+fn run(f: &Fx, e: &Embedder) -> adc_core::brain::IndexReport {
+    index_vault(&f.vault, &f.index, e, "bge-m3", &f.log, &f.signer).unwrap()
+}
+
+#[test]
+fn indexes_notes_by_heading_and_is_incremental() {
+    let f = fx();
+    let e = Embedder {
+        calls: Cell::new(0),
+    };
+    note(
+        &f.vault,
+        "09-Research/a.md",
+        "Internal",
+        "# Alpha\nDer Kaffee ist alle.\n## Beta\nWir kaufen Tee ein.\n",
+    );
+    note(
+        &f.vault,
+        "08-Engineering/b.md",
+        "Public",
+        "# Gamma\nDeploy laeuft per Skript.\n",
+    );
+    let r = run(&f, &e);
+    assert_eq!(
+        (r.indexed, r.unchanged, r.skipped.len(), r.removed),
+        (2, 0, 0, 0)
+    );
+    let first = e.calls.get();
+    assert_eq!(first, 3, "ein Embedding je Abschnitt");
+    let r = run(&f, &e);
+    assert_eq!((r.indexed, r.unchanged), (0, 2));
+    assert_eq!(
+        e.calls.get(),
+        first,
+        "Re-Index ohne Aenderung ruft das Modell nicht auf"
+    );
+    note(
+        &f.vault,
+        "09-Research/a.md",
+        "Internal",
+        "# Alpha\nDer Kaffee ist da.\n",
+    );
+    let r = run(&f, &e);
+    assert_eq!((r.indexed, r.unchanged), (1, 1));
+}
+
+#[test]
+fn skips_secret_missing_class_archive_templates_and_reports() {
+    let f = fx();
+    let e = Embedder {
+        calls: Cell::new(0),
+    };
+    let token = format!("gh{}{}", "p_", "A1b2C3d4E5".repeat(3));
+    note(
+        &f.vault,
+        "10-Operations/leak.md",
+        "Internal",
+        &format!("# Zugang\nToken {token}\n"),
+    );
+    note(&f.vault, "10-Operations/secret.md", "Secret", "# X\ny\n");
+    note(&f.vault, "10-Operations/bad.md", "Geheim", "# X\ny\n");
+    fs::write(
+        f.vault.join("10-Operations/nofm.md"),
+        "# ohne Frontmatter\n",
+    )
+    .unwrap();
+    note(&f.vault, "99-Archive/old.md", "Public", "# Alt\nx\n");
+    note(&f.vault, "templates/t.md", "Internal", "# Vorlage\nx\n");
+    note(
+        &f.vault,
+        "10-Operations/ok.md",
+        "Internal",
+        "# Ok\nProzess.\n",
+    );
+    let r = run(&f, &e);
+    assert_eq!(r.indexed, 1);
+    let reasons: Vec<&str> = r.skipped.iter().map(|(_, why)| why.as_str()).collect();
+    assert!(reasons.contains(&"secret_detected"));
+    assert!(reasons.contains(&"class_secret_forbidden"));
+    assert!(reasons.contains(&"class_invalid"));
+    assert!(reasons.contains(&"frontmatter_missing"));
+    assert_eq!(
+        r.skipped.len(),
+        4,
+        "Archiv und Vorlagen werden stillschweigend ignoriert"
+    );
+}
+
+#[test]
+fn search_respects_class_limit_before_ranking() {
+    let f = fx();
+    let e = Embedder {
+        calls: Cell::new(0),
+    };
+    note(
+        &f.vault,
+        "03-Legal/v.md",
+        "Restricted",
+        "# Vergleich\nVergleichssumme Rechtsstreit Mandant.\n",
+    );
+    note(
+        &f.vault,
+        "10-Operations/p.md",
+        "Internal",
+        "# Prozess\nRechnungen werden monatlich geprueft.\n",
+    );
+    run(&f, &e);
+    let hits = search(
+        &f.index,
+        &e,
+        "bge-m3",
+        "Vergleichssumme Rechtsstreit",
+        DataClass::Internal,
+        5,
+        &f.log,
+        &f.signer,
+    )
+    .unwrap();
+    assert!(hits.iter().all(|h| h.class <= DataClass::Internal));
+    assert!(
+        hits.iter().all(|h| !h.path.contains("03-Legal")),
+        "Restricted-Treffer darf nicht erscheinen"
+    );
+    let all = search(
+        &f.index,
+        &e,
+        "bge-m3",
+        "Vergleichssumme Rechtsstreit",
+        DataClass::Restricted,
+        5,
+        &f.log,
+        &f.signer,
+    )
+    .unwrap();
+    assert_eq!(all[0].path, "03-Legal/v.md");
+}
+
+#[test]
+fn deleting_or_archiving_a_note_removes_its_chunks() {
+    let f = fx();
+    let e = Embedder {
+        calls: Cell::new(0),
+    };
+    note(
+        &f.vault,
+        "09-Research/a.md",
+        "Internal",
+        "# A\nGeheime Rezeptur Kaffee.\n",
+    );
+    run(&f, &e);
+    fs::remove_file(f.vault.join("09-Research/a.md")).unwrap();
+    let r = run(&f, &e);
+    assert_eq!(r.removed, 1);
+    let hits = search(
+        &f.index,
+        &e,
+        "bge-m3",
+        "Kaffee",
+        DataClass::Restricted,
+        5,
+        &f.log,
+        &f.signer,
+    )
+    .unwrap();
+    assert!(hits.is_empty());
+}
+
+#[test]
+fn audit_has_hashes_only_and_chain_verifies() {
+    let f = fx();
+    let e = Embedder {
+        calls: Cell::new(0),
+    };
+    note(
+        &f.vault,
+        "09-Research/a.md",
+        "Internal",
+        "# A\nEinzigartigesWortXyz im Text.\n",
+    );
+    run(&f, &e);
+    search(
+        &f.index,
+        &e,
+        "bge-m3",
+        "EinzigartigesWortXyz",
+        DataClass::Internal,
+        3,
+        &f.log,
+        &f.signer,
+    )
+    .unwrap();
+    let conn = rusqlite::Connection::open(&f.audit_path).unwrap();
+    let all: String = conn
+        .prepare("SELECT event_type || payload FROM audit")
+        .unwrap()
+        .query_map([], |r| r.get::<_, String>(0))
+        .unwrap()
+        .map(|x| x.unwrap())
+        .collect();
+    assert!(all.contains("brain_index") && all.contains("brain_search"));
+    assert!(!all.contains("EinzigartigesWortXyz") && !all.contains("09-Research/a.md"));
+}

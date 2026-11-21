@@ -172,9 +172,10 @@ function PasskeyButton({ req, reason, onResult }: { req: Record<string, unknown>
   if (!data?.registered) return <div className="text-xs text-muted-foreground">Passkey noch nicht eingerichtet (Seite ADC Steuerung).</div>;
   if (wrongHost()) return <div className="text-xs text-red-700">Passkey geht nur unter http://localhost:3100 (nicht ueber die IP-Adresse).</div>;
   const go = async () => {
+    if (req.kind === "resume" && reason.trim().length < 5) return onResult({ ok: false, message: "Begruendung (mind. 5 Zeichen) erforderlich" });
     setBusy(true);
     try {
-      const c = (await challenge(req)) as any;
+      const c = (await challenge({ ...req, reason })) as any;
       if (!c.ok) return onResult({ ok: false, message: c.message ?? c.reason });
       let cred: any;
       try {

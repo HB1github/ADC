@@ -178,6 +178,7 @@ const plugin = definePlugin({
       if (denied) return { ok: false, message: denied };
       let issue_id: string, diff_hash: string;
       if (params.kind === "resume") {
+        if (String(params.reason ?? "").trim().length < 5) return { ok: false, message: "Begruendung (mind. 5 Zeichen) erforderlich" };
         const rq = resumeRequest(String(params.agentId));
         issue_id = rq.issue_id; diff_hash = rq.diff_hash;
       } else {

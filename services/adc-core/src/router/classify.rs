@@ -160,6 +160,10 @@ const SECRET_KW: &[&str] = &[
     "testaccount",
     "test-account",
     "passphrase",
+    "_pw",
+    "_pwd",
+    "_pass",
+    "access_key",
 ];
 
 const RESTRICTED_ID_KW: &[&str] = &[
@@ -227,6 +231,18 @@ const RESTRICTED_KW: &[&str] = &[
     "defendant",
     "rechtliche auseinandersetzung",
     "litigation",
+    "prozessrisiko",
+    "litigation risk",
+    "injunction",
+    "einstweilige verfuegung",
+    "vergleichsvorschlag",
+    "streitfall",
+    "redundancy list",
+    "redundancies",
+    "job cuts",
+    "layoff",
+    "stellenabbau",
+    "kuendigungsliste",
     "anwaltsschreiben",
     "attorney-client",
     "bilanz",
@@ -670,7 +686,9 @@ pub fn classify_rules(text: &str) -> RuleHit {
             hit = RuleHit { class, reason };
         }
     };
-    if tokens(text).any(secret_token)
+    if tokens(text)
+        .flat_map(|t| t.split(['=', ':']))
+        .any(secret_token)
         || (f.contains("-----begin") && f.contains("private key"))
         || keyword_value(&f, SECRET_KW, credential_like)
         || password_shaped(text)

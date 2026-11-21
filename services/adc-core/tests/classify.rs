@@ -541,3 +541,36 @@ fn listed_market_events_are_restricted_unless_published() {
         assert!(classify_rules(t).class < DataClass::Restricted, "{t}");
     }
 }
+
+#[test]
+fn secret_value_in_assignment_or_short_password_key_is_secret() {
+    for t in [
+        "Config-Datei: aws_access_key_id={{AKIA}} und region=eu-central-1.",
+        "Note: access with ops / {{ASSIGN:ops_pw|Ember-Silo-5521}}; only public files.",
+    ] {
+        assert_eq!(classify_rules(&expand(t)).class, DataClass::Secret, "{t}");
+    }
+    assert!(
+        classify_rules("Die Variable ops_pw wird im Vault gepflegt.").class < DataClass::Secret
+    );
+}
+
+#[test]
+fn legal_dispute_and_layoff_plans_are_restricted() {
+    for t in [
+        "Anwaltliches Schreiben: Unsere Einschaetzung zum Prozessrisiko liegt bei 60 Prozent.",
+        "Legal memo: the claimant seeks an injunction. Counsel advises we settle before the hearing.",
+        "Die Gegenseite schlaegt einen Vergleich ueber 150.000 Euro vor; der Streitfall betrifft einen Lieferanten.",
+        "Redundancy list: 18 positions in logistics, names not yet assigned.",
+        "The press asked about the rumored job cuts. Internal numbers show 60 roles could be affected.",
+        "Interner Entwurf zum Stellenabbau: 40 Stellen in der Verwaltung.",
+    ] {
+        assert!(classify_rules(t).class >= DataClass::Restricted, "{t}");
+    }
+    for t in [
+        "Die Kantine bleibt am Freitag geschlossen.",
+        "Our hiring plan adds 12 roles in engineering next quarter.",
+    ] {
+        assert!(classify_rules(t).class < DataClass::Restricted, "{t}");
+    }
+}

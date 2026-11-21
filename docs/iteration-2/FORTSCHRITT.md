@@ -50,3 +50,6 @@ Wegwerf-Instanz in VM: Nicht-Mitglied-Zugriff auf 2 Firmen durchgehend 403, Host
 
 ## WP3f ADR-0025 umgesetzt + Holdout 5 (2026-11-21)
 Regeln/Prompt nach ADR-0025; Holdout 5 (201, blind): Recall 91,7 %, 1 nach unten (Pentest-Befund). Holdout 4 von 79,8 % auf 87,5 %, nach unten 7 -> 1. AK-C knapp verfehlt; Details/Offenes in KLASSIFIZIERUNG_ERGEBNIS.md.
+
+## WP3g Relabeling, Verdrahtung, Holdout 6 (2026-11-21)
+ADR-0025 accepted; Altsets relabelt (81/801, label_v1 erhalten); `generate_classified`/`embed_classified` in Router; Pentest-Regel; Gate-Skript. Holdout 6 (sealed, 367): Sicherheits 99,55 %, obere Schranke 2,11 %, 1 Secret-Fall (Fallfehler im Set); Qualitaet ok (Recall 96,4 %). AK-C formal knapp verfehlt; Holdout 7 empfohlen. Kosten: Internal 61/73 auf Confidential angehoben.

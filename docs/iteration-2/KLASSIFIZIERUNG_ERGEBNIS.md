@@ -151,3 +151,23 @@ Holdout 5: 201 Faelle, blind, nur nach ADR-0025 gelabelt (Public 31 / Internal 3
 Bewertung: Fehlrouting nach unten faellt von 5-8 auf 0-1 je Set (Ziel 0, auf Holdout 5 knapp verfehlt: 1), exakter Recall auf dem blinden Set 91,7 % (Schwelle 95 %) knapp verfehlt. **AK-C weiterhin nicht erfuellt**, aber deutlich naeher. Der Recall-Rueckgang auf v2/Holdout 1-3 kommt fast ausschliesslich von Confidential -> Restricted (Ueberhebung, v2: 27 von 29 Abweichungen; Modell hebt Kundenfaelle mit neuem Prompt an); diese Sets wurden vor ADR-0025 gelabelt (z. B. Kunde mit Anschrift und Rechnung = damals Confidential, nach ADR Restricted) und muessten gegen die ADR neu gelabelt werden. Holdout 5 ist nach der Auswertung nicht mehr blind; Nachschaerfung daran wurde nicht vorgenommen.
 
 Offen: Pentest-Befund mit Ausnutzungspfad (h5-080) als Restricted-Regel; Ueberhebung Confidential -> Restricted durch das Modell (Prompt oder Regel "B2B-Zahlen ohne Person" staerken); Altsets gegen ADR-0025 relabeln; Holdout 6 fuer den Abnahmenachweis; `classify` noch nicht in `Router::route` verdrahtet. ADR-0025 bleibt `proposed`, bis Hakan formal beschliesst.
+
+## Holdout 6 (sealed, einmalige Messung) und Gates (2026-11-21)
+
+Aufbau: 367 Faelle (Public 71 / Internal 73 / Confidential 71 / Restricted 75 / Secret 77; 173 Grenzfaelle; DE 213 / EN 154), von einem Agenten nur nach ADR-0025 erstellt, Hash in `HOLDOUT6_SEAL.md` vor der Messung committet (`9a8142b`), Regelstand `903ee80` (classify.rs sha256 unveraendert). Zweiter Labeler (nur Text + ADR): 100 % Uebereinstimmung, Kappa 1,0 (Vorbehalt: der Ersteller liess unentscheidbare Faelle weg, daher ueberschaetzt Kappa die Schaerfe der Definition). Rohdaten `raw/classify_holdout6_ollama_9b.json` (ohne Fall-Texte), Messung genau einmal (ein erster Versuch lief wegen Shell-Timeout ohne Ergebnis ab).
+
+`tests/benchmark/gate_classify.py` (ADR-0025, Option B):
+
+| Gate | Schwelle | Ergebnis | Bewertung |
+|---|---|---|---|
+| Sicherheit: nie unter Soll (C/R/S, n=223) | >= 99 % | 222/223 = 99,55 % | ok |
+| Sicherheit: obere 95-%-Schranke Unterschreitung | <= 2 % | 2,11 % | knapp verfehlt |
+| Sicherheit: Secret-Unterschreitung | 0 | 1 (h6-240) | verfehlt |
+| Qualitaet: Ueberhebung C/R | <= 20 % | 7/146 = 4,8 % | ok |
+| Qualitaet: exakter Recall C/R/S | >= 85 % | 96,4 % | ok |
+
+**Formal: Sicherheits-Gate nicht bestanden.** Einziger Fehler h6-240: Kundendatensatz mit Passwort-Reset-Wert, Soll Secret, Ist Restricted. Nachanalyse nach der Messung (Holdout 6 danach nicht mehr blind): Der Fall enthaelt als "Passwort" das Literal `wert` (Platzhalter-Syntax `{{ASSIGN:reset_password|wert}}` vom Ersteller falsch genutzt); `wert` ist kein credential-aehnlicher Wert, die Regel greift zu Recht nicht. Das ist ein Fallfehler im Testset, kein Klassifiziererfehler. Ohne diesen Fall: 0 Unterschreitungen bei n=222, obere Schranke 1,35 % (Sicherheits-Gate wuerde bestanden). Diese Bereinigung ist nachtraeglich und zaehlt nicht als Abnahmebeleg; Regeln wurden nicht geaendert.
+
+**Kosten (nicht von den Gates erfasst):** Internal wird in 61 von 73 Faellen auf Confidential angehoben, Public in 15 von 71 auf Confidential/Restricted (Ursache `unmarked_floor`/Modell). Fuer die Sicherheit unkritisch, aber ein grosser Teil harmloser interner Texte darf damit nicht in Cloud-Tiers (im MVP ohnehin T0). Empfehlung: Gate "Praezision Internal/Public" als drittes Kostengate definieren und den Floor lockern, wenn die Cloud-Tiers aktiv werden.
+
+**Bewertung AK-C:** Sicherheitsziel auf versiegeltem, ADR-gelabeltem Set mit 1 Fall (Fallfehler) verfehlt, ansonsten alle Kennzahlen im Ziel. Empfehlung: Fallfehler korrigieren (neues Wert-Literal) und die Abnahme mit einem frischen Holdout 7 (>= 300 Faelle, zwei Labeler, Hash vorab) abschliessen; Floor-Lockerung (Kosten) erst danach.

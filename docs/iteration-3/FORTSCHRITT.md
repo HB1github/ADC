@@ -16,3 +16,6 @@ Hakan hat die Ansicht im Browser getestet (Host, SSH-Tunnel): Dashboard-Widget u
 
 ## WP5 Paperclip-Haertung, WP8 Egress (2026-11-21)
 Zwei-Mitglieder-Test bestanden, Sign-up per Config geschlossen (400), Skill-Policy deny gesetzt (Agent-Auswertung ungetestet); Details SPIKE_ERGEBNISSE.md. Egress 100 s ruhig: Exit 0, :443-Treffer nicht reproduziert. Plugin-Update (Menuepunkt, Styling) und echte Paperclip-Laeufe in der Ansicht (Audit-DB `adc-wp1b`, Agenten nutzen neuen Wrapper mit classify).
+
+## WP7 CI (Trockenlauf, 2026-11-21)
+`.github/workflows/ci.yml` um Jobs `python` (ruff 0.17.6, pytest 9.2.0) und `mermaid` (mmdc via npx, Mermaid-Bloecke in Markdown) erweitert; gitleaks laeuft bereits in `secret-scan.yml`, cargo deny im Job `deps`. YAML-Syntax in der VM geprueft. Realer CI-Lauf nur nach Push-Freigabe H7 (offen); bekannte 9 ruff-Stilfunde (TOOLING_GATES.md) koennen den Job rot machen und sind vorher zu bereinigen oder per Konfig zu behandeln.

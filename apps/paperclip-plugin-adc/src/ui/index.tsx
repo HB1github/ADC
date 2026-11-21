@@ -140,6 +140,14 @@ const HINTS: [string, string][] = [
   ["not_a_board_user", "Nur angemeldete Board-Nutzer duerfen das."],
   ["user_not_allowed", "Dein Konto ist nicht freigeschaltet (Plugin-Konfiguration allowedUserIds, Admin fragen)."],
   ["allowedUserIds_not_configured", "Schreiben ist gesperrt: Der Admin muss erlaubte Nutzer in der Plugin-Konfiguration eintragen."],
+  ["passkey_cancelled", "Die Passkey-Abfrage wurde abgebrochen oder ist fehlgeschlagen. Nochmal versuchen (Handy entsperren, Bluetooth an)."],
+  ["no_passkey", "Es ist noch kein Passkey eingerichtet (Seite ADC Steuerung)."],
+  ["passkey_already_registered", "Es gibt schon einen Passkey. Ein Austausch geht nur durch den Admin (Plugin-Konfiguration)."],
+  ["user_not_verified", "Der Passkey wurde ohne Fingerabdruck/PIN bestaetigt. Bitte mit Nutzerverifikation wiederholen."],
+  ["challenge_mismatch", "Die Passkey-Antwort passt nicht zu dieser Anfrage. Bitte neu starten."],
+  ["origin_mismatch", "Falsche Adresse. Nutze http://localhost:3100."],
+  ["rpid_mismatch", "Falsche Adresse. Nutze http://localhost:3100."],
+  ["signcount_regression", "Der Passkey wirkt kopiert (Zaehler rueckwaerts). Admin informieren."],
   ["Begruendung", "Bitte eine Begruendung mit mindestens 5 Zeichen eintragen."],
 ];
 /** Technische Fehlercodes in Klartext mit Handlungshinweis (Originalcode bleibt in Klammern sichtbar). */
@@ -147,6 +155,71 @@ const fail = (m: string) => {
   const h = HINTS.find(([k]) => m.includes(k));
   return h ? `Abgelehnt: ${h[1]} (${m.slice(0, 80)})` : "Abgelehnt: " + m;
 };
+
+const b64u = {
+  enc: (b: ArrayBuffer) => btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""),
+  dec: (v: string) => Uint8Array.from(atob(v.replace(/-/g, "+").replace(/_/g, "/") + "=".repeat((4 - (v.length % 4)) % 4)), (c) => c.charCodeAt(0)),
+};
+type PkStatus = { registered: boolean; credentialId: string | null; rpId: string; origin: string };
+const wrongHost = () => typeof window !== "undefined" && window.location.hostname !== "localhost";
+
+/** Freigabe/Fortsetzen per Passkey (ADR-0027): Server stellt Challenge, Browser signiert mit dem Passkey, Server prueft und schreibt in die Kette. */
+function PasskeyButton({ req, reason, onResult }: { req: Record<string, unknown>; reason: string; onResult: (r: Res) => void }) {
+  const { data } = usePluginData<PkStatus>("passkey-status", {});
+  const challenge = usePluginAction("passkey-challenge");
+  const approve = usePluginAction("passkey-approve");
+  const [busy, setBusy] = useState(false);
+  if (!data?.registered) return <div className="text-xs text-muted-foreground">Passkey noch nicht eingerichtet (Seite ADC Steuerung).</div>;
+  if (wrongHost()) return <div className="text-xs text-red-700">Passkey geht nur unter http://localhost:3100 (nicht ueber die IP-Adresse).</div>;
+  const go = async () => {
+    setBusy(true);
+    try {
+      const c = (await challenge(req)) as any;
+      if (!c.ok) return onResult({ ok: false, message: c.message ?? c.reason });
+      let cred: any;
+      try {
+        cred = await navigator.credentials.get({ publicKey: { challenge: b64u.dec(c.challenge), rpId: c.rpId, allowCredentials: [{ type: "public-key", id: b64u.dec(c.credentialId) }], userVerification: "required", timeout: 120000 } });
+      } catch (e: any) { return onResult({ ok: false, message: "passkey_cancelled: " + (e?.message ?? e) }); }
+      const r = cred.response;
+      onResult((await approve({ nonce: c.nonce, credentialId: b64u.enc(cred.rawId), reason, issue_id: req.issue_id ?? "?",
+        assertion: { authenticatorData: b64u.enc(r.authenticatorData), clientDataJSON: b64u.enc(r.clientDataJSON), signature: b64u.enc(r.signature) } })) as Res);
+    } finally { setBusy(false); }
+  };
+  return <button className={btn} disabled={busy} onClick={go}>{busy ? "Warte auf Passkey ..." : "Mit Passkey bestaetigen"}</button>;
+}
+
+/** Einmalige Einrichtung des Passkeys (Handy/Sicherheitsschluessel). */
+function PasskeySetup() {
+  const { data, refresh } = usePluginData<PkStatus>("passkey-status", {});
+  const opts = usePluginAction("passkey-register-options");
+  const reg = usePluginAction("passkey-register");
+  const [msg, setMsg] = useState<string | null>(null);
+  if (!data) return null;
+  const setup = async () => {
+    const o = (await opts({})) as any;
+    if (!o.ok) return setMsg(fail(o.message ?? o.reason));
+    try {
+      const cred: any = await navigator.credentials.create({ publicKey: { challenge: b64u.dec(o.challenge), rp: { id: o.rpId, name: "ADC" }, user: { id: b64u.dec(o.userId), name: o.userName, displayName: o.userName },
+        pubKeyCredParams: [{ type: "public-key", alg: -7 }], authenticatorSelection: { residentKey: "preferred", userVerification: "required" }, attestation: "none", timeout: 120000 } });
+      const r = (await reg({ challenge: o.challenge, credentialId: b64u.enc(cred.rawId), publicKeySpki: b64u.enc(cred.response.getPublicKey()), clientDataJSON: b64u.enc(cred.response.clientDataJSON) })) as Res;
+      setMsg(r.ok ? "OK: " + r.message : fail(r.message));
+      if (r.ok) refresh();
+    } catch (e: any) { setMsg("Abgebrochen: " + (e?.message ?? e)); }
+  };
+  return (
+    <div className="rounded-md border p-3 space-y-2 text-sm">
+      <strong>Passkey (Freigabe ohne Terminal)</strong>
+      {data.registered ? <div className="text-green-700">Eingerichtet. Freigeben und Aktivieren gehen jetzt mit einem Klick und Bestaetigung am Handy.</div> : (
+        <>
+          <div className="text-muted-foreground">Noch nicht eingerichtet. Einmalig am Rechner unter http://localhost:3100 ausfuehren; im Browser den Passkey auf dem Handy waehlen (QR-Code) und dort per Fingerabdruck/PIN bestaetigen.</div>
+          {wrongHost() && <div className="text-red-700">Du bist ueber {window.location.hostname} verbunden. Oeffne http://localhost:3100.</div>}
+          <button className={btn} onClick={setup}>Passkey einrichten ...</button>
+        </>
+      )}
+      {msg && <div className={msg.startsWith("OK") ? "text-green-700" : "text-red-700"}>{msg}</div>}
+    </div>
+  );
+}
 
 const btn = "rounded-md border px-3 py-1 text-sm hover:bg-accent";
 const signCmd = (id: string, hash: string) => `adc-core sign-approval --issue '${id}' --diff-hash '${hash}' --approver hakan --ttl-secs 900 --key-stdin < <deine-Schluesseldatei>`;
@@ -184,6 +257,8 @@ function DecisionCard({ it, done }: { it: Item; done: () => void }) {
           <pre className="rounded bg-accent p-2 text-xs whitespace-pre-wrap break-all">{signCmd(it.issue_id, it.diff_hash)}</pre>
           <div>2. Ausgegebenes Token hier einfuegen:</div>
           <textarea className="w-full rounded border p-2 font-mono text-xs" rows={4} value={text} onChange={(e) => setText(e.target.value)} />
+          <div className="text-xs text-muted-foreground">Oder ohne Terminal:</div>
+          <PasskeyButton req={{ kind: "approve", issue_id: it.issue_id, diff_hash: it.diff_hash }} reason="" onResult={(r) => { setMsg(r.ok ? "OK: " + (r.message || "gespeichert") : fail(r.message)); if (r.ok) { setMode("none"); setText(""); done(); } }} />
         </div>
       )}
       {mode === "deny" && (
@@ -297,6 +372,7 @@ export function AdcControlPage() {
         <button onClick={refresh} className={btn}>Aktualisieren</button>
       </div>
       {!data.canWrite && <div className="rounded-md border p-3 text-sm">Schreiben gesperrt: in der Plugin-Konfiguration sind keine erlaubten Board-User-IDs gesetzt.</div>}
+      <PasskeySetup />
       <div className="rounded-md border p-3 space-y-2" style={{ borderColor: "#c62828" }}>
         <strong style={{ color: "#c62828" }}>Kill-Switch</strong> <span className="text-sm text-muted-foreground">pausiert alle laufenden Agenten sofort (Fortsetzen nur einzeln mit signiertem Token).</span>
         {!ks && <div><button className={btn} style={{ borderColor: "#c62828", color: "#c62828" }} onClick={() => setKs(true)}>Kill-Switch ausloesen ...</button></div>}
@@ -366,6 +442,8 @@ function AgentCard({ a, canWrite, done }: { a: Ag; canWrite: boolean; done: () =
             <>
               <pre className="rounded bg-accent p-2 text-xs whitespace-pre-wrap break-all">{signCmd(a.issue_id, a.diff_hash)}</pre>
               <textarea className="w-full rounded border p-2 font-mono text-xs" rows={3} placeholder="Token" value={token} onChange={(e) => setToken(e.target.value)} />
+              <div className="text-xs text-muted-foreground">Oder ohne Terminal:</div>
+              <PasskeyButton req={{ kind: "resume", agentId: a.id }} reason={reason} onResult={(r) => { setMsg(r.ok ? "OK: " + r.message : fail(r.message)); if (r.ok) { setOpen("none"); setReason(""); setToken(""); done(); } }} />
             </>
           )}
           <div className="flex gap-2"><button className={btn} onClick={go}>Bestaetigen</button><button className={btn} onClick={() => setOpen("none")}>Abbrechen</button></div>

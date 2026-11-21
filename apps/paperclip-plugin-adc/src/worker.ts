@@ -1,6 +1,7 @@
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { definePlugin, runWorker } from "@paperclipai/plugin-sdk";
+import { createPasskeyService } from "./passkey.js";
 
 type Ev = { seq: number; ts: number; event_type: string; actor: string; payload: Record<string, unknown>; hash: string };
 type Export = { verify: { ok: boolean; entries: number; anchors: number | null; error: string | null }; events: Ev[] };
@@ -11,6 +12,7 @@ const str = (v: unknown) => (typeof v === "string" ? v : null);
 type Cfg = {
   auditDb?: string; pubkeyFile?: string; anchorsFile?: string; coreBin?: string;
   auditKeyFile?: string; approverPubkeyFile?: string; approverId?: string; allowedUserIds?: string;
+  passkeyRpId?: string; passkeyOrigin?: string; passkeyAllowReplace?: string;
 };
 
 /** adc-core aufrufen; liefert Erfolg + Ausgabe (stdout) bzw. Fehlertext (stderr). */
@@ -145,6 +147,71 @@ const plugin = definePlugin({
       else await ctx.agents.resume(agentId, companyId);
       audit(cfg, "control_action", `board:${actx.actor.userId}`, { action, agent_id: agentId, reason });
     };
+    const passkeys = async () => {
+      const cfg = await config();
+      const st = (k: string) => ({ scopeKind: "instance" as const, stateKey: k });
+      return createPasskeyService(
+        { get: (k) => ctx.state.get(st(k)), set: (k, v) => ctx.state.set(st(k), v) },
+        { rpId: cfg.passkeyRpId || "localhost", origin: cfg.passkeyOrigin || "http://localhost:3100", allowReplace: cfg.passkeyAllowReplace === "true" },
+      );
+    };
+    ctx.data.register("passkey-status", async () => (await passkeys()).status());
+    ctx.actions.register("passkey-register-options", async (_p, actx) => {
+      const denied = guard(await config(), actx);
+      if (denied) return { ok: false, message: denied };
+      const r = await (await passkeys()).registerOptions(`board:${actx.actor.userId}`);
+      return r.ok ? r : { ok: false, message: r.reason };
+    });
+    ctx.actions.register("passkey-register", async (params, actx) => {
+      const cfg = await config();
+      const denied = guard(cfg, actx);
+      if (denied) return { ok: false, message: denied };
+      const r = await (await passkeys()).register(params as any);
+      if (!r.ok) return { ok: false, message: r.reason };
+      audit(cfg, "passkey_registered", `board:${actx.actor.userId}`, { credential_sha256: sha(String((params as any).credentialId)) });
+      return { ok: true, message: "Passkey registriert" };
+    });
+    /** Challenge nur fuer echte, noch offene Anfragen (Freigabe) bzw. fuer das Fortsetzen eines Agenten. */
+    ctx.actions.register("passkey-challenge", async (params, actx) => {
+      const cfg = await config();
+      const denied = guard(cfg, actx);
+      if (denied) return { ok: false, message: denied };
+      let issue_id: string, diff_hash: string;
+      if (params.kind === "resume") {
+        const rq = resumeRequest(String(params.agentId));
+        issue_id = rq.issue_id; diff_hash = rq.diff_hash;
+      } else {
+        issue_id = String(params.issue_id ?? ""); diff_hash = String(params.diff_hash ?? "");
+        if (!buildInbox(loadExport(cfg, 1000).events).pending.some((x) => x.issue_id === issue_id && x.diff_hash === diff_hash)) return { ok: false, message: "unbekannte oder bereits entschiedene Anfrage" };
+      }
+      const r = await (await passkeys()).challenge({ issue_id, diff_hash });
+      return r.ok ? r : { ok: false, message: r.reason };
+    });
+    ctx.actions.register("passkey-approve", async (params, actx) => {
+      const cfg = await config();
+      const denied = guard(cfg, actx);
+      if (denied) return { ok: false, message: denied };
+      const r = await (await passkeys()).consume({ nonce: String(params.nonce ?? ""), credentialId: String(params.credentialId ?? ""), assertion: params.assertion as any });
+      const approver = cfg.approverId || "hakan";
+      if (!r.ok) {
+        audit(cfg, "hitl_rejected", `board:${actx.actor.userId}`, { issue_id: String(params.issue_id ?? "?"), decision: "rejected", reason: r.reason, method: "passkey" });
+        return { ok: false, message: r.reason };
+      }
+      const resume = r.issue_id.startsWith("control:resume:");
+      if (resume) {
+        const agentId = r.issue_id.slice("control:resume:".length);
+        const reason = String(params.reason ?? "").trim();
+        if (r.diff_hash !== resumeRequest(agentId).diff_hash) return { ok: false, message: "diff_hash_mismatch" };
+        if (reason.length < 5) return { ok: false, message: "Begruendung (mind. 5 Zeichen) erforderlich" };
+        audit(cfg, "hitl_approved", approver, { issue_id: r.issue_id, diff_hash: r.diff_hash, author: `board:${actx.actor.userId}`, approver, decision: "approved", reason: null, method: "passkey", transition: "Awaiting HITL -> Approved" });
+        await control(cfg, actx, "resume", agentId, reason);
+        return { ok: true, message: "fortgesetzt" };
+      }
+      const item = buildInbox(loadExport(cfg, 1000).events).pending.find((x) => x.issue_id === r.issue_id && x.diff_hash === r.diff_hash);
+      if (!item) return { ok: false, message: "unbekannte oder bereits entschiedene Anfrage" };
+      const w = audit(cfg, "hitl_approved", approver, { issue_id: r.issue_id, diff_hash: r.diff_hash, author: item.author, approver, decision: "approved", reason: null, method: "passkey", transition: "Awaiting HITL -> Approved" });
+      return { ok: w.ok, message: w.ok ? "freigegeben" : w.out };
+    });
     ctx.actions.register("agent-pause", async (params, actx) => {
       const cfg = await config();
       const denied = guard(cfg, actx);

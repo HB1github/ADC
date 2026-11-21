@@ -8,7 +8,7 @@ const manifest: PaperclipPluginManifestV1 = {
   description: "Nur lesende Ansicht der signierten ADC-Audit-Kette: Laeufe, Datenklasse, Tier, Modell, verify-/Anker-Status.",
   author: "ADC",
   categories: ["ui"],
-  capabilities: ["ui.page.register", "ui.dashboardWidget.register", "ui.sidebar.register", "agents.read", "agents.pause", "agents.resume", "approvals.read"],
+  capabilities: ["ui.page.register", "ui.dashboardWidget.register", "ui.sidebar.register", "agents.read", "agents.pause", "agents.resume", "approvals.read", "plugin.state.read", "plugin.state.write"],
   instanceConfigSchema: {
     type: "object",
     properties: {
@@ -19,6 +19,9 @@ const manifest: PaperclipPluginManifestV1 = {
       auditKeyFile: { type: "string", title: "Audit-Schluesseldatei (Server-Key fuer Eintraege)", description: "Seed-Hex-Datei des System-Audit-Schluessels (nicht Hakans Schluessel)." },
       approverPubkeyFile: { type: "string", title: "Public Key des Freigebenden (Hakan)", description: "Hex-Public-Key; der Server prueft Freigabe-Token nur damit." },
       approverId: { type: "string", title: "Freigebender (ID)", default: "hakan" },
+      passkeyRpId: { type: "string", title: "Passkey rpId", description: "Hostname der Seite (Standard localhost; WebAuthn akzeptiert keine IP-Adresse).", default: "localhost" },
+      passkeyOrigin: { type: "string", title: "Passkey Origin", description: "Standard http://localhost:3100", default: "http://localhost:3100" },
+      passkeyAllowReplace: { type: "string", title: "Passkey ersetzen erlauben (true/false)", description: "Nur der Admin setzt dies, um einen neuen Passkey zu registrieren.", default: "false" },
       allowedUserIds: { type: "string", title: "Erlaubte Board-User-IDs (Komma)", description: "Nur diese Nutzer duerfen schreiben (Freigeben/Ablehnen/Pause/Resume/Kill-Switch). Leer = Schreiben gesperrt." },
     },
   },

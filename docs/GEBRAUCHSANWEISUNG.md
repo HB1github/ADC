@@ -69,6 +69,19 @@ Das Aktivieren erhoeht das Risiko und braucht deinen Token (Nachweis, dass **du*
 
 Der echte Freigabeschluessel (Hakans eigener Schluessel) wird **nie** vom Agenten gelesen oder erzeugt. Er wird erst in der H6-Einrichtung festgelegt; bis dahin gilt der Demo-Schluessel nur fuer Tests.
 
+## 6a. Freigeben und Aktivieren per Passkey (Handy, ohne Terminal)
+
+Voraussetzung: Passkey einmalig eingerichtet. **Wichtig:** Rufe die Seite unter `http://localhost:3100` auf (nicht `127.0.0.1`), WebAuthn akzeptiert keine IP-Adresse. Der Tunnel ist derselbe. Browser: Chrome/Chromium (Brave kann die Handy-Anbindung teilweise nicht).
+
+**Einrichten (einmal):**
+1. `http://localhost:3100/ADC/adc-control` oeffnen, Kasten "Passkey (Freigabe ohne Terminal)".
+2. **Passkey einrichten ...** klicken. Der Browser zeigt eine Auswahl: "Handy oder Tablet verwenden" waehlen, den QR-Code mit dem Handy scannen, dort per Fingerabdruck/Gesicht/PIN bestaetigen (Bluetooth am Handy und Rechner an).
+3. Erfolg: gruene Meldung "Passkey registriert". Der Passkey wird nur einmal angelegt; ein Austausch geht nur durch den Admin (Plugin-Konfiguration `passkeyAllowReplace`).
+
+**Nutzen:** Bei "Freigeben ..." (Entscheidungen) oder "Aktivieren ..." (Agenten) auf **Mit Passkey bestaetigen** klicken (bei Aktivieren vorher Begruendung eintragen), am Handy bestaetigen, fertig. Das Terminal und der Token entfallen. Der Server prueft Signatur, Adresse, Ablauf (5 Minuten) und Einmaligkeit und schreibt `hitl_approved` mit `method: passkey` in die Kette. Der Token-Weg bleibt als Notfall bestehen.
+
+Fehlermeldungen (Klartext in der UI): "Falsche Adresse" (localhost nutzen), "Passkey abgebrochen" (Handy entsperren, Bluetooth an), "kein Passkey eingerichtet".
+
 ## 7. Eine Freigabe-Anfrage bearbeiten (Entscheidungen)
 
 Wenn ein Agent etwas tun will, das eine Freigabe braucht (z. B. Daten an ein Cloud-Modell senden), erscheint es unter `/ADC/adc-decisions`, sortiert nach Risiko (hoch zuerst).

@@ -50,6 +50,13 @@ def main():
     prompt = f"{task}\n\n{body}"
     run = os.environ.get("PAPERCLIP_RUN_ID", time.strftime("%Y%m%dT%H%M%S"))
     data_class, class_reason = classify_prompt(prompt, run, role)
+    if os.environ.get("ADC_CLASSIFY_ENFORCE", "1") != "0":
+        if class_reason == "not_classified":
+            print(json.dumps({"blocked": "classify_unavailable"}))
+            return 4
+        if data_class == "Secret":
+            print(json.dumps({"blocked": "blocked_secret"}))
+            return 3
     req = urllib.request.Request(
         ENDPOINT,
         json.dumps({"model": model, "prompt": prompt, "stream": False, "think": False,
@@ -69,4 +76,4 @@ def main():
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    sys.exit(main() or 0)

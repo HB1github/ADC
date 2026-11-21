@@ -405,14 +405,18 @@ fn route_uses_classification_as_floor() {
     let e = r
         .generate_classified(&f.log, &f.signer, &m, &req, &text)
         .unwrap_err();
-    assert!(
-        matches!(e, RouterError::Denied("class_forbids_tier")),
-        "{e:?}"
-    );
+    assert!(matches!(e, RouterError::Denied("blocked_secret")), "{e:?}");
     let ok = RouteRequest {
         requested_tier: Tier::T0,
         ..req
     };
+    let e = r
+        .generate_classified(&f.log, &f.signer, &m, &ok, &text)
+        .unwrap_err();
+    assert!(
+        matches!(e, RouterError::Denied("blocked_secret")),
+        "Secret auch lokal nicht senden: {e:?}"
+    );
     assert!(r
         .generate_classified(&f.log, &f.signer, &m, &ok, PLAIN)
         .is_ok());

@@ -205,7 +205,8 @@ impl Router {
         out.map_err(RouterError::Client)
     }
     /// Klassifiziert den tatsaechlichen Eingabetext (`classify`, T0) und routet mit dem Maximum aus
-    /// Aufrufer-Floor und Klassifizierung. Klassifizierungsfehler heben auf mindestens Restricted.
+    /// Aufrufer-Floor und Klassifizierung. Klassifizierungsfehler heben auf mindestens Restricted;
+    /// Secret im Text wird nie an ein Modell gesendet (`blocked_secret`, enforce).
     fn floor_for(
         &self,
         log: &AuditLog,
@@ -217,6 +218,9 @@ impl Router {
         let given =
             parse_opt(req.floor_class).map_err(|()| RouterError::Denied("unknown_class"))?;
         let c = classify::classify(log, signer, Some(client), req.actor, text)?;
+        if c.class == DataClass::Secret {
+            return Err(RouterError::Denied("blocked_secret"));
+        }
         Ok(given.map_or(c.class, |g| g.max(c.class)).as_str())
     }
 

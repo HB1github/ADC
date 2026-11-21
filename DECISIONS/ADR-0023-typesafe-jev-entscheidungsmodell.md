@@ -1,6 +1,6 @@
 # ADR-0023: TypeSafe Jev (gehostetes Entscheidungsmodell) – nicht im MVP
 
-- Status: `proposed` (Empfehlung: abgelehnt für MVP / Iteration 2, Review bei Self-Hosting-Angebot)
+- Status: `accepted` (Hakan, 2026-11-21; angenommen wird die Empfehlung: TypeSafe-Jev fuer das MVP nicht nutzen, Review bei Self-Hosting-Angebot)
 - Verantwortlicher (Entscheider): Hakan (alleiniger HITL-Entscheider)
 - Datum: 2026-11-21
 - Review-Datum: 2027-02-20 [ANNAHME] oder früher, sobald TypeSafe Self-Hosting/offene Gewichte ankündigt

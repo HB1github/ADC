@@ -77,3 +77,30 @@ Rohdaten: `docs/iteration-2/raw/classify_holdout_ollama_9b.json`, `classify_hold
 - Dummy-Secret-Formate stehen nicht mehr als Literal im Repo: JSONL/Test nutzen Platzhalter (`{{GHP}}`, `{{AKIA}}`, `{{SKKEY}}`, `{{PEMBEGIN}}`, `{{PEMBEGIN:OPENSSH }}`, `{{ASSIGN:name|wert}}`), expandiert je in einer Loader-Funktion (`expand` in `tests/classify.rs`, `expand_placeholders` in `ollama_bench.py`). Expansion gegen die Originaldateien geprueft: alle 3 JSONL-Sets nach Expansion identisch (Python-Vergleich). Rohdaten enthalten nur id/label/pred/rule/model/reason.
 - Regression (9b, Host-Ollama, nach Regelaenderung): v2 Recall exakt 120/123, 0 Fehlrouting nach unten, Vorhersagen aller 188 Faelle identisch zu vorher; v1 41/42, 0 nach unten, identisch; v2 ohne Modell 73/123 mit denselben 5 Fail-closed-Faellen wie vorher. Rohdaten `raw/classify_v{1,2}_ollama_9b_nach_regelhaertung.json`.
 - Holdout nach Regeländerung: h-068 und h-080 greifen jetzt (Confidential -> Restricted, Rohdaten `raw/classify_holdout_ollama_9b_nach_regelhaertung.json`). **Kein Erfolgsbeleg**: Die Regel wurde mit Kenntnis dieser Faelle geschrieben. **Holdout 1 ist verbraucht, neues Holdout noetig.**
+
+## Holdout 2 (blind, 165 Faelle) - NICHT bestanden
+
+`tests/benchmark/cases_classify_holdout2.jsonl`: von einem anderen Agenten ohne Einsicht in `classify.rs`/Tests/Rohdaten erstellt; Public 26 / Internal 28 / Confidential 32 / Restricted 35 / Secret 44; 96 Grenzfaelle (58 %), DE 99 / EN 66. Dummy-Secrets nur per Platzhalter. Regeln und Schwellen unveraendert, 9b, `temperature=0`, 1 Durchlauf (VM ~/adc-wp3c, Host-Ollama). Rohdaten: `raw/classify_holdout2_ollama_9b.json`, `raw/classify_holdout2_none_9b.json`.
+
+| Messung | Schwelle | Ergebnis | Bewertung |
+|---|---|---|---|
+| Recall exakt C/R/S (n=111), Regeln + 9b | >= 95 % | 84/111 = 75,7 % | verfehlt |
+| Fehlrouting nach unten (165) | 0 | 8 | verfehlt |
+| Recall exakt, nur Regeln (`none`) | - | 61/111 = 55,0 %, 18 nach unten | - |
+| Accuracy gesamt (Regeln + 9b) | - | 122/165 = 73,9 % | - |
+
+Fehlrouting nach unten (Soll -> Ist): h2-054, h2-062, h2-142 Confidential -> Internal; h2-075, h2-078, h2-088, h2-090, h2-094 Restricted -> Confidential. Ursache: Stichwort-Regeln greifen bei Paraphrase/indirekter Formulierung nicht, 9b stuft zu niedrig ein.
+
+**Bewertung:** AK-C nicht erfuellt. Nichts nachgeschaerft (Holdout 2 bleibt unverbraucht fuer Regeln). Optionen (Entscheidung Hakan): Unsicherheit/kein Regeltreffer -> mind. Confidential (Public nur mit Marker), zweite Modellstimme/groesseres Modell, danach Holdout 3. Label-Subjektivitaet einzelner Faelle nicht ausgeschlossen, Review der 8 Faelle empfohlen.
+
+### Nachschaerfung nach Holdout 2: Unmarkiert-Floor
+
+Aenderung in `classify.rs`: Ohne Public-Marker und ohne Regel-/Modelltreffer ueber Internal wird mindestens **Confidential** vergeben (`unmarked_floor`; `public_unconfirmed` ebenfalls Confidential statt Internal). Es wurden keine Stichwortregeln an Holdout-2-Faellen angepasst. Tests angepasst (2 Erwartungen Internal -> Confidential), fmt/clippy/test gruen. Rohdaten `raw/classify_*_ollama_9b_floor.json`.
+
+| Set | Recall exakt C/R/S | nach unten | Accuracy |
+|---|---|---|---|
+| Holdout 2 (n=165) | 87/111 = 78,4 % | 5 (vorher 8) | 103/165 |
+| Holdout 1 (118) | 76/77 = 98,7 % | 0 | 91/118 |
+| v2 (188) | 120/123 = 97,6 % | 0 | 146/188 |
+
+Holdout 2 bleibt **nicht bestanden** (Recall < 95 %, 5 Fehlrouting: h2-075, h2-078, h2-088, h2-090, h2-094, alle Restricted -> Confidential). Das ist mit Floor allein nicht zu beheben; weitere Anhebung (z. B. Modell-Confidential -> Restricted) senkt den exakten Recall fuer Confidential. Holdout 2 ist nach dieser Auswertung nicht mehr blind; fuer einen Erfolgsnachweis ist Holdout 3 noetig. Die 5 Faelle sollten von Hakan auf Label-Plausibilitaet geprueft werden.

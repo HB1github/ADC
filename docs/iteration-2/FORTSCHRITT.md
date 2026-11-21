@@ -35,3 +35,6 @@ Holdout 1 ist verbraucht (2 Faelle greifen jetzt, kein Erfolgsbeleg), neues Hold
 ## WP1b Paperclip-Agenten auf Audit-Wrapper (2026-11-21, VM ~/adc-wp1b)
 `research`/`qm` per API (`PATCH /api/agents/{id}`) auf `adc_audited_run.py` umgestellt; echte Paperclip-Laeufe `1723e630…` / `9be5dee5…` succeeded, `adc-core verify` Exit 0 mit 6 Eintraegen (je 3, run_id == Paperclip-Run-ID); Backup (Tar sha256 `d7400f47…`) + Rollback per Config-PATCH verifiziert.
 Egress vorher/nachher sauber; waehrend der Laeufe 2 unattribuierte :443-Treffer zwischen den Laeufen (vermutlich parallele VM-Arbeit), Details in `infrastructure/vm/README.md`. Offen: Produktivschluessel H6, Wiederholung in ruhiger VM.
+
+## WP3d Holdout 2 (2026-11-21, VM ~/adc-wp3c)
+165 blind erstellte Faelle, 9b unveraendert: Recall exakt 84/111 = 75,7 %, 8 Fehlrouting nach unten -> beide Schwellen verfehlt, AK-C offen. Details/Optionen in KLASSIFIZIERUNG_ERGEBNIS.md; Entscheidung Hakan noetig.

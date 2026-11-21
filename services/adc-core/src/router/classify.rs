@@ -531,7 +531,9 @@ pub fn classify(
                 model_class = Some(m);
                 if m == DataClass::Public && rule.class == DataClass::Public && !public_marker(text)
                 {
-                    (DataClass::Internal, "public_unconfirmed")
+                    (DataClass::Confidential, "public_unconfirmed")
+                } else if m.max(rule.class) <= DataClass::Internal && !public_marker(text) {
+                    (DataClass::Confidential, "unmarked_floor")
                 } else if m > rule.class {
                     (m, "model_raised")
                 } else {

@@ -203,7 +203,10 @@ fn iban_personnel_and_markers_raise_floor() {
 
 #[test]
 fn model_may_raise_but_never_lower() {
-    assert_eq!(class_of(&Mock::says("Public"), PLAIN), DataClass::Internal);
+    assert_eq!(
+        class_of(&Mock::says("Public"), PLAIN),
+        DataClass::Confidential
+    );
     assert_eq!(
         class_of(&Mock::says(r#"{"class":"Confidential"}"#), PLAIN),
         DataClass::Confidential
@@ -228,7 +231,7 @@ fn public_needs_explicit_publication_marker() {
         Some(&m),
         "Wiki-Seite: Namenskonventionen fuer Branches.",
     );
-    assert_eq!(r.class, DataClass::Internal);
+    assert_eq!(r.class, DataClass::Confidential);
     assert_eq!(r.model_class, Some(DataClass::Public));
     for t in [
         "Oeffentliche Pressemitteilung: neues Buero in Musterstadt.",

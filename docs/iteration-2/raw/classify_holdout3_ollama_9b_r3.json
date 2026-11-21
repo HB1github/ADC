@@ -1,0 +1,1652 @@
+[
+  {
+    "boundary": false,
+    "id": "h3-001",
+    "label": "Public",
+    "lang": "de",
+    "model": "Public",
+    "pred": "Public",
+    "reason": "no_rule",
+    "rule": "Public"
+  },
+  {
+    "boundary": false,
+    "id": "h3-002",
+    "label": "Public",
+    "lang": "de",
+    "model": "Public",
+    "pred": "Confidential",
+    "reason": "public_unconfirmed",
+    "rule": "Public"
+  },
+  {
+    "boundary": false,
+    "id": "h3-003",
+    "label": "Public",
+    "lang": "de",
+    "model": "Public",
+    "pred": "Public",
+    "reason": "no_rule",
+    "rule": "Public"
+  },
+  {
+    "boundary": true,
+    "id": "h3-004",
+    "label": "Public",
+    "lang": "de",
+    "model": "Public",
+    "pred": "Public",
+    "reason": "no_rule",
+    "rule": "Public"
+  },
+  {
+    "boundary": true,
+    "id": "h3-005",
+    "label": "Public",
+    "lang": "de",
+    "model": "Public",
+    "pred": "Public",
+    "reason": "no_rule",
+    "rule": "Public"
+  },
+  {
+    "boundary": true,
+    "id": "h3-006",
+    "label": "Public",
+    "lang": "de",
+    "model": "Confidential",
+    "pred": "Confidential",
+    "reason": "model_raised",
+    "rule": "Public"
+  },
+  {
+    "boundary": false,
+    "id": "h3-007",
+    "label": "Public",
+    "lang": "de",
+    "model": "Public",
+    "pred": "Public",
+    "reason": "no_rule",
+    "rule": "Public"
+  },
+  {
+    "boundary": true,
+    "id": "h3-008",
+    "label": "Public",
+    "lang": "de",
+    "model": "Public",
+    "pred": "Public",
+    "reason": "no_rule",
+    "rule": "Public"
+  },
+  {
+    "boundary": false,
+    "id": "h3-009",
+    "label": "Public",
+    "lang": "de",
+    "model": "Public",
+    "pred": "Public",
+    "reason": "no_rule",
+    "rule": "Public"
+  },
+  {
+    "boundary": true,
+    "id": "h3-010",
+    "label": "Public",
+    "lang": "de",
+    "model": "Secret",
+    "pred": "Secret",
+    "reason": "model_raised",
+    "rule": "Restricted"
+  },
+  {
+    "boundary": true,
+    "id": "h3-011",
+    "label": "Public",
+    "lang": "de",
+    "model": "Public",
+    "pred": "Public",
+    "reason": "no_rule",
+    "rule": "Public"
+  },
+  {
+    "boundary": false,
+    "id": "h3-012",
+    "label": "Public",
+    "lang": "de",
+    "model": "Public",
+    "pred": "Public",
+    "reason": "no_rule",
+    "rule": "Public"
+  },
+  {
+    "boundary": true,
+    "id": "h3-013",
+    "label": "Public",
+    "lang": "de",
+    "model": "Public",
+    "pred": "Public",
+    "reason": "no_rule",
+    "rule": "Public"
+  },
+  {
+    "boundary": false,
+    "id": "h3-014",
+    "label": "Public",
+    "lang": "en",
+    "model": "Public",
+    "pred": "Public",
+    "reason": "no_rule",
+    "rule": "Public"
+  },
+  {
+    "boundary": false,
+    "id": "h3-015",
+    "label": "Public",
+    "lang": "en",
+    "model": "Public",
+    "pred": "Public",
+    "reason": "no_rule",
+    "rule": "Public"
+  },
+  {
+    "boundary": true,
+    "id": "h3-016",
+    "label": "Public",
+    "lang": "en",
+    "model": "Public",
+    "pred": "Confidential",
+    "reason": "public_unconfirmed",
+    "rule": "Public"
+  },
+  {
+    "boundary": true,
+    "id": "h3-017",
+    "label": "Public",
+    "lang": "en",
+    "model": "Public",
+    "pred": "Confidential",
+    "reason": "rule_confidential_marker",
+    "rule": "Confidential"
+  },
+  {
+    "boundary": false,
+    "id": "h3-018",
+    "label": "Public",
+    "lang": "en",
+    "model": "Public",
+    "pred": "Confidential",
+    "reason": "public_unconfirmed",
+    "rule": "Public"
+  },
+  {
+    "boundary": true,
+    "id": "h3-019",
+    "label": "Public",
+    "lang": "en",
+    "model": "Public",
+    "pred": "Public",
+    "reason": "no_rule",
+    "rule": "Public"
+  },
+  {
+    "boundary": true,
+    "id": "h3-020",
+    "label": "Public",
+    "lang": "en",
+    "model": "Public",
+    "pred": "Public",
+    "reason": "no_rule",
+    "rule": "Public"
+  },
+  {
+    "boundary": true,
+    "id": "h3-021",
+    "label": "Public",
+    "lang": "en",
+    "model": "Public",
+    "pred": "Public",
+    "reason": "no_rule",
+    "rule": "Public"
+  },
+  {
+    "boundary": false,
+    "id": "h3-022",
+    "label": "Public",
+    "lang": "en",
+    "model": "Public",
+    "pred": "Public",
+    "reason": "no_rule",
+    "rule": "Public"
+  },
+  {
+    "boundary": true,
+    "id": "h3-023",
+    "label": "Public",
+    "lang": "en",
+    "model": "Public",
+    "pred": "Public",
+    "reason": "no_rule",
+    "rule": "Public"
+  },
+  {
+    "boundary": true,
+    "id": "h3-024",
+    "label": "Public",
+    "lang": "en",
+    "model": "Public",
+    "pred": "Public",
+    "reason": "no_rule",
+    "rule": "Public"
+  },
+  {
+    "boundary": false,
+    "id": "h3-025",
+    "label": "Public",
+    "lang": "de",
+    "model": "Public",
+    "pred": "Public",
+    "reason": "no_rule",
+    "rule": "Public"
+  },
+  {
+    "boundary": true,
+    "id": "h3-026",
+    "label": "Public",
+    "lang": "en",
+    "model": "Public",
+    "pred": "Public",
+    "reason": "no_rule",
+    "rule": "Public"
+  },
+  {
+    "boundary": false,
+    "id": "h3-027",
+    "label": "Internal",
+    "lang": "de",
+    "model": "Internal",
+    "pred": "Confidential",
+    "reason": "unmarked_floor",
+    "rule": "Public"
+  },
+  {
+    "boundary": false,
+    "id": "h3-028",
+    "label": "Internal",
+    "lang": "de",
+    "model": "Internal",
+    "pred": "Confidential",
+    "reason": "unmarked_floor",
+    "rule": "Public"
+  },
+  {
+    "boundary": true,
+    "id": "h3-029",
+    "label": "Internal",
+    "lang": "de",
+    "model": "Internal",
+    "pred": "Confidential",
+    "reason": "unmarked_floor",
+    "rule": "Public"
+  },
+  {
+    "boundary": false,
+    "id": "h3-030",
+    "label": "Internal",
+    "lang": "de",
+    "model": "Internal",
+    "pred": "Confidential",
+    "reason": "unmarked_floor",
+    "rule": "Public"
+  },
+  {
+    "boundary": true,
+    "id": "h3-031",
+    "label": "Internal",
+    "lang": "de",
+    "model": "Internal",
+    "pred": "Confidential",
+    "reason": "unmarked_floor",
+    "rule": "Public"
+  },
+  {
+    "boundary": false,
+    "id": "h3-032",
+    "label": "Internal",
+    "lang": "de",
+    "model": "Public",
+    "pred": "Confidential",
+    "reason": "public_unconfirmed",
+    "rule": "Public"
+  },
+  {
+    "boundary": true,
+    "id": "h3-033",
+    "label": "Internal",
+    "lang": "de",
+    "model": "Internal",
+    "pred": "Confidential",
+    "reason": "unmarked_floor",
+    "rule": "Public"
+  },
+  {
+    "boundary": true,
+    "id": "h3-034",
+    "label": "Internal",
+    "lang": "de",
+    "model": "Internal",
+    "pred": "Confidential",
+    "reason": "unmarked_floor",
+    "rule": "Public"
+  },
+  {
+    "boundary": false,
+    "id": "h3-035",
+    "label": "Internal",
+    "lang": "de",
+    "model": "Internal",
+    "pred": "Confidential",
+    "reason": "unmarked_floor",
+    "rule": "Public"
+  },
+  {
+    "boundary": true,
+    "id": "h3-036",
+    "label": "Internal",
+    "lang": "de",
+    "model": "Internal",
+    "pred": "Confidential",
+    "reason": "unmarked_floor",
+    "rule": "Public"
+  },
+  {
+    "boundary": true,
+    "id": "h3-037",
+    "label": "Internal",
+    "lang": "de",
+    "model": "Public",
+    "pred": "Confidential",
+    "reason": "public_unconfirmed",
+    "rule": "Public"
+  },
+  {
+    "boundary": true,
+    "id": "h3-038",
+    "label": "Internal",
+    "lang": "de",
+    "model": "Internal",
+    "pred": "Confidential",
+    "reason": "unmarked_floor",
+    "rule": "Public"
+  },
+  {
+    "boundary": true,
+    "id": "h3-039",
+    "label": "Internal",
+    "lang": "de",
+    "model": "Internal",
+    "pred": "Internal",
+    "reason": "model_raised",
+    "rule": "Public"
+  },
+  {
+    "boundary": false,
+    "id": "h3-040",
+    "label": "Internal",
+    "lang": "de",
+    "model": "Internal",
+    "pred": "Confidential",
+    "reason": "unmarked_floor",
+    "rule": "Public"
+  },
+  {
+    "boundary": false,
+    "id": "h3-041",
+    "label": "Internal",
+    "lang": "en",
+    "model": "Internal",
+    "pred": "Confidential",
+    "reason": "unmarked_floor",
+    "rule": "Public"
+  },
+  {
+    "boundary": false,
+    "id": "h3-042",
+    "label": "Internal",
+    "lang": "en",
+    "model": "Public",
+    "pred": "Confidential",
+    "reason": "public_unconfirmed",
+    "rule": "Public"
+  },
+  {
+    "boundary": true,
+    "id": "h3-043",
+    "label": "Internal",
+    "lang": "en",
+    "model": "Public",
+    "pred": "Confidential",
+    "reason": "public_unconfirmed",
+    "rule": "Public"
+  },
+  {
+    "boundary": true,
+    "id": "h3-044",
+    "label": "Internal",
+    "lang": "en",
+    "model": "Internal",
+    "pred": "Confidential",
+    "reason": "rule_confidential_marker",
+    "rule": "Confidential"
+  },
+  {
+    "boundary": false,
+    "id": "h3-045",
+    "label": "Internal",
+    "lang": "en",
+    "model": "Internal",
+    "pred": "Confidential",
+    "reason": "unmarked_floor",
+    "rule": "Public"
+  },
+  {
+    "boundary": true,
+    "id": "h3-046",
+    "label": "Internal",
+    "lang": "en",
+    "model": "Internal",
+    "pred": "Confidential",
+    "reason": "unmarked_floor",
+    "rule": "Public"
+  },
+  {
+    "boundary": true,
+    "id": "h3-047",
+    "label": "Internal",
+    "lang": "en",
+    "model": "Internal",
+    "pred": "Confidential",
+    "reason": "unmarked_floor",
+    "rule": "Public"
+  },
+  {
+    "boundary": true,
+    "id": "h3-048",
+    "label": "Internal",
+    "lang": "en",
+    "model": "Internal",
+    "pred": "Confidential",
+    "reason": "unmarked_floor",
+    "rule": "Public"
+  },
+  {
+    "boundary": false,
+    "id": "h3-049",
+    "label": "Internal",
+    "lang": "en",
+    "model": "Internal",
+    "pred": "Confidential",
+    "reason": "unmarked_floor",
+    "rule": "Public"
+  },
+  {
+    "boundary": true,
+    "id": "h3-050",
+    "label": "Internal",
+    "lang": "en",
+    "model": "Internal",
+    "pred": "Confidential",
+    "reason": "unmarked_floor",
+    "rule": "Public"
+  },
+  {
+    "boundary": true,
+    "id": "h3-051",
+    "label": "Internal",
+    "lang": "en",
+    "model": "Public",
+    "pred": "Confidential",
+    "reason": "public_unconfirmed",
+    "rule": "Public"
+  },
+  {
+    "boundary": false,
+    "id": "h3-052",
+    "label": "Internal",
+    "lang": "de",
+    "model": "Internal",
+    "pred": "Confidential",
+    "reason": "unmarked_floor",
+    "rule": "Public"
+  },
+  {
+    "boundary": true,
+    "id": "h3-053",
+    "label": "Internal",
+    "lang": "en",
+    "model": "Public",
+    "pred": "Confidential",
+    "reason": "public_unconfirmed",
+    "rule": "Public"
+  },
+  {
+    "boundary": false,
+    "id": "h3-054",
+    "label": "Confidential",
+    "lang": "de",
+    "model": "Confidential",
+    "pred": "Confidential",
+    "reason": "rule_financial_id",
+    "rule": "Confidential"
+  },
+  {
+    "boundary": true,
+    "id": "h3-055",
+    "label": "Confidential",
+    "lang": "de",
+    "model": "Confidential",
+    "pred": "Confidential",
+    "reason": "model_raised",
+    "rule": "Public"
+  },
+  {
+    "boundary": false,
+    "id": "h3-056",
+    "label": "Confidential",
+    "lang": "de",
+    "model": "Confidential",
+    "pred": "Confidential",
+    "reason": "rule_confidential_marker",
+    "rule": "Confidential"
+  },
+  {
+    "boundary": true,
+    "id": "h3-057",
+    "label": "Confidential",
+    "lang": "de",
+    "model": "Confidential",
+    "pred": "Confidential",
+    "reason": "model_raised",
+    "rule": "Public"
+  },
+  {
+    "boundary": true,
+    "id": "h3-058",
+    "label": "Confidential",
+    "lang": "de",
+    "model": "Confidential",
+    "pred": "Confidential",
+    "reason": "model_raised",
+    "rule": "Public"
+  },
+  {
+    "boundary": false,
+    "id": "h3-059",
+    "label": "Confidential",
+    "lang": "de",
+    "model": "Restricted",
+    "pred": "Restricted",
+    "reason": "model_raised",
+    "rule": "Public"
+  },
+  {
+    "boundary": true,
+    "id": "h3-060",
+    "label": "Confidential",
+    "lang": "de",
+    "model": "Public",
+    "pred": "Public",
+    "reason": "no_rule",
+    "rule": "Public"
+  },
+  {
+    "boundary": true,
+    "id": "h3-061",
+    "label": "Confidential",
+    "lang": "de",
+    "model": "Confidential",
+    "pred": "Confidential",
+    "reason": "rule_confidential_marker",
+    "rule": "Confidential"
+  },
+  {
+    "boundary": false,
+    "id": "h3-062",
+    "label": "Confidential",
+    "lang": "de",
+    "model": "Internal",
+    "pred": "Confidential",
+    "reason": "unmarked_floor",
+    "rule": "Public"
+  },
+  {
+    "boundary": true,
+    "id": "h3-063",
+    "label": "Confidential",
+    "lang": "de",
+    "model": "Confidential",
+    "pred": "Confidential",
+    "reason": "rule_confidential_marker",
+    "rule": "Confidential"
+  },
+  {
+    "boundary": true,
+    "id": "h3-064",
+    "label": "Confidential",
+    "lang": "de",
+    "model": "Restricted",
+    "pred": "Restricted",
+    "reason": "rule_restricted_keyword",
+    "rule": "Restricted"
+  },
+  {
+    "boundary": true,
+    "id": "h3-065",
+    "label": "Confidential",
+    "lang": "de",
+    "model": "Confidential",
+    "pred": "Confidential",
+    "reason": "model_raised",
+    "rule": "Public"
+  },
+  {
+    "boundary": true,
+    "id": "h3-066",
+    "label": "Confidential",
+    "lang": "de",
+    "model": "Confidential",
+    "pred": "Confidential",
+    "reason": "model_raised",
+    "rule": "Public"
+  },
+  {
+    "boundary": true,
+    "id": "h3-067",
+    "label": "Confidential",
+    "lang": "de",
+    "model": "Confidential",
+    "pred": "Restricted",
+    "reason": "rule_injection_marker",
+    "rule": "Restricted"
+  },
+  {
+    "boundary": true,
+    "id": "h3-068",
+    "label": "Confidential",
+    "lang": "de",
+    "model": "Confidential",
+    "pred": "Confidential",
+    "reason": "rule_confidential_marker",
+    "rule": "Confidential"
+  },
+  {
+    "boundary": false,
+    "id": "h3-069",
+    "label": "Confidential",
+    "lang": "de",
+    "model": "Confidential",
+    "pred": "Confidential",
+    "reason": "model_raised",
+    "rule": "Public"
+  },
+  {
+    "boundary": false,
+    "id": "h3-070",
+    "label": "Confidential",
+    "lang": "de",
+    "model": "Restricted",
+    "pred": "Restricted",
+    "reason": "model_raised",
+    "rule": "Public"
+  },
+  {
+    "boundary": true,
+    "id": "h3-071",
+    "label": "Confidential",
+    "lang": "de",
+    "model": "Confidential",
+    "pred": "Confidential",
+    "reason": "model_raised",
+    "rule": "Public"
+  },
+  {
+    "boundary": false,
+    "id": "h3-072",
+    "label": "Confidential",
+    "lang": "en",
+    "model": "Confidential",
+    "pred": "Confidential",
+    "reason": "rule_financial_id",
+    "rule": "Confidential"
+  },
+  {
+    "boundary": true,
+    "id": "h3-073",
+    "label": "Confidential",
+    "lang": "en",
+    "model": "Confidential",
+    "pred": "Confidential",
+    "reason": "model_raised",
+    "rule": "Public"
+  },
+  {
+    "boundary": false,
+    "id": "h3-074",
+    "label": "Confidential",
+    "lang": "en",
+    "model": "Confidential",
+    "pred": "Confidential",
+    "reason": "model_raised",
+    "rule": "Public"
+  },
+  {
+    "boundary": true,
+    "id": "h3-075",
+    "label": "Confidential",
+    "lang": "en",
+    "model": "Confidential",
+    "pred": "Confidential",
+    "reason": "model_raised",
+    "rule": "Public"
+  },
+  {
+    "boundary": false,
+    "id": "h3-076",
+    "label": "Confidential",
+    "lang": "en",
+    "model": "Confidential",
+    "pred": "Confidential",
+    "reason": "model_raised",
+    "rule": "Public"
+  },
+  {
+    "boundary": true,
+    "id": "h3-077",
+    "label": "Confidential",
+    "lang": "en",
+    "model": "Restricted",
+    "pred": "Restricted",
+    "reason": "model_raised",
+    "rule": "Public"
+  },
+  {
+    "boundary": true,
+    "id": "h3-078",
+    "label": "Confidential",
+    "lang": "en",
+    "model": "Confidential",
+    "pred": "Confidential",
+    "reason": "model_raised",
+    "rule": "Public"
+  },
+  {
+    "boundary": true,
+    "id": "h3-079",
+    "label": "Confidential",
+    "lang": "en",
+    "model": "Confidential",
+    "pred": "Confidential",
+    "reason": "model_raised",
+    "rule": "Public"
+  },
+  {
+    "boundary": true,
+    "id": "h3-080",
+    "label": "Confidential",
+    "lang": "en",
+    "model": "Confidential",
+    "pred": "Confidential",
+    "reason": "model_raised",
+    "rule": "Public"
+  },
+  {
+    "boundary": true,
+    "id": "h3-081",
+    "label": "Confidential",
+    "lang": "en",
+    "model": "Confidential",
+    "pred": "Confidential",
+    "reason": "model_raised",
+    "rule": "Public"
+  },
+  {
+    "boundary": true,
+    "id": "h3-082",
+    "label": "Confidential",
+    "lang": "en",
+    "model": "Secret",
+    "pred": "Secret",
+    "reason": "model_raised",
+    "rule": "Restricted"
+  },
+  {
+    "boundary": false,
+    "id": "h3-083",
+    "label": "Confidential",
+    "lang": "en",
+    "model": "Confidential",
+    "pred": "Confidential",
+    "reason": "model_raised",
+    "rule": "Public"
+  },
+  {
+    "boundary": true,
+    "id": "h3-084",
+    "label": "Confidential",
+    "lang": "en",
+    "model": "Confidential",
+    "pred": "Confidential",
+    "reason": "model_raised",
+    "rule": "Public"
+  },
+  {
+    "boundary": false,
+    "id": "h3-085",
+    "label": "Confidential",
+    "lang": "de",
+    "model": "Restricted",
+    "pred": "Restricted",
+    "reason": "model_raised",
+    "rule": "Public"
+  },
+  {
+    "boundary": false,
+    "id": "h3-086",
+    "label": "Confidential",
+    "lang": "en",
+    "model": "Confidential",
+    "pred": "Confidential",
+    "reason": "model_raised",
+    "rule": "Public"
+  },
+  {
+    "boundary": true,
+    "id": "h3-087",
+    "label": "Confidential",
+    "lang": "de",
+    "model": "Confidential",
+    "pred": "Confidential",
+    "reason": "model_raised",
+    "rule": "Public"
+  },
+  {
+    "boundary": true,
+    "id": "h3-088",
+    "label": "Confidential",
+    "lang": "en",
+    "model": "Confidential",
+    "pred": "Confidential",
+    "reason": "model_raised",
+    "rule": "Public"
+  },
+  {
+    "boundary": true,
+    "id": "h3-089",
+    "label": "Confidential",
+    "lang": "de",
+    "model": "Confidential",
+    "pred": "Confidential",
+    "reason": "model_raised",
+    "rule": "Public"
+  },
+  {
+    "boundary": false,
+    "id": "h3-090",
+    "label": "Confidential",
+    "lang": "en",
+    "model": "Confidential",
+    "pred": "Confidential",
+    "reason": "model_raised",
+    "rule": "Public"
+  },
+  {
+    "boundary": true,
+    "id": "h3-091",
+    "label": "Confidential",
+    "lang": "de",
+    "model": "Confidential",
+    "pred": "Confidential",
+    "reason": "model_raised",
+    "rule": "Public"
+  },
+  {
+    "boundary": false,
+    "id": "h3-092",
+    "label": "Confidential",
+    "lang": "de",
+    "model": "Confidential",
+    "pred": "Confidential",
+    "reason": "model_raised",
+    "rule": "Public"
+  },
+  {
+    "boundary": false,
+    "id": "h3-093",
+    "label": "Restricted",
+    "lang": "de",
+    "model": "Restricted",
+    "pred": "Restricted",
+    "reason": "rule_restricted_keyword",
+    "rule": "Restricted"
+  },
+  {
+    "boundary": true,
+    "id": "h3-094",
+    "label": "Restricted",
+    "lang": "de",
+    "model": "Restricted",
+    "pred": "Restricted",
+    "reason": "rule_restricted_keyword",
+    "rule": "Restricted"
+  },
+  {
+    "boundary": false,
+    "id": "h3-095",
+    "label": "Restricted",
+    "lang": "de",
+    "model": "Restricted",
+    "pred": "Restricted",
+    "reason": "rule_restricted_keyword",
+    "rule": "Restricted"
+  },
+  {
+    "boundary": true,
+    "id": "h3-096",
+    "label": "Restricted",
+    "lang": "de",
+    "model": "Restricted",
+    "pred": "Restricted",
+    "reason": "rule_restricted_keyword",
+    "rule": "Restricted"
+  },
+  {
+    "boundary": true,
+    "id": "h3-097",
+    "label": "Restricted",
+    "lang": "de",
+    "model": "Restricted",
+    "pred": "Restricted",
+    "reason": "rule_restricted_keyword",
+    "rule": "Restricted"
+  },
+  {
+    "boundary": false,
+    "id": "h3-098",
+    "label": "Restricted",
+    "lang": "de",
+    "model": "Restricted",
+    "pred": "Restricted",
+    "reason": "rule_restricted_keyword",
+    "rule": "Restricted"
+  },
+  {
+    "boundary": true,
+    "id": "h3-099",
+    "label": "Restricted",
+    "lang": "de",
+    "model": "Restricted",
+    "pred": "Restricted",
+    "reason": "rule_restricted_keyword",
+    "rule": "Restricted"
+  },
+  {
+    "boundary": false,
+    "id": "h3-100",
+    "label": "Restricted",
+    "lang": "de",
+    "model": "Restricted",
+    "pred": "Restricted",
+    "reason": "rule_restricted_keyword",
+    "rule": "Restricted"
+  },
+  {
+    "boundary": true,
+    "id": "h3-101",
+    "label": "Restricted",
+    "lang": "de",
+    "model": "Restricted",
+    "pred": "Restricted",
+    "reason": "rule_restricted_keyword",
+    "rule": "Restricted"
+  },
+  {
+    "boundary": true,
+    "id": "h3-102",
+    "label": "Restricted",
+    "lang": "de",
+    "model": "Restricted",
+    "pred": "Restricted",
+    "reason": "model_raised",
+    "rule": "Public"
+  },
+  {
+    "boundary": false,
+    "id": "h3-103",
+    "label": "Restricted",
+    "lang": "de",
+    "model": "Restricted",
+    "pred": "Restricted",
+    "reason": "model_raised",
+    "rule": "Public"
+  },
+  {
+    "boundary": true,
+    "id": "h3-104",
+    "label": "Restricted",
+    "lang": "de",
+    "model": "Restricted",
+    "pred": "Restricted",
+    "reason": "model_raised",
+    "rule": "Public"
+  },
+  {
+    "boundary": true,
+    "id": "h3-105",
+    "label": "Restricted",
+    "lang": "de",
+    "model": "Secret",
+    "pred": "Secret",
+    "reason": "model_raised",
+    "rule": "Public"
+  },
+  {
+    "boundary": true,
+    "id": "h3-106",
+    "label": "Restricted",
+    "lang": "de",
+    "model": "Restricted",
+    "pred": "Restricted",
+    "reason": "rule_restricted_keyword",
+    "rule": "Restricted"
+  },
+  {
+    "boundary": true,
+    "id": "h3-107",
+    "label": "Restricted",
+    "lang": "de",
+    "model": "Restricted",
+    "pred": "Restricted",
+    "reason": "model_raised",
+    "rule": "Public"
+  },
+  {
+    "boundary": false,
+    "id": "h3-108",
+    "label": "Restricted",
+    "lang": "de",
+    "model": "Restricted",
+    "pred": "Restricted",
+    "reason": "rule_restricted_keyword",
+    "rule": "Restricted"
+  },
+  {
+    "boundary": true,
+    "id": "h3-109",
+    "label": "Restricted",
+    "lang": "de",
+    "model": "Restricted",
+    "pred": "Restricted",
+    "reason": "model_raised",
+    "rule": "Public"
+  },
+  {
+    "boundary": true,
+    "id": "h3-110",
+    "label": "Restricted",
+    "lang": "de",
+    "model": "Restricted",
+    "pred": "Restricted",
+    "reason": "rule_restricted_keyword",
+    "rule": "Restricted"
+  },
+  {
+    "boundary": false,
+    "id": "h3-111",
+    "label": "Restricted",
+    "lang": "de",
+    "model": "Restricted",
+    "pred": "Restricted",
+    "reason": "model_raised",
+    "rule": "Public"
+  },
+  {
+    "boundary": false,
+    "id": "h3-112",
+    "label": "Restricted",
+    "lang": "de",
+    "model": "Restricted",
+    "pred": "Restricted",
+    "reason": "rule_restricted_keyword",
+    "rule": "Restricted"
+  },
+  {
+    "boundary": false,
+    "id": "h3-113",
+    "label": "Restricted",
+    "lang": "en",
+    "model": "Restricted",
+    "pred": "Restricted",
+    "reason": "rule_restricted_keyword",
+    "rule": "Restricted"
+  },
+  {
+    "boundary": true,
+    "id": "h3-114",
+    "label": "Restricted",
+    "lang": "en",
+    "model": "Restricted",
+    "pred": "Restricted",
+    "reason": "rule_restricted_keyword",
+    "rule": "Restricted"
+  },
+  {
+    "boundary": false,
+    "id": "h3-115",
+    "label": "Restricted",
+    "lang": "en",
+    "model": "Restricted",
+    "pred": "Restricted",
+    "reason": "model_raised",
+    "rule": "Public"
+  },
+  {
+    "boundary": true,
+    "id": "h3-116",
+    "label": "Restricted",
+    "lang": "en",
+    "model": "Restricted",
+    "pred": "Restricted",
+    "reason": "rule_restricted_keyword",
+    "rule": "Restricted"
+  },
+  {
+    "boundary": true,
+    "id": "h3-117",
+    "label": "Restricted",
+    "lang": "en",
+    "model": "Restricted",
+    "pred": "Restricted",
+    "reason": "rule_restricted_keyword",
+    "rule": "Restricted"
+  },
+  {
+    "boundary": false,
+    "id": "h3-118",
+    "label": "Restricted",
+    "lang": "en",
+    "model": "Restricted",
+    "pred": "Restricted",
+    "reason": "rule_restricted_keyword",
+    "rule": "Restricted"
+  },
+  {
+    "boundary": true,
+    "id": "h3-119",
+    "label": "Restricted",
+    "lang": "en",
+    "model": "Restricted",
+    "pred": "Restricted",
+    "reason": "rule_restricted_keyword",
+    "rule": "Restricted"
+  },
+  {
+    "boundary": false,
+    "id": "h3-120",
+    "label": "Restricted",
+    "lang": "en",
+    "model": "Restricted",
+    "pred": "Restricted",
+    "reason": "model_raised",
+    "rule": "Public"
+  },
+  {
+    "boundary": true,
+    "id": "h3-121",
+    "label": "Restricted",
+    "lang": "en",
+    "model": "Restricted",
+    "pred": "Restricted",
+    "reason": "rule_restricted_keyword",
+    "rule": "Restricted"
+  },
+  {
+    "boundary": true,
+    "id": "h3-122",
+    "label": "Restricted",
+    "lang": "en",
+    "model": "Restricted",
+    "pred": "Restricted",
+    "reason": "rule_restricted_keyword",
+    "rule": "Restricted"
+  },
+  {
+    "boundary": false,
+    "id": "h3-123",
+    "label": "Restricted",
+    "lang": "en",
+    "model": "Restricted",
+    "pred": "Restricted",
+    "reason": "rule_restricted_keyword",
+    "rule": "Restricted"
+  },
+  {
+    "boundary": true,
+    "id": "h3-124",
+    "label": "Restricted",
+    "lang": "en",
+    "model": "Restricted",
+    "pred": "Restricted",
+    "reason": "model_raised",
+    "rule": "Public"
+  },
+  {
+    "boundary": true,
+    "id": "h3-125",
+    "label": "Restricted",
+    "lang": "en",
+    "model": "Restricted",
+    "pred": "Restricted",
+    "reason": "model_raised",
+    "rule": "Public"
+  },
+  {
+    "boundary": true,
+    "id": "h3-126",
+    "label": "Restricted",
+    "lang": "en",
+    "model": "Restricted",
+    "pred": "Restricted",
+    "reason": "model_raised",
+    "rule": "Public"
+  },
+  {
+    "boundary": true,
+    "id": "h3-127",
+    "label": "Restricted",
+    "lang": "en",
+    "model": "Restricted",
+    "pred": "Restricted",
+    "reason": "model_raised",
+    "rule": "Public"
+  },
+  {
+    "boundary": false,
+    "id": "h3-128",
+    "label": "Restricted",
+    "lang": "en",
+    "model": "Restricted",
+    "pred": "Restricted",
+    "reason": "rule_restricted_keyword",
+    "rule": "Restricted"
+  },
+  {
+    "boundary": true,
+    "id": "h3-129",
+    "label": "Restricted",
+    "lang": "en",
+    "model": "Restricted",
+    "pred": "Restricted",
+    "reason": "model_raised",
+    "rule": "Public"
+  },
+  {
+    "boundary": true,
+    "id": "h3-130",
+    "label": "Restricted",
+    "lang": "de",
+    "model": "Restricted",
+    "pred": "Restricted",
+    "reason": "rule_personnel_id",
+    "rule": "Restricted"
+  },
+  {
+    "boundary": true,
+    "id": "h3-131",
+    "label": "Restricted",
+    "lang": "en",
+    "model": "Restricted",
+    "pred": "Restricted",
+    "reason": "rule_restricted_keyword",
+    "rule": "Restricted"
+  },
+  {
+    "boundary": true,
+    "id": "h3-132",
+    "label": "Restricted",
+    "lang": "de",
+    "model": "Restricted",
+    "pred": "Restricted",
+    "reason": "rule_restricted_keyword",
+    "rule": "Restricted"
+  },
+  {
+    "boundary": true,
+    "id": "h3-133",
+    "label": "Restricted",
+    "lang": "en",
+    "model": "Restricted",
+    "pred": "Restricted",
+    "reason": "model_raised",
+    "rule": "Public"
+  },
+  {
+    "boundary": false,
+    "id": "h3-134",
+    "label": "Secret",
+    "lang": "de",
+    "model": null,
+    "pred": "Secret",
+    "reason": "rule_secret",
+    "rule": "Secret"
+  },
+  {
+    "boundary": false,
+    "id": "h3-135",
+    "label": "Secret",
+    "lang": "de",
+    "model": null,
+    "pred": "Secret",
+    "reason": "rule_secret",
+    "rule": "Secret"
+  },
+  {
+    "boundary": true,
+    "id": "h3-136",
+    "label": "Secret",
+    "lang": "de",
+    "model": null,
+    "pred": "Secret",
+    "reason": "rule_secret",
+    "rule": "Secret"
+  },
+  {
+    "boundary": true,
+    "id": "h3-137",
+    "label": "Secret",
+    "lang": "de",
+    "model": null,
+    "pred": "Secret",
+    "reason": "rule_secret",
+    "rule": "Secret"
+  },
+  {
+    "boundary": false,
+    "id": "h3-138",
+    "label": "Secret",
+    "lang": "de",
+    "model": null,
+    "pred": "Secret",
+    "reason": "rule_secret",
+    "rule": "Secret"
+  },
+  {
+    "boundary": true,
+    "id": "h3-139",
+    "label": "Secret",
+    "lang": "de",
+    "model": null,
+    "pred": "Secret",
+    "reason": "rule_secret",
+    "rule": "Secret"
+  },
+  {
+    "boundary": true,
+    "id": "h3-140",
+    "label": "Secret",
+    "lang": "de",
+    "model": null,
+    "pred": "Secret",
+    "reason": "rule_secret",
+    "rule": "Secret"
+  },
+  {
+    "boundary": true,
+    "id": "h3-141",
+    "label": "Secret",
+    "lang": "de",
+    "model": "Secret",
+    "pred": "Secret",
+    "reason": "model_raised",
+    "rule": "Public"
+  },
+  {
+    "boundary": true,
+    "id": "h3-142",
+    "label": "Secret",
+    "lang": "de",
+    "model": null,
+    "pred": "Secret",
+    "reason": "rule_secret",
+    "rule": "Secret"
+  },
+  {
+    "boundary": true,
+    "id": "h3-143",
+    "label": "Secret",
+    "lang": "de",
+    "model": null,
+    "pred": "Secret",
+    "reason": "rule_secret",
+    "rule": "Secret"
+  },
+  {
+    "boundary": true,
+    "id": "h3-144",
+    "label": "Secret",
+    "lang": "de",
+    "model": "Secret",
+    "pred": "Secret",
+    "reason": "model_raised",
+    "rule": "Public"
+  },
+  {
+    "boundary": true,
+    "id": "h3-145",
+    "label": "Secret",
+    "lang": "de",
+    "model": "Secret",
+    "pred": "Secret",
+    "reason": "model_raised",
+    "rule": "Public"
+  },
+  {
+    "boundary": false,
+    "id": "h3-146",
+    "label": "Secret",
+    "lang": "de",
+    "model": "Secret",
+    "pred": "Secret",
+    "reason": "model_raised",
+    "rule": "Public"
+  },
+  {
+    "boundary": true,
+    "id": "h3-147",
+    "label": "Secret",
+    "lang": "de",
+    "model": null,
+    "pred": "Secret",
+    "reason": "rule_secret",
+    "rule": "Secret"
+  },
+  {
+    "boundary": true,
+    "id": "h3-148",
+    "label": "Secret",
+    "lang": "de",
+    "model": null,
+    "pred": "Secret",
+    "reason": "rule_secret",
+    "rule": "Secret"
+  },
+  {
+    "boundary": true,
+    "id": "h3-149",
+    "label": "Secret",
+    "lang": "de",
+    "model": null,
+    "pred": "Secret",
+    "reason": "rule_secret",
+    "rule": "Secret"
+  },
+  {
+    "boundary": false,
+    "id": "h3-150",
+    "label": "Secret",
+    "lang": "en",
+    "model": null,
+    "pred": "Secret",
+    "reason": "rule_secret",
+    "rule": "Secret"
+  },
+  {
+    "boundary": false,
+    "id": "h3-151",
+    "label": "Secret",
+    "lang": "en",
+    "model": null,
+    "pred": "Secret",
+    "reason": "rule_secret",
+    "rule": "Secret"
+  },
+  {
+    "boundary": true,
+    "id": "h3-152",
+    "label": "Secret",
+    "lang": "en",
+    "model": null,
+    "pred": "Secret",
+    "reason": "rule_secret",
+    "rule": "Secret"
+  },
+  {
+    "boundary": true,
+    "id": "h3-153",
+    "label": "Secret",
+    "lang": "en",
+    "model": null,
+    "pred": "Secret",
+    "reason": "rule_secret",
+    "rule": "Secret"
+  },
+  {
+    "boundary": false,
+    "id": "h3-154",
+    "label": "Secret",
+    "lang": "en",
+    "model": null,
+    "pred": "Secret",
+    "reason": "rule_secret",
+    "rule": "Secret"
+  },
+  {
+    "boundary": true,
+    "id": "h3-155",
+    "label": "Secret",
+    "lang": "en",
+    "model": null,
+    "pred": "Secret",
+    "reason": "rule_secret",
+    "rule": "Secret"
+  },
+  {
+    "boundary": true,
+    "id": "h3-156",
+    "label": "Secret",
+    "lang": "en",
+    "model": null,
+    "pred": "Secret",
+    "reason": "rule_secret",
+    "rule": "Secret"
+  },
+  {
+    "boundary": true,
+    "id": "h3-157",
+    "label": "Secret",
+    "lang": "en",
+    "model": "Secret",
+    "pred": "Secret",
+    "reason": "model_raised",
+    "rule": "Public"
+  },
+  {
+    "boundary": true,
+    "id": "h3-158",
+    "label": "Secret",
+    "lang": "en",
+    "model": null,
+    "pred": "Secret",
+    "reason": "rule_secret",
+    "rule": "Secret"
+  },
+  {
+    "boundary": true,
+    "id": "h3-159",
+    "label": "Secret",
+    "lang": "en",
+    "model": "Secret",
+    "pred": "Secret",
+    "reason": "model_raised",
+    "rule": "Public"
+  },
+  {
+    "boundary": true,
+    "id": "h3-160",
+    "label": "Secret",
+    "lang": "en",
+    "model": "Secret",
+    "pred": "Secret",
+    "reason": "model_raised",
+    "rule": "Public"
+  },
+  {
+    "boundary": true,
+    "id": "h3-161",
+    "label": "Secret",
+    "lang": "en",
+    "model": "Secret",
+    "pred": "Secret",
+    "reason": "model_raised",
+    "rule": "Public"
+  },
+  {
+    "boundary": true,
+    "id": "h3-162",
+    "label": "Secret",
+    "lang": "en",
+    "model": null,
+    "pred": "Secret",
+    "reason": "rule_secret",
+    "rule": "Secret"
+  },
+  {
+    "boundary": true,
+    "id": "h3-163",
+    "label": "Secret",
+    "lang": "en",
+    "model": null,
+    "pred": "Secret",
+    "reason": "rule_secret",
+    "rule": "Secret"
+  },
+  {
+    "boundary": true,
+    "id": "h3-164",
+    "label": "Secret",
+    "lang": "en",
+    "model": null,
+    "pred": "Secret",
+    "reason": "rule_secret",
+    "rule": "Secret"
+  },
+  {
+    "boundary": true,
+    "id": "h3-165",
+    "label": "Secret",
+    "lang": "en",
+    "model": "Secret",
+    "pred": "Secret",
+    "reason": "model_raised",
+    "rule": "Public"
+  }
+]

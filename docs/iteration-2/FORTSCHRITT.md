@@ -38,3 +38,6 @@ Egress vorher/nachher sauber; waehrend der Laeufe 2 unattribuierte :443-Treffer 
 
 ## WP3d Holdout 2 (2026-11-21, VM ~/adc-wp3c)
 165 blind erstellte Faelle, 9b unveraendert: Recall exakt 84/111 = 75,7 %, 8 Fehlrouting nach unten -> beide Schwellen verfehlt, AK-C offen. Details/Optionen in KLASSIFIZIERUNG_ERGEBNIS.md; Entscheidung Hakan noetig.
+
+## WP3e Holdout 3/4 (2026-11-21)
+Holdout 3: 86,6 %, 8 nach unten -> Begriffsfamilien + Prompt; Holdout 4 (blind): 79,8 %, 7 nach unten. AK-C weiterhin offen; Hauptursache undefinierte Grenze Confidential/Restricted (Entscheidung Hakan), siehe KLASSIFIZIERUNG_ERGEBNIS.md.

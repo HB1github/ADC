@@ -13,3 +13,6 @@
 - Empfehlung: B (keine Aufweichung der Kontrolle). Dateien liegen ungestaged im Arbeitsbaum.
 - Hakan: [ ] A  [x] B  [ ] C
 - Umgesetzt (Option B, WP3c): Platzhalter statt Literalen, Hook und `.gitleaks.toml` unveraendert; Trockenprobe mit dem Hook-Regex liefert fuer alle betroffenen Dateien keinen Treffer.
+
+## Klassifizierung: Klassendefinition fehlt (2026-11-21)
+Confidential vs. Restricted ist nirgends verbindlich definiert; blinde Holdouts 2-4 scheitern (Recall 76-80 %, 5-7 nach unten), teils wegen abweichender Labels der Ersteller. Bitte Definition mit Beispielen festlegen (v. a. Personenbezug Kunden/Dritter), dann Holdout 5. Bis dahin AK-C offen.

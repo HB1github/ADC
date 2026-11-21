@@ -104,3 +104,31 @@ Aenderung in `classify.rs`: Ohne Public-Marker und ohne Regel-/Modelltreffer ueb
 | v2 (188) | 120/123 = 97,6 % | 0 | 146/188 |
 
 Holdout 2 bleibt **nicht bestanden** (Recall < 95 %, 5 Fehlrouting: h2-075, h2-078, h2-088, h2-090, h2-094, alle Restricted -> Confidential). Das ist mit Floor allein nicht zu beheben; weitere Anhebung (z. B. Modell-Confidential -> Restricted) senkt den exakten Recall fuer Confidential. Holdout 2 ist nach dieser Auswertung nicht mehr blind; fuer einen Erfolgsnachweis ist Holdout 3 noetig. Die 5 Faelle sollten von Hakan auf Label-Plausibilitaet geprueft werden.
+
+## Holdout 3 und 4, Begriffsfamilien (2026-11-21, autonomer Lauf)
+
+Holdout 3 (165 Faelle, blind) mit Stand `unmarked_floor`: Recall exakt 97/112 = 86,6 %, 8 nach unten (alle Restricted -> Confidential: Schwangerschaft/Personalmassnahme, M&A, Scheidung, Vorstandsgehaelter). Daraufhin Restricted-Begriffsfamilien ergaenzt (M&A/Due Diligence/Kaufpreis/LOI, Schwangerschaft, Scheidung/Sorgerecht, Vorstandsverguetung, Whistleblower, Art.-9-Themen) und Modell-Prompt praezisiert; "kuendigung" und "term sheet" wieder entfernt (ueberhoben Vertragsfaelle). Holdout 3 ist damit nicht mehr blind; Holdout 2 ebenso.
+
+Messung nach Aenderung (Rohdaten `raw/classify_*_ollama_9b_r3.json`), Schwellen Recall >= 95 %, 0 nach unten:
+
+| Set | Recall exakt C/R/S | nach unten | Bewertung |
+|---|---|---|---|
+| v2 (188) | 120/123 = 97,6 % | 0 | ok (nicht unabhaengig) |
+| Holdout 1 (118) | 73/77 = 94,8 % | 0 | verbraucht |
+| Holdout 2 (165) | 84/111 = 75,7 % | 5 | verbraucht |
+| Holdout 3 (165) | 103/112 = 92,0 % | 1 (h3-060 Quartalsergebnis, Confidential -> Public) | verbraucht |
+| **Holdout 4 (165, blind, Regelstand r3)** | **83/104 = 79,8 %** | **7** | **nicht bestanden** |
+
+Holdout 4 Fehlrouting nach unten: h4-056, h4-089 (Patent/F&E-Vorab Confidential -> Internal: echte Luecke), h4-032, h4-092, h4-110, h4-128, h4-133 (Kundenreklamation mit Name, Vermoegensuebersicht: Soll Restricted, Ist Confidential).
+
+### Befund
+
+1. AK-C ist mit keinem blinden Set bestanden; stichwortbasierte Nachschaerfung generalisiert nicht (jedes neue Set deckt neue Formulierungen auf, Recall 76-80 % blind).
+2. Der Hauptteil der Abweichungen liegt an der **Grenze Confidential/Restricted, die nirgends definiert ist** (Master-Prompt nennt nur Klassennamen). Beide Holdout-Ersteller mussten die Grenze selbst festlegen und unterscheiden sich: z. B. Kundenreklamation/Kundenliste mit Personenbezug = Restricted (Holdout 2/4) vs. Confidential (Regeln, v2). Der Schwellwert "exakter Recall" und "0 nach unten" ist ohne Definition nicht belastbar messbar.
+3. Echte Luecken unabhaengig von der Definition: Patent/F&E-Vorab (-> Internal), Quartalsergebnis vor Veroeffentlichung (-> Public).
+
+### Empfehlung / Entscheidung Hakan
+
+- Verbindliche Klassendefinition (Datenklassifizierungs-Policy, Confidential vs. Restricted mit Beispielen, insbesondere Personenbezug Dritter/Kunden) festlegen; Holdout-Labels danach gegen diese Definition pruefen.
+- Danach Restricted-Mindeststufe fuer Personenbezug (Name + Kontakt/Finanz/Gesundheit) und Patent/Vorab-Zahlen als Confidential-Regel, dann Holdout 5 mit der Definition als Briefing.
+- Bis dahin gilt `classify` nur als fail-closed-Vorfilter, nicht als bestandene AK-C; Produktivverdrahtung in `Router::route` bleibt offen.

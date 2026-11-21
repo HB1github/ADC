@@ -34,3 +34,6 @@ Erstanker und Anker-Public-Key in Git (Hakan, `d2c4b63`), Freigabe-Schluessel vo
 
 ## Aufraeumen (2026-11-21)
 Hakan: "Passwort rotieren und Demo-Schluessel loeschen". Board-Passwort rotiert (`rotate_board_password.py`, neues Passwort nur per Zwischenablage an Hakan; Test: neues Passwort 200, altes 401), `demo-approver.key` und Backups per `shred` geloescht (`demo-approver.pub` = Hakans Public Key bleibt). Befund: erster Versuch scheiterte mit 403 (Origin/Adresse gemischt), ohne Aenderung.
+
+## Aufraeumen abgeschlossen (2026-11-21)
+`board.pw` in der VM entfernt (Hakan), Zwischenablage geleert, Screenshots mit Passwort geloescht (Hakan). Rotationsskript umgebaut: altes Passwort per stdin, neues nur auf stdout, keine Datei; `test_rotate_board_password.py` 4/4 (Mini-Server). Hinweis: Papierkorb des Desktops kann geloeschte Screenshots noch enthalten (leeren, Hakan).

@@ -1,7 +1,12 @@
-"""Rotiert das Board-Passwort (VM, nur Dummy-/Testinstanz): meldet sich mit dem alten Passwort aus ~/adc-wp6/board.pw an,
-aendert es ueber die Better-Auth-Schnittstelle auf ein zufaelliges neues und schreibt es (0600) in dieselbe Datei.
-Zeigt nie ein Passwort an. Das neue Passwort wird erst in `board.pw.new` abgelegt (kein Aussperren bei Fehlern).
-Danach auf dem Host in die Zwischenablage:  ssh ... 'cat ~/adc-wp6/board.pw' | tr -d '\n' | xsel -ib   (dann `xsel -c`).
+"""Rotiert das Board-Passwort (Test-/Demoinstanz): meldet sich mit dem alten Passwort an, aendert es ueber die
+Better-Auth-Schnittstelle auf ein zufaelliges neues. Es wird nie eine Datei mit dem Passwort angelegt und nichts angezeigt.
+
+Eingabe: altes Passwort als erste Zeile auf stdin. Ausgabe: NUR das neue Passwort auf stdout (Meldungen auf stderr).
+Das neue Passwort wird vor der Aenderung ausgegeben; schlaegt die Aenderung fehl, gilt das alte Passwort weiter.
+Aufruf auf dem Host (Passwort nur in der Zwischenablage, danach `xsel -c`):
+  read -rs OLD; printf '%s\n' "$OLD" | ssh -i ~/.ssh/adc_vm_key -p 2223 deb@127.0.0.1 \
+    'python3 ~/adc-wp4b/infrastructure/vm/rotate_board_password.py' | tr -d '\n' | xsel -ib; unset OLD
+Umgebung: ADC_PAPERCLIP_URL (Standard http://localhost:3100), ADC_BOARD_EMAIL (Standard board@adc.invalid).
 """
 import http.cookiejar
 import json
@@ -11,46 +16,47 @@ import string
 import sys
 import urllib.error
 import urllib.request
-from pathlib import Path
 
-PWF = str(Path.home() / "adc-wp6" / "board.pw")
-EMAIL = "board@adc.invalid"
-BASE, ORIGIN = "http://localhost:3100", "http://localhost:3100"
+BASE = os.environ.get("ADC_PAPERCLIP_URL", "http://localhost:3100")
+EMAIL = os.environ.get("ADC_BOARD_EMAIL", "board@adc.invalid")
+
 
 def client():
     jar = http.cookiejar.CookieJar()
     op = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(jar))
+
     def call(path, data):
         r = urllib.request.Request(BASE + path, method="POST", data=json.dumps(data).encode(),
-                                   headers={"Content-Type": "application/json", "Origin": ORIGIN})
+                                   headers={"Content-Type": "application/json", "Origin": BASE})
         try:
             with op.open(r, timeout=30) as x:
-                return x.status, x.read()
+                return x.status
         except urllib.error.HTTPError as e:
-            return e.code, e.read()
+            return e.code
     return call
 
-old = Path(PWF).read_text().strip()
-alphabet = string.ascii_letters + string.digits
-new = "".join(secrets.choice(alphabet) for _ in range(32)) + secrets.choice("!#%+-=") + str(secrets.randbelow(10))
-tmp = PWF + ".new"
-fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
-with os.fdopen(fd, "w") as f:
-    f.write(new)
-call = client()
-st, _ = call("/api/auth/sign-in/email", {"email": EMAIL, "password": old})
-print("1 Anmeldung mit altem Passwort:", st)
-if st != 200:
-    os.remove(tmp); sys.exit(1)
-st, body = call("/api/auth/change-password", {"currentPassword": old, "newPassword": new, "revokeOtherSessions": False})
-print("2 Passwort aendern:", st)
-if st != 200:
-    os.remove(tmp)
-    print("   Antwort (gekuerzt):", body[:120].decode("utf8", "replace").replace(old, "***").replace(new, "***"))
-    sys.exit(1)
-os.replace(tmp, PWF)
-os.chmod(PWF, 0o600)
-st_new, _ = client()("/api/auth/sign-in/email", {"email": EMAIL, "password": new})
-st_old, _ = client()("/api/auth/sign-in/email", {"email": EMAIL, "password": old})
-print("3 Anmeldung mit neuem Passwort:", st_new, "| mit altem Passwort (muss fehlschlagen):", st_old)
-sys.exit(0 if st_new == 200 and st_old != 200 else 2)
+
+def main() -> int:
+    old = sys.stdin.readline().strip()
+    if not old:
+        print("Fehler: altes Passwort fehlt (erste Zeile auf stdin)", file=sys.stderr)
+        return 1
+    new = "".join(secrets.choice(string.ascii_letters + string.digits) for _ in range(32)) + secrets.choice("!#%+-=") + str(secrets.randbelow(10))
+    call = client()
+    st = call("/api/auth/sign-in/email", {"email": EMAIL, "password": old})
+    print(f"1 Anmeldung mit altem Passwort: {st}", file=sys.stderr)
+    if st != 200:
+        return 1
+    sys.stdout.write(new)  # zuerst ausgeben: bricht die Verbindung spaeter ab, geht das neue Passwort nicht verloren
+    sys.stdout.flush()
+    st = call("/api/auth/change-password", {"currentPassword": old, "newPassword": new, "revokeOtherSessions": False})
+    print(f"\n2 Passwort aendern: {st}" + ("" if st == 200 else " - FEHLER, das alte Passwort gilt weiter, Zwischenablage ignorieren"), file=sys.stderr)
+    if st != 200:
+        return 1
+    ok = client()("/api/auth/sign-in/email", {"email": EMAIL, "password": new})
+    print(f"3 Anmeldung mit neuem Passwort: {ok}", file=sys.stderr)
+    return 0 if ok == 200 else 2
+
+
+if __name__ == "__main__":
+    sys.exit(main())

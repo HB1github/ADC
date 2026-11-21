@@ -25,7 +25,7 @@ Herunterfahren (z. B. vor einem Snapshot): `$ infrastructure/vm/adc-down.sh`.
 
 ## 3. Anmelden
 
-Mit dem Board-Konto (E-Mail `board@adc.invalid`). Das Passwort wird **nie angezeigt**, sondern direkt in die Zwischenablage kopiert (X11, `xsel`): `$ ssh -i ~/.ssh/adc_vm_key -p 2223 deb@127.0.0.1 'cat ~/adc-wp6/board.pw' | tr -d '\n' | xsel -ib`, danach im Login-Feld mit Strg+V einfuegen und die Zwischenablage leeren (`$ xsel -c`). Besser: Passwort einmal im Passwortmanager ablegen und die Datei in der VM nach dem Ablegen loeschen. Nie Screenshots mit Passwoertern, Tokens oder Einladungslinks aufbewahren oder weitergeben.
+Mit dem Board-Konto (E-Mail `board@adc.invalid`). Das Passwort liegt **nur im Passwortmanager** (Eintrag `ADC Paperclip Board`); nie anzeigen, nie in Chat, Repo, Logs oder Screenshots. Selbst registrieren geht nicht (Sign-up geschlossen, Absicht). Passwort aendern (Rotation): `infrastructure/vm/rotate_board_password.py` (Aufruf im Dateikopf; das neue Passwort landet nur in der Zwischenablage, danach in den Manager einfuegen und `xsel -c`). Passwort verloren? Siehe `docs/iteration-4/ZUGANG_WIEDERHERSTELLEN.md` (nur mit Hakans Freigabe, Snapshot vorher).
 
 ## 4. Die ADC-Seiten
 

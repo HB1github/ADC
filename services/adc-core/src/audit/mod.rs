@@ -1,3 +1,4 @@
+pub mod anchor;
 pub mod chain;
 pub mod sign;
 pub mod verify;

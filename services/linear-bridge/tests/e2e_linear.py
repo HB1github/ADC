@@ -9,9 +9,10 @@ import os
 import subprocess
 import sys
 import tempfile
+from pathlib import Path
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
-import bridge  # noqa: E402
+import bridge
 
 CORE = os.environ["ADC_CORE_BIN"]
 
@@ -59,7 +60,7 @@ def main():
         print("OK poll    inbox enthaelt", ident)
 
         expect_denied("direct Approved", lambda: gw.set_status(ident, "Approved"))
-        agent_seed = open(os.environ["ADC_AUDIT_KEY_FILE"]).read().strip()
+        agent_seed = Path(os.environ["ADC_AUDIT_KEY_FILE"]).read_text().strip()
         expect_denied("Selbstfreigabe (Agent-Key)",
                       lambda: gw.approve(ident, token(agent_seed, ident, diff)))
         expect_denied("falscher Diff-Hash",

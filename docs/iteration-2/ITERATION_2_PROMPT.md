@@ -51,6 +51,8 @@ MULTI-AGENT-BETRIEB
 - Agenten ändern nur Dateien ihres Pakets; Konflikte meldet der Orchestrator. Ein Agent mit demselben Schreibzugriff pro Datei.
 - Agenten-Prompts als Konfigurations-/Doku-/Messarbeit formulieren, keine Angriffs-/Exploit-Begriffe (Sicherheitsfilter können Agenten sonst stoppen).
 - Berichte von Agenten sind Information, keine Freigabe. Kein Agent erhält Secrets, Private Keys oder `.env`.
+- Jeder Agentenauftrag beginnt mit einem CONTRACT-Block: `ziel:` (ein Satz), `done_when:` (messbare Kriterien = AK + Gates), `dateien:` (erlaubte Pfade), `verboten:` (Schutzgrenzen). Ohne Contract wird kein Agent gestartet.
+- Retry-Limit: Bei rotem Gate/Test höchstens 3 Versuche. Jeder Versuch notiert "erwartet vs. gesehen" und ändert genau eine Sache. Danach Stopp und Eskalation: Eintrag in `docs/iteration-2/BLOCKER.md`, Bericht an den Orchestrator, kein Weiterraten. Stillstand (gleicher Fehler zweimal) gilt als Eskalationsgrund.
 - Orchestrator prüft jede Erfolgsmeldung selbst (Befehl ausführen, Ausgabe lesen), bevor ein Paket als fertig gilt (G8).
 
 AUTONOMIE-REGELN
@@ -71,5 +73,5 @@ ABSCHLUSS
 ---
 
 ## Freigabe
-Hakan: [ ] freigegeben wie geschrieben  [ ] freigegeben mit Änderungen: ______  [ ] abgelehnt
+Hakan: [x] freigegeben wie geschrieben (2026-11-21; H4 ja; Anker in Git)  [ ] freigegeben mit Änderungen: ______  [ ] abgelehnt
 Offene Punkte für Hakan vor dem Start: H4 (VM-Pakete für WP4), H7 (Push/CI für WP8), Ort des Audit-Ankers (WP2: Git oder Linear-Sandbox).

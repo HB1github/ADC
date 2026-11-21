@@ -80,7 +80,7 @@ impl LlmClient for OllamaClient {
         let v = self.post(
             "/api/generate",
             &json!({"model": model, "prompt": prompt, "stream": false, "think": false,
-                    "options": {"num_predict": 64}}),
+                    "options": {"num_predict": 64, "temperature": 0, "seed": 0}}),
         )?;
         v["response"]
             .as_str()

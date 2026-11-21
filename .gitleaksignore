@@ -1,0 +1,7 @@
+# Bekannte Test-Dummys (synthetische Beispiel-Tokens in Klassifizierer-Benchmarkdateien, Commit 787d3dd). Freigabe Hakan 2026-11-21. Nur exakte Fingerprints, keine Pfad-/Regel-Ausnahme; neue Dummy-Secrets nur per Platzhalter.
+787d3dd3fd0ac1c6ecb32fa9506859fbe185f503:tests/benchmark/cases_classify_v2.jsonl:stripe-access-token:170
+787d3dd3fd0ac1c6ecb32fa9506859fbe185f503:tests/benchmark/cases_classify_holdout.jsonl:generic-api-key:85
+787d3dd3fd0ac1c6ecb32fa9506859fbe185f503:tests/benchmark/cases_classify_holdout.jsonl:generic-api-key:91
+787d3dd3fd0ac1c6ecb32fa9506859fbe185f503:tests/benchmark/cases_classify_holdout.jsonl:generic-api-key:94
+787d3dd3fd0ac1c6ecb32fa9506859fbe185f503:tests/benchmark/cases_classify_holdout.jsonl:curl-auth-header:100
+787d3dd3fd0ac1c6ecb32fa9506859fbe185f503:tests/benchmark/cases_classify_holdout.jsonl:stripe-access-token:101

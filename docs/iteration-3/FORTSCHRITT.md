@@ -22,3 +22,6 @@ Zwei-Mitglieder-Test bestanden, Sign-up per Config geschlossen (400), Skill-Poli
 
 ## WP6 Isolation (2026-11-21, H4 freigegeben)
 Podman 5.4.2 rootless in der VM installiert (apt) und gemessen: 58-96 ms Start (Docker 119-136 ms, bwrap 2 ms), Netz none, read-only, uid 65534, CapEff 0, NoNewPrivs; ADR-0024 aktualisiert (Empfehlung: Podman als Standardstufe). microVM nicht gemessen (begruendet).
+
+## WP8 Egress erzwungen (2026-11-21, Hakan: erzwingen)
+Snapshot `adc-it3-pre-egress-2026-11-21`; VM mit `restrict=on` + `guestfwd cmd:socat` (10.0.2.100:11434). Code/Agent/egress-check auf 10.0.2.100 umgestellt, 52 Tests gruen (offline), Paperclip-Agentenlaeufe mit classify unter erzwungenem Egress OK (verify 62 Eintraege), egress-check 90 s Exit 0, pypi/github/debian blockiert. Lehre: `guestfwd tcp:` nur eine Verbindung -> `cmd:socat`. Details infrastructure/vm/README.md.

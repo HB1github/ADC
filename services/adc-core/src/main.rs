@@ -129,7 +129,7 @@ fn classify_cmd(args: &[String]) -> ExitCode {
         return ExitCode::from(2);
     };
     let text = read_stdin();
-    let url = arg(args, "--ollama").unwrap_or_else(|| "http://10.0.2.2:11434".into());
+    let url = arg(args, "--ollama").unwrap_or_else(|| "http://10.0.2.100:11434".into());
     let client = OllamaClient::new(&url, std::time::Duration::from_secs(120));
     let model: Option<&dyn LlmClient> = if args.iter().any(|a| a == "--no-model") {
         None

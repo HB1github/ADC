@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
 # Egress-Beobachtung in der VM (nur lesend, blockiert/aendert nichts).
 # Aufruf: egress-check.sh <sekunden> [logdatei]   (Intervall 0.2 s, ss -tup)
-# Allowlist: 10.0.2.2:11434 (Host-Ollama); Loopback und SSH-Serverport 22 ignoriert.
+# Allowlist: 10.0.2.100:11434 (Host-Ollama); Loopback und SSH-Serverport 22 ignoriert.
 # Scope: Prozesse der Paperclip-/Agent-Kette (SCOPE_RE); andere Prozesse nur als INFO.
 # Exit 0 = keine unerwarteten Ziele im Scope, 3 = Verstoss (G6: Abbruch + Meldung).
 # Grenze: reines Polling, Verbindungen <0,2 s koennen fehlen; kein tcpdump in der VM.
 set -u
 DUR=${1:-60}; LOG=${2:-egress-$(date +%Y%m%dT%H%M%S).log}
-ALLOW=${EGRESS_ALLOW:-"10.0.2.2:11434"}
+ALLOW=${EGRESS_ALLOW:-"10.0.2.100:11434"}
 SCOPE_RE=${SCOPE_RE:-'^(node|python3[.0-9]*|postgres|curl)$'}   # Basename von /proc/PID/exe
 END=$((SECONDS + DUR)); : >"$LOG"
 while [ $SECONDS -lt $END ]; do

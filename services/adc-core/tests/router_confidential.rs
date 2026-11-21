@@ -188,8 +188,8 @@ fn endpoint_outside_allowlist_is_blocked_and_audited() {
     for ep in [
         "http://127.0.0.1:11434",
         "https://openrouter.ai",
-        "http://10.0.2.2:11434@evil.example",
-        "http://10.0.2.2:11435",
+        "http://10.0.2.100:11434@evil.example",
+        "http://10.0.2.100:11435",
     ] {
         let m = Mock::new(ep);
         let why = denied(r.generate(

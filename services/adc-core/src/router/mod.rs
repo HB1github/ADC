@@ -11,7 +11,7 @@ use sha2::{Digest, Sha256};
 use std::time::Instant;
 
 /// Einziger erlaubter Endpoint im MVP: Host-Ollama aus der VM (QEMU-User-Netz).
-pub const HOST_OLLAMA: &str = "http://10.0.2.2:11434";
+pub const HOST_OLLAMA: &str = "http://10.0.2.100:11434";
 
 /// Tier 1/2 sind im MVP nicht aktiv (ROADMAP §2, kein Tier-2-Cloud-Modell).
 const EXTERNAL_TIERS_ACTIVE: bool = false;

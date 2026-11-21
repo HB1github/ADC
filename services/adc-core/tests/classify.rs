@@ -73,7 +73,7 @@ impl Mock {
 
 impl LlmClient for Mock {
     fn endpoint(&self) -> &str {
-        "http://10.0.2.2:11434"
+        "http://10.0.2.100:11434"
     }
     fn generate(&self, model: &str, _: &str) -> Result<String, ClientError> {
         self.calls.set(self.calls.get() + 1);
@@ -359,7 +359,7 @@ fn measure_cases() {
     let cases = std::env::var("ADC_CLASSIFY_CASES").unwrap();
     let out = std::env::var("ADC_CLASSIFY_OUT").unwrap();
     let mode = std::env::var("ADC_CLASSIFY_MODE").unwrap_or_else(|_| "ollama".into());
-    let host = std::env::var("ADC_OLLAMA").unwrap_or_else(|_| "http://10.0.2.2:11434".into());
+    let host = std::env::var("ADC_OLLAMA").unwrap_or_else(|_| "http://10.0.2.100:11434".into());
     let client = OllamaClient::new(&host, Duration::from_secs(60));
     let f = fx();
     let mut rows = vec![];

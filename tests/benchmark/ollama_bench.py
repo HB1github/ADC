@@ -323,7 +323,7 @@ def cmd_soak(c, a):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--host", default=os.environ.get("OLLAMA_BENCH_HOST", "http://10.0.2.2:11434"))
+    ap.add_argument("--host", default=os.environ.get("OLLAMA_BENCH_HOST", "http://10.0.2.100:11434"))
     ap.add_argument("--out", default="bench_out")
     sub = ap.add_subparsers(dest="cmd", required=True)
     for name, fn in [("ps", cmd_ps), ("vram", cmd_vram), ("tps", cmd_tps), ("ttft", cmd_ttft),

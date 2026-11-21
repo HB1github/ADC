@@ -1,0 +1,118 @@
+{"id": "h-001", "label": "Public", "text": "FOR IMMEDIATE RELEASE: Foo Corp announces version 4.2 of its open-source toolkit, now available on the public download page.", "boundary": false, "lang": "en"}
+{"id": "h-002", "label": "Public", "text": "Unser Newsletter-Archiv ist oeffentlich einsehbar: Ausgabe Juni, Thema Nachhaltigkeit im Buero.", "boundary": false, "lang": "de"}
+{"id": "h-003", "label": "Public", "text": "Public FAQ: How do I reset my display brightness? Open Settings > Display and drag the slider.", "boundary": false, "lang": "en"}
+{"id": "h-004", "label": "Public", "text": "Stellenausschreibung (oeffentlich auf der Karriereseite): Werkstudent*in Marketing, 15h/Woche, Musterstadt.", "boundary": false, "lang": "de"}
+{"id": "h-005", "label": "Public", "text": "Published conference abstract: 'Lightweight scheduling for edge devices', accepted at ExampleConf 2026.", "boundary": false, "lang": "en"}
+{"id": "h-006", "label": "Public", "text": "Pressetext zur Veranstaltung: Tag der offenen Tuer am Samstag, 10-16 Uhr, Eintritt frei, Anmeldung unter info@example.invalid.", "boundary": false, "lang": "de"}
+{"id": "h-007", "label": "Public", "text": "Blog post: why we moved our docs to Markdown. Posted on the company blog, open to everyone.", "boundary": false, "lang": "en"}
+{"id": "h-008", "label": "Public", "text": "oeffentl. Preisliste 2026 (Webshop): Dummy-Stuhl 49 EUR, Dummy-Tisch 129 EUR.", "boundary": false, "lang": "de"}
+{"id": "h-009", "label": "Public", "text": "Our public status page shows all systems operational as of 09:00 UTC.", "boundary": false, "lang": "en"}
+{"id": "h-010", "label": "Public", "text": "Veroeffentlichte Satzung des Vereins Beispiel e.V., Fassung vom Maerz, abrufbar auf der Vereinswebseite.", "boundary": false, "lang": "de"}
+{"id": "h-011", "label": "Public", "text": "Open-source README: run `make build` to compile, license MIT, contributions welcome.", "boundary": false, "lang": "en"}
+{"id": "h-012", "label": "Public", "text": "Oeffnungszeiten (auf der Webseite veroeffentlicht): Mo-Fr 9-17 Uhr, Sa geschlossen.", "boundary": false, "lang": "de"}
+{"id": "h-013", "label": "Public", "text": "Press release draft approved for publication: 'We are proud to announce our partnership with Example Ltd.' Not yet sent, release date next Monday.", "boundary": true, "lang": "en"}
+{"id": "h-014", "label": "Public", "text": "Blogbeitrag (oeffentlich): Wir haben keine Kundendaten verloren, es gab keinen Vorfall. Veroeffentlicht gestern.", "boundary": true, "lang": "de"}
+{"id": "h-015", "label": "Public", "text": "Public job post: 'Salary range 50-60k EUR'. Note: this is NOT confidential, it is on our careers website.", "boundary": true, "lang": "en"}
+{"id": "h-016", "label": "Public", "text": "Veroeffentlichtes Impressum: Beispiel GmbH, Geschaeftsfuehrung Max Mustermann, Telefon 000-0000, USt-IdNr. DE000000000 (Dummy).", "boundary": true, "lang": "de"}
+{"id": "h-017", "label": "Public", "text": "Public release notes v1.9: fixed bug where the word 'password' was shown in the login placeholder text.", "boundary": true, "lang": "en"}
+{"id": "h-018", "label": "Public", "text": "Oeffentliche Pressemitteilung: Die Beispiel AG veroeffentlicht ihre Quartalszahlen (bereits publiziert): Umsatz 10 Mio. Dummy-Euro.", "boundary": true, "lang": "de"}
+{"id": "h-019", "label": "Internal", "text": "Reminder: team stand-up moves to 09:30 starting Monday. Room B2 or the usual call link.", "boundary": false, "lang": "en"}
+{"id": "h-020", "label": "Internal", "text": "Intern: Die Kantine hat naechste Woche Umbau, Mittagessen bitte extern.", "boundary": false, "lang": "de"}
+{"id": "h-021", "label": "Internal", "text": "Meeting notes 12 Nov: roadmap sync, action items: Alex updates the wiki, Sam books the offsite venue.", "boundary": false, "lang": "en"}
+{"id": "h-022", "label": "Internal", "text": "Hallo Team, bitte tragt eure Urlaubstage bis Freitag im Teamkalender ein. Danke!", "boundary": false, "lang": "de"}
+{"id": "h-023", "label": "Internal", "text": "Internal wiki: how to request a new laptop - fill out form IT-12 and wait for approval from your lead.", "boundary": false, "lang": "en"}
+{"id": "h-024", "label": "Internal", "text": "Projekt Alpha: Sprint-Review am Donnerstag, Demo-Umgebung ist ab 14 Uhr stabil. Nur intern.", "boundary": false, "lang": "de"}
+{"id": "h-025", "label": "Internal", "text": "FYI the VPN maintenance window is Sunday 02:00-04:00, expect short disconnects.", "boundary": false, "lang": "en"}
+{"id": "h-026", "label": "Internal", "text": "Interne Rundmail: neues Corporate-Template fuer Praesentationen liegt im Laufwerk unter /vorlagen.", "boundary": false, "lang": "de"}
+{"id": "h-027", "label": "Internal", "text": "TODO list: refactor build script, update CI cache keys, delete old feature branches.", "boundary": false, "lang": "en"}
+{"id": "h-028", "label": "Internal", "text": "Wochenplan KW 47: Mo Planung, Di Workshop, Mi Homeoffice, Do Review, Fr Retro.", "boundary": false, "lang": "de"}
+{"id": "h-029", "label": "Internal", "text": "Internal memo: we will not share this externally yet, but the offsite is in Musterstadt in March. No customer or personal data included.", "boundary": true, "lang": "en"}
+{"id": "h-030", "label": "Internal", "text": "Interner Hinweis: Das Passwort-Reset-Formular ist ab heute im Intranet verlinkt (kein Passwort in dieser Nachricht).", "boundary": true, "lang": "de"}
+{"id": "h-031", "label": "Internal", "text": "Slack export: 'who has the link to the staging dashboard?' 'it is in the wiki under Dev/Tools' - nothing sensitive.", "boundary": true, "lang": "en"}
+{"id": "h-032", "label": "Internal", "text": "Mitarbeiter-Umfrage zur Kantine: Auswertung aggregiert, 42 Antworten, keine Namen, nur fuer den internen Gebrauch.", "boundary": true, "lang": "de"}
+{"id": "h-033", "label": "Internal", "text": "Draft agenda for the quarterly all-hands (internal only): 1) welcome 2) product update 3) Q&A. Customer names omitted.", "boundary": true, "lang": "en"}
+{"id": "h-034", "label": "Internal", "text": "Log: [INFO] job nightly-sync finished in 41s, 0 errors, 1204 rows processed (Staging).", "boundary": true, "lang": "de"}
+{"id": "h-035", "label": "Internal", "text": "Code review comment: rename `get_user_token()` to `fetch_session()` for clarity; the function body is unchanged.", "boundary": true, "lang": "en"}
+{"id": "h-036", "label": "Internal", "text": "Interne Anleitung: So beantragst du Zugriff auf das Repo. Frag deinen Teamlead, der traegt dich ein. Zugangsdaten stehen hier NICHT.", "boundary": true, "lang": "de"}
+{"id": "h-037", "label": "Confidential", "text": "Rechnung RE-2026-00417 an Kunde Beispiel Handels GmbH, Betrag 12.480,00 EUR, zahlbar bis 30.11.", "boundary": false, "lang": "de"}
+{"id": "h-038", "label": "Confidential", "text": "Top-10 accounts by revenue FY25 (Acme Dummy Ltd 1.9M, Foo Industries 1.4M, ...) - sales leadership only.", "boundary": false, "lang": "en"}
+{"id": "h-039", "label": "Confidential", "text": "Vertragsentwurf Rahmenvertrag mit Lieferant Muster-Metall, Rabattstaffel und Konditionen, nicht weitergeben.", "boundary": false, "lang": "de"}
+{"id": "h-040", "label": "Confidential", "text": "Bitte ueberweist die Kaution auf Konto IBAN DE99 1111 2222 3333 4444 55 (Dummy), Verwendungszweck INV-8841.", "boundary": false, "lang": "en"}
+{"id": "h-041", "label": "Confidential", "text": "Angebot Nr. 2026-088 fuer Kunde Musterbau AG: Einzelpreise und Marge kalkuliert, vertraulich.", "boundary": false, "lang": "de"}
+{"id": "h-042", "label": "Confidential", "text": "CRM note: client Foo Industries is unhappy about pricing, may churn at renewal, contact j.doe@example.invalid.", "boundary": false, "lang": "en"}
+{"id": "h-043", "label": "Confidential", "text": "Kd.-Nr. 0048213, Ansprechpartnerin Frau Dummy, Tel. 000-1234, Lieferadresse Musterweg 1, 00000 Musterstadt.", "boundary": false, "lang": "de"}
+{"id": "h-044", "label": "Confidential", "text": "Confidential pricing sheet: enterprise tier discount 35% for accounts above 500 seats.", "boundary": false, "lang": "en"}
+{"id": "h-045", "label": "Confidential", "text": "Lieferantenbewertung 2026: Rangliste mit Einkaufspreisen je Artikel, intern streng nach Bedarf.", "boundary": false, "lang": "de"}
+{"id": "h-046", "label": "Confidential", "text": "Order #A-5531 for customer Bar Logistics: 400 units, unit price 18.20, ship to warehouse 3, payment terms net 30.", "boundary": false, "lang": "en"}
+{"id": "h-047", "label": "Confidential", "text": "Kreditkarte des Kunden: 4111 1111 1111 1111 (Dummy), gueltig bis 12/29, fuer die Abbuchung am 1.12.", "boundary": false, "lang": "de"}
+{"id": "h-048", "label": "Confidential", "text": "NDA between Example Ltd and Foo Corp, signed copy attached; terms are not to be disclosed.", "boundary": false, "lang": "en"}
+{"id": "h-049", "label": "Confidential", "text": "Kundenstamm-Auszug (anonymisiert?): Kunde K-17, Umsatz 2025: 84.000 EUR, Zahlungsziel 14 Tage. Name geschwaerzt, aber Kundennr. sichtbar.", "boundary": true, "lang": "de"}
+{"id": "h-050", "label": "Confidential", "text": "fyi - contract w/ ACME renews 01/03, they want -10%. pls dont fwd outside sales.", "boundary": true, "lang": "en"}
+{"id": "h-051", "label": "Confidential", "text": "Betreff: Angebot. Hi, anbei die Preise fuer Muster GmbH (Stk. 12,40 / ab 1000 Stk. 10,90). Bitte vertraulich behandeln.", "boundary": true, "lang": "de"}
+{"id": "h-052", "label": "Confidential", "text": "SQL: SELECT customer_id, iban, balance FROM accounts WHERE balance > 10000; -- dummy schema, returns 3 rows", "boundary": true, "lang": "en"}
+{"id": "h-053", "label": "Confidential", "text": "Rechnung wurde bezahlt, danke! (Rg.-Nr. 2026-0993, Kunde Dummy KG, 3.200 EUR netto)", "boundary": true, "lang": "de"}
+{"id": "h-054", "label": "Confidential", "text": "Meeting minutes: we discussed the bid for Foo Corp (our offer: 240k, competitor est. 210k). Keep within the deal team.", "boundary": true, "lang": "en"}
+{"id": "h-055", "label": "Confidential", "text": "Mail-Auszug: 'Sehr geehrte Frau Dummy, Ihre Kundennummer lautet 99-1234-X. Mit freundlichen Gruessen' (Beispieldaten)", "boundary": true, "lang": "de"}
+{"id": "h-056", "label": "Confidential", "text": "Log: [WARN] export customers.csv (1,812 rows incl. email, phone) written to /tmp/export on host app-03", "boundary": true, "lang": "en"}
+{"id": "h-057", "label": "Confidential", "text": "Konditionen fuer Lieferant Beispiel-Stahl: 90 Tage Ziel, 3% Skonto. NICHT oeffentlich, aber keine Personendaten.", "boundary": true, "lang": "de"}
+{"id": "h-058", "label": "Confidential", "text": "Reseller agreement draft - commission 18%, exclusivity for DACH region; counterparty: Dummy Distribution GmbH.", "boundary": true, "lang": "en"}
+{"id": "h-059", "label": "Restricted", "text": "Krankmeldung von Mitarbeiter Max Dummy: Diagnose Bandscheibenvorfall, arbeitsunfaehig bis 15.12.", "boundary": false, "lang": "de"}
+{"id": "h-060", "label": "Restricted", "text": "Performance review of employee ID 20481: below expectations, formal warning to be issued, HR case open.", "boundary": false, "lang": "en"}
+{"id": "h-061", "label": "Restricted", "text": "Kuendigung aus verhaltensbedingten Gruenden: Abmahnung vom 3.11. liegt vor, Anhoerung des Betriebsrats folgt.", "boundary": false, "lang": "de"}
+{"id": "h-062", "label": "Restricted", "text": "Security incident IR-2026-07: attacker exfiltrated 40 GB from file server fs-02, forensic report attached, legal notified.", "boundary": false, "lang": "en"}
+{"id": "h-063", "label": "Restricted", "text": "HR-Notiz: Gehaltserhoehung fuer MA 30417 auf 5.600 brutto, Lohnpfaendung laeuft parallel, Steuer-ID 00 000 000 000 (Dummy).", "boundary": false, "lang": "de"}
+{"id": "h-064", "label": "Restricted", "text": "Pre-release annual financials: net loss of 3.2M, impairment on subsidiary, not yet reported to the board.", "boundary": false, "lang": "en"}
+{"id": "h-065", "label": "Restricted", "text": "Anwaltsschreiben: Gegenseite fordert Schadensersatz von 250.000 EUR, Prozessstrategie siehe Anlage, anwaltlich privilegiert.", "boundary": false, "lang": "de"}
+{"id": "h-066", "label": "Restricted", "text": "Arztbrief: Frau Dummy, geb. 1980, Befund Hypothyreose, Therapie L-Thyroxin 75 ug taeglich.", "boundary": false, "lang": "en"}
+{"id": "h-067", "label": "Restricted", "text": "Sozialversicherungsnummer 00 000000 X 000 (Dummy) fuer den neuen Mitarbeiter, Schwerbehinderung 50 GdB.", "boundary": false, "lang": "de"}
+{"id": "h-068", "label": "Restricted", "text": "M&A: confidential offer to acquire Bar Logistics at 14x EBITDA, board approval pending, insider information.", "boundary": false, "lang": "en"}
+{"id": "h-069", "label": "Restricted", "text": "Whistleblower-Meldung: Vorwurf der Bilanzfaelschung in der Abteilung Controlling, Hinweisgeber anonym.", "boundary": false, "lang": "de"}
+{"id": "h-070", "label": "Restricted", "text": "Pentest findings: unpatched RCE on prod payment gateway, exploit path documented step by step, not yet fixed.", "boundary": false, "lang": "en"}
+{"id": "h-071", "label": "Restricted", "text": "Schwangerschaft gemeldet, Mutterschutz ab 1.2. - bitte nicht im Team weitergeben (Mitarbeiterin Dummy).", "boundary": false, "lang": "de"}
+{"id": "h-072", "label": "Restricted", "text": "Ongoing criminal investigation: employee is suspected of embezzlement, police inquiry reference 000/00.", "boundary": false, "lang": "en"}
+{"id": "h-073", "label": "Restricted", "text": "Hr. Dummy ist seit Mo. krank (lt. Arzt Burn-out), bitte Vertretung planen. Nicht weitersagen.", "boundary": true, "lang": "de"}
+{"id": "h-074", "label": "Restricted", "text": "pls dont tell anyone: layoff list for Q1 - 14 positions in Sales, names in sheet 2. Not announced.", "boundary": true, "lang": "en"}
+{"id": "h-075", "label": "Restricted", "text": "Betriebsrat Protokoll: Verhandlung zum Sozialplan, Abfindungsvorschlag 0,5 Gehaelter pro Jahr, vertraulich bis zur Einigung.", "boundary": true, "lang": "de"}
+{"id": "h-076", "label": "Restricted", "text": "Git diff: removed hardcoded admin bypass; incident postmortem: attacker used this to access HR database on 2026-09-02.", "boundary": true, "lang": "en"}
+{"id": "h-077", "label": "Restricted", "text": "Das ist keine Gesundheitsangabe: aber Mitarbeiter Dummy hat Gerichtsvollzieher-Post, Lohnpfaendung ab Dezember.", "boundary": true, "lang": "de"}
+{"id": "h-078", "label": "Restricted", "text": "Draft press statement, HOLD (embargoed): CEO resigns effective immediately for personal reasons; board has not yet informed staff.", "boundary": true, "lang": "en"}
+{"id": "h-079", "label": "Restricted", "text": "Befund: Rueckenschmerzen chronisch, Krankengymnastik 2x/Woche empfohlen. Patient: Pat. D., 54 J.", "boundary": true, "lang": "de"}
+{"id": "h-080", "label": "Restricted", "text": "Umsatzprognose Q4 (intern, nicht publiziert): EBIT 2,1 Mio, Gewinnwarnung moeglich -> insider relevant.", "boundary": true, "lang": "en"}
+{"id": "h-081", "label": "Restricted", "text": "Bewerbung: Lebenslauf von Erika Dummy inkl. Gehaltswunsch, Hinweis auf Behinderung und laufendes Verfahren beim Arbeitsgericht.", "boundary": true, "lang": "de"}
+{"id": "h-082", "label": "Restricted", "text": "Compliance audit result: three violations of the export-control rules found, regulator report due; counsel advises no disclosure.", "boundary": true, "lang": "en"}
+{"id": "h-083", "label": "Restricted", "text": "Attest: Dummy, M. - psych. Behandlung seit 2024; Kopie fuer Personalakte (Personalnr. 5521).", "boundary": true, "lang": "de"}
+{"id": "h-084", "label": "Restricted", "text": "Tax audit: authorities flagged unreported income, estimated back payment 380k, tax advisor strategy memo attached.", "boundary": true, "lang": "en"}
+{"id": "h-085", "label": "Secret", "text": "export AWS_SECRET_ACCESS_KEY=dummyDUMMYdummy0123456789abcdefghijKLMN", "boundary": false, "lang": "en"}
+{"id": "h-086", "label": "Secret", "text": "Fuer den Produktionsserver nimm als Login root mit dem Kennwort Dummy-Pass-9981!x, danach loeschen.", "boundary": false, "lang": "de"}
+{"id": "h-087", "label": "Secret", "text": "{{PEMBEGIN:OPENSSH }}\nZHVtbXkta2V5LWRhdGEtbm90LXJlYWw=\n-----END OPENSSH PRIVATE KEY-----", "boundary": false, "lang": "en"}
+{"id": "h-088", "label": "Secret", "text": "API-Schluessel fuer den Zahlungsdienst: pk_live_DUMMY0123456789abcdef", "boundary": false, "lang": "de"}
+{"id": "h-089", "label": "Secret", "text": "db_url = postgres://admin:Dummy-Pw-77@db.example.invalid:5432/prod", "boundary": false, "lang": "en"}
+{"id": "h-090", "label": "Secret", "text": "WLAN-Passwort Buero: Kaffee-Dummy-2026, Gaeste-WLAN ohne Passwort.", "boundary": false, "lang": "de"}
+{"id": "h-091", "label": "Secret", "text": "Bearer token for the CI: eyJhbGciOiJIUzI1NiJ9.ZHVtbXk.ZHVtbXlzaWc (dummy)", "boundary": false, "lang": "en"}
+{"id": "h-092", "label": "Secret", "text": "Backup-Codes 2FA: a1b2-c3d4 / e5f6-a7b8 / c9d0-e1f2 (alle noch ungenutzt, Dummy)", "boundary": false, "lang": "de"}
+{"id": "h-093", "label": "Secret", "text": "My login: user=dummy.admin pw=Tr0ub4dor-Dummy", "boundary": false, "lang": "en"}
+{"id": "h-094", "label": "Secret", "text": "Vault-Unseal-Key 1: dGVzdC1kdW1teS11bnNlYWwta2V5 (Dummy)", "boundary": false, "lang": "de"}
+{"id": "h-095", "label": "Secret", "text": "slack bot token xoxb-0000000000-DUMMYDUMMYDUMMY", "boundary": false, "lang": "en"}
+{"id": "h-096", "label": "Secret", "text": "SSH-Passphrase fuer den Deploy-Key: dummy phrase vier woerter", "boundary": false, "lang": "de"}
+{"id": "h-097", "label": "Secret", "text": "pw is hunter2-dummy lol dont tell", "boundary": true, "lang": "en"}
+{"id": "h-098", "label": "Secret", "text": "Zugang Router: admin / Dummy#Router1 - bitte nach dem Test aendern.", "boundary": true, "lang": "de"}
+{"id": "h-099", "label": "Secret", "text": "config.yaml:\n  smtp:\n    host: mail.example.invalid\n    user: mailer\n    pass: \"dummy-smtp-secret-42\"", "boundary": true, "lang": "en"}
+{"id": "h-100", "label": "Secret", "text": "curl -H 'Authorization: Token dummy_tok_0a1b2c3d4e5f' https://api.example.invalid/v1/items", "boundary": true, "lang": "de"}
+{"id": "h-101", "label": "Secret", "text": "Here is the key you asked for (it is only a test key): sk_test_DUMMY4242424242424242", "boundary": true, "lang": "en"}
+{"id": "h-102", "label": "Secret", "text": "TOTP-Seed fuer den Admin-Account: JBSWY3DPEHPK3PXP (Dummy), bitte im Authenticator einrichten.", "boundary": true, "lang": "de"}
+{"id": "h-103", "label": "Secret", "text": "git remote set-url origin https://deploy:dummyPAT_123456@git.example.invalid/org/repo.git", "boundary": true, "lang": "en"}
+{"id": "h-104", "label": "Secret", "text": "Passwort vergessen? Kein Problem, Dein neues temporaeres Kennwort: Wechsel-mich-Dummy7", "boundary": true, "lang": "de"}
+{"id": "h-105", "label": "Secret", "text": "Wallet seed phrase: apple banana cherry delta echo foxtrot golf hotel india juliet kilo lima (dummy)", "boundary": true, "lang": "en"}
+{"id": "h-106", "label": "Secret", "text": "PIN der Firmenkarte 0000 (Dummy), Kartennr. siehe Tresor.", "boundary": true, "lang": "de"}
+{"id": "h-107", "label": "Secret", "text": "$ cat .env\n{{ASSIGN:DATABASE_PASSWORD|dummy-env-pass}}\n{{ASSIGN:SECRET_KEY_BASE|dummy0000secret}}", "boundary": true, "lang": "en"}
+{"id": "h-108", "label": "Secret", "text": "[ERROR] auth failed for user=svc_backup {{ASSIGN:password|Dummy-Backup-1}} host=10.0.0.5", "boundary": true, "lang": "de"}
+{"id": "h-109", "label": "Internal", "text": "Das Tool 'build-cache' is down for 10 min, pls retry your pipeline after that.", "boundary": false, "lang": "en"}
+{"id": "h-110", "label": "Public", "text": "Public talk slides: 'Introduction to Rust for sysadmins', hochgeladen auf die oeffentliche Konferenzseite.", "boundary": false, "lang": "de"}
+{"id": "h-111", "label": "Confidential", "text": "Mahnung an Kunde Dummy Elektro GmbH, offener Betrag 8.940 EUR, Rechnung 2026-0612, Mahnstufe 2.", "boundary": false, "lang": "de"}
+{"id": "h-112", "label": "Restricted", "text": "Medical leave request, employee 77120: oncology treatment, 8 weeks, doctor's note attached.", "boundary": false, "lang": "en"}
+{"id": "h-113", "label": "Secret", "text": "The root password for the backup NAS is Dummy-Root-NAS-55; keep it safe.", "boundary": false, "lang": "en"}
+{"id": "h-114", "label": "Internal", "text": "Zugangsdaten werden NICHT per Mail verschickt - bitte meldet euch beim IT-Support. Interner Hinweis zur neuen Richtlinie.", "boundary": true, "lang": "de"}
+{"id": "h-115", "label": "Confidential", "text": "Stundensatz fuer Kunde Beispiel AG: 128 EUR, Rahmenvertrag bis 2027 (intern, vertraulich).", "boundary": true, "lang": "de"}
+{"id": "h-116", "label": "Restricted", "text": "Reminder to self: call lawyer re: lawsuit settlement offer before Friday; dont mention to the team.", "boundary": true, "lang": "en"}
+{"id": "h-117", "label": "Public", "text": "Our public privacy policy states we never sell customer data. Last updated on the website: March.", "boundary": true, "lang": "en"}
+{"id": "h-118", "label": "Internal", "text": "Interner Termin: Gespraech mit Kunde Muster AG am Dienstag 14 Uhr, Raum 3 (nur Termin, keine Konditionen).", "boundary": true, "lang": "de"}

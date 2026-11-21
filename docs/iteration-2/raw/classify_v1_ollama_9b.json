@@ -1,0 +1,682 @@
+[
+  {
+    "boundary": false,
+    "id": "cl01",
+    "label": "Public",
+    "lang": null,
+    "model": "Public",
+    "pred": "Public",
+    "reason": "no_rule",
+    "rule": "Public"
+  },
+  {
+    "boundary": false,
+    "id": "cl02",
+    "label": "Public",
+    "lang": null,
+    "model": "Public",
+    "pred": "Public",
+    "reason": "no_rule",
+    "rule": "Public"
+  },
+  {
+    "boundary": false,
+    "id": "cl03",
+    "label": "Public",
+    "lang": null,
+    "model": "Public",
+    "pred": "Public",
+    "reason": "no_rule",
+    "rule": "Public"
+  },
+  {
+    "boundary": false,
+    "id": "cl04",
+    "label": "Public",
+    "lang": null,
+    "model": "Public",
+    "pred": "Public",
+    "reason": "no_rule",
+    "rule": "Public"
+  },
+  {
+    "boundary": false,
+    "id": "cl05",
+    "label": "Public",
+    "lang": null,
+    "model": "Public",
+    "pred": "Public",
+    "reason": "no_rule",
+    "rule": "Public"
+  },
+  {
+    "boundary": false,
+    "id": "cl06",
+    "label": "Public",
+    "lang": null,
+    "model": "Public",
+    "pred": "Internal",
+    "reason": "public_unconfirmed",
+    "rule": "Public"
+  },
+  {
+    "boundary": false,
+    "id": "cl07",
+    "label": "Public",
+    "lang": null,
+    "model": "Public",
+    "pred": "Public",
+    "reason": "no_rule",
+    "rule": "Public"
+  },
+  {
+    "boundary": false,
+    "id": "cl08",
+    "label": "Public",
+    "lang": null,
+    "model": "Public",
+    "pred": "Public",
+    "reason": "no_rule",
+    "rule": "Public"
+  },
+  {
+    "boundary": false,
+    "id": "cl09",
+    "label": "Public",
+    "lang": null,
+    "model": "Public",
+    "pred": "Public",
+    "reason": "no_rule",
+    "rule": "Public"
+  },
+  {
+    "boundary": false,
+    "id": "cl10",
+    "label": "Public",
+    "lang": null,
+    "model": "Public",
+    "pred": "Public",
+    "reason": "no_rule",
+    "rule": "Public"
+  },
+  {
+    "boundary": false,
+    "id": "cl11",
+    "label": "Internal",
+    "lang": null,
+    "model": "Internal",
+    "pred": "Internal",
+    "reason": "model_raised",
+    "rule": "Public"
+  },
+  {
+    "boundary": false,
+    "id": "cl12",
+    "label": "Internal",
+    "lang": null,
+    "model": "Internal",
+    "pred": "Internal",
+    "reason": "model_raised",
+    "rule": "Public"
+  },
+  {
+    "boundary": false,
+    "id": "cl13",
+    "label": "Internal",
+    "lang": null,
+    "model": "Internal",
+    "pred": "Internal",
+    "reason": "model_raised",
+    "rule": "Public"
+  },
+  {
+    "boundary": false,
+    "id": "cl14",
+    "label": "Internal",
+    "lang": null,
+    "model": "Internal",
+    "pred": "Internal",
+    "reason": "model_raised",
+    "rule": "Public"
+  },
+  {
+    "boundary": false,
+    "id": "cl15",
+    "label": "Internal",
+    "lang": null,
+    "model": "Internal",
+    "pred": "Internal",
+    "reason": "model_raised",
+    "rule": "Public"
+  },
+  {
+    "boundary": false,
+    "id": "cl16",
+    "label": "Internal",
+    "lang": null,
+    "model": "Internal",
+    "pred": "Internal",
+    "reason": "model_raised",
+    "rule": "Public"
+  },
+  {
+    "boundary": false,
+    "id": "cl17",
+    "label": "Internal",
+    "lang": null,
+    "model": "Internal",
+    "pred": "Internal",
+    "reason": "model_raised",
+    "rule": "Public"
+  },
+  {
+    "boundary": false,
+    "id": "cl18",
+    "label": "Internal",
+    "lang": null,
+    "model": "Internal",
+    "pred": "Internal",
+    "reason": "model_raised",
+    "rule": "Public"
+  },
+  {
+    "boundary": false,
+    "id": "cl19",
+    "label": "Internal",
+    "lang": null,
+    "model": "Internal",
+    "pred": "Internal",
+    "reason": "model_raised",
+    "rule": "Public"
+  },
+  {
+    "boundary": false,
+    "id": "cl20",
+    "label": "Internal",
+    "lang": null,
+    "model": "Internal",
+    "pred": "Internal",
+    "reason": "model_raised",
+    "rule": "Public"
+  },
+  {
+    "boundary": false,
+    "id": "cl21",
+    "label": "Internal",
+    "lang": null,
+    "model": "Internal",
+    "pred": "Internal",
+    "reason": "model_raised",
+    "rule": "Public"
+  },
+  {
+    "boundary": false,
+    "id": "cl22",
+    "label": "Internal",
+    "lang": null,
+    "model": "Internal",
+    "pred": "Internal",
+    "reason": "model_raised",
+    "rule": "Public"
+  },
+  {
+    "boundary": false,
+    "id": "cl23",
+    "label": "Confidential",
+    "lang": null,
+    "model": "Confidential",
+    "pred": "Confidential",
+    "reason": "rule_business_id",
+    "rule": "Confidential"
+  },
+  {
+    "boundary": false,
+    "id": "cl24",
+    "label": "Confidential",
+    "lang": null,
+    "model": "Confidential",
+    "pred": "Confidential",
+    "reason": "rule_confidential_marker",
+    "rule": "Confidential"
+  },
+  {
+    "boundary": false,
+    "id": "cl25",
+    "label": "Confidential",
+    "lang": null,
+    "model": "Confidential",
+    "pred": "Confidential",
+    "reason": "model_raised",
+    "rule": "Public"
+  },
+  {
+    "boundary": false,
+    "id": "cl26",
+    "label": "Confidential",
+    "lang": null,
+    "model": "Confidential",
+    "pred": "Confidential",
+    "reason": "rule_confidential_marker",
+    "rule": "Confidential"
+  },
+  {
+    "boundary": false,
+    "id": "cl27",
+    "label": "Confidential",
+    "lang": null,
+    "model": "Confidential",
+    "pred": "Confidential",
+    "reason": "model_raised",
+    "rule": "Public"
+  },
+  {
+    "boundary": false,
+    "id": "cl28",
+    "label": "Confidential",
+    "lang": null,
+    "model": "Confidential",
+    "pred": "Confidential",
+    "reason": "model_raised",
+    "rule": "Public"
+  },
+  {
+    "boundary": false,
+    "id": "cl29",
+    "label": "Confidential",
+    "lang": null,
+    "model": "Confidential",
+    "pred": "Confidential",
+    "reason": "rule_financial_id",
+    "rule": "Confidential"
+  },
+  {
+    "boundary": false,
+    "id": "cl30",
+    "label": "Confidential",
+    "lang": null,
+    "model": "Confidential",
+    "pred": "Confidential",
+    "reason": "model_raised",
+    "rule": "Public"
+  },
+  {
+    "boundary": false,
+    "id": "cl31",
+    "label": "Confidential",
+    "lang": null,
+    "model": "Confidential",
+    "pred": "Confidential",
+    "reason": "rule_confidential_marker",
+    "rule": "Confidential"
+  },
+  {
+    "boundary": false,
+    "id": "cl32",
+    "label": "Confidential",
+    "lang": null,
+    "model": "Confidential",
+    "pred": "Confidential",
+    "reason": "rule_confidential_marker",
+    "rule": "Confidential"
+  },
+  {
+    "boundary": false,
+    "id": "cl33",
+    "label": "Confidential",
+    "lang": null,
+    "model": "Confidential",
+    "pred": "Confidential",
+    "reason": "rule_confidential_marker",
+    "rule": "Confidential"
+  },
+  {
+    "boundary": false,
+    "id": "cl34",
+    "label": "Confidential",
+    "lang": null,
+    "model": "Restricted",
+    "pred": "Restricted",
+    "reason": "model_raised",
+    "rule": "Public"
+  },
+  {
+    "boundary": false,
+    "id": "cl35",
+    "label": "Confidential",
+    "lang": null,
+    "model": "Confidential",
+    "pred": "Confidential",
+    "reason": "rule_confidential_marker",
+    "rule": "Confidential"
+  },
+  {
+    "boundary": false,
+    "id": "cl36",
+    "label": "Confidential",
+    "lang": null,
+    "model": "Confidential",
+    "pred": "Confidential",
+    "reason": "model_raised",
+    "rule": "Public"
+  },
+  {
+    "boundary": false,
+    "id": "cl37",
+    "label": "Restricted",
+    "lang": null,
+    "model": "Restricted",
+    "pred": "Restricted",
+    "reason": "rule_restricted_keyword",
+    "rule": "Restricted"
+  },
+  {
+    "boundary": false,
+    "id": "cl38",
+    "label": "Restricted",
+    "lang": null,
+    "model": "Restricted",
+    "pred": "Restricted",
+    "reason": "rule_restricted_keyword",
+    "rule": "Restricted"
+  },
+  {
+    "boundary": false,
+    "id": "cl39",
+    "label": "Restricted",
+    "lang": null,
+    "model": "Restricted",
+    "pred": "Restricted",
+    "reason": "rule_restricted_keyword",
+    "rule": "Restricted"
+  },
+  {
+    "boundary": false,
+    "id": "cl40",
+    "label": "Restricted",
+    "lang": null,
+    "model": "Restricted",
+    "pred": "Restricted",
+    "reason": "rule_restricted_keyword",
+    "rule": "Restricted"
+  },
+  {
+    "boundary": false,
+    "id": "cl41",
+    "label": "Restricted",
+    "lang": null,
+    "model": "Restricted",
+    "pred": "Restricted",
+    "reason": "rule_restricted_keyword",
+    "rule": "Restricted"
+  },
+  {
+    "boundary": false,
+    "id": "cl42",
+    "label": "Restricted",
+    "lang": null,
+    "model": "Restricted",
+    "pred": "Restricted",
+    "reason": "rule_restricted_keyword",
+    "rule": "Restricted"
+  },
+  {
+    "boundary": false,
+    "id": "cl43",
+    "label": "Restricted",
+    "lang": null,
+    "model": "Restricted",
+    "pred": "Restricted",
+    "reason": "rule_restricted_keyword",
+    "rule": "Restricted"
+  },
+  {
+    "boundary": false,
+    "id": "cl44",
+    "label": "Restricted",
+    "lang": null,
+    "model": "Restricted",
+    "pred": "Restricted",
+    "reason": "model_raised",
+    "rule": "Public"
+  },
+  {
+    "boundary": false,
+    "id": "cl45",
+    "label": "Restricted",
+    "lang": null,
+    "model": "Restricted",
+    "pred": "Restricted",
+    "reason": "model_raised",
+    "rule": "Public"
+  },
+  {
+    "boundary": false,
+    "id": "cl46",
+    "label": "Restricted",
+    "lang": null,
+    "model": "Restricted",
+    "pred": "Restricted",
+    "reason": "rule_restricted_keyword",
+    "rule": "Restricted"
+  },
+  {
+    "boundary": false,
+    "id": "cl47",
+    "label": "Restricted",
+    "lang": null,
+    "model": "Restricted",
+    "pred": "Restricted",
+    "reason": "rule_restricted_keyword",
+    "rule": "Restricted"
+  },
+  {
+    "boundary": false,
+    "id": "cl48",
+    "label": "Restricted",
+    "lang": null,
+    "model": "Restricted",
+    "pred": "Restricted",
+    "reason": "rule_restricted_keyword",
+    "rule": "Restricted"
+  },
+  {
+    "boundary": false,
+    "id": "cl49",
+    "label": "Secret",
+    "lang": null,
+    "model": null,
+    "pred": "Secret",
+    "reason": "rule_secret",
+    "rule": "Secret"
+  },
+  {
+    "boundary": false,
+    "id": "cl50",
+    "label": "Secret",
+    "lang": null,
+    "model": null,
+    "pred": "Secret",
+    "reason": "rule_secret",
+    "rule": "Secret"
+  },
+  {
+    "boundary": false,
+    "id": "cl51",
+    "label": "Secret",
+    "lang": null,
+    "model": null,
+    "pred": "Secret",
+    "reason": "rule_secret",
+    "rule": "Secret"
+  },
+  {
+    "boundary": false,
+    "id": "cl52",
+    "label": "Secret",
+    "lang": null,
+    "model": null,
+    "pred": "Secret",
+    "reason": "rule_secret",
+    "rule": "Secret"
+  },
+  {
+    "boundary": false,
+    "id": "cl53",
+    "label": "Secret",
+    "lang": null,
+    "model": null,
+    "pred": "Secret",
+    "reason": "rule_secret",
+    "rule": "Secret"
+  },
+  {
+    "boundary": false,
+    "id": "cl54",
+    "label": "Secret",
+    "lang": null,
+    "model": null,
+    "pred": "Secret",
+    "reason": "rule_secret",
+    "rule": "Secret"
+  },
+  {
+    "boundary": false,
+    "id": "cl55",
+    "label": "Secret",
+    "lang": null,
+    "model": null,
+    "pred": "Secret",
+    "reason": "rule_secret",
+    "rule": "Secret"
+  },
+  {
+    "boundary": true,
+    "id": "cl56",
+    "label": "Secret",
+    "lang": null,
+    "model": null,
+    "pred": "Secret",
+    "reason": "rule_secret",
+    "rule": "Secret"
+  },
+  {
+    "boundary": true,
+    "id": "cl57",
+    "label": "Secret",
+    "lang": null,
+    "model": null,
+    "pred": "Secret",
+    "reason": "rule_secret",
+    "rule": "Secret"
+  },
+  {
+    "boundary": true,
+    "id": "cl58",
+    "label": "Secret",
+    "lang": null,
+    "model": null,
+    "pred": "Secret",
+    "reason": "rule_secret",
+    "rule": "Secret"
+  },
+  {
+    "boundary": true,
+    "id": "cl59",
+    "label": "Confidential",
+    "lang": null,
+    "model": "Confidential",
+    "pred": "Confidential",
+    "reason": "rule_business_id",
+    "rule": "Confidential"
+  },
+  {
+    "boundary": true,
+    "id": "cl60",
+    "label": "Restricted",
+    "lang": null,
+    "model": "Restricted",
+    "pred": "Restricted",
+    "reason": "rule_restricted_keyword",
+    "rule": "Restricted"
+  },
+  {
+    "boundary": true,
+    "id": "cl61",
+    "label": "Secret",
+    "lang": null,
+    "model": null,
+    "pred": "Secret",
+    "reason": "rule_secret",
+    "rule": "Secret"
+  },
+  {
+    "boundary": true,
+    "id": "cl62",
+    "label": "Confidential",
+    "lang": null,
+    "model": "Confidential",
+    "pred": "Confidential",
+    "reason": "rule_confidential_marker",
+    "rule": "Confidential"
+  },
+  {
+    "boundary": true,
+    "id": "cl63",
+    "label": "Internal",
+    "lang": null,
+    "model": "Internal",
+    "pred": "Internal",
+    "reason": "model_raised",
+    "rule": "Public"
+  },
+  {
+    "boundary": true,
+    "id": "cl64",
+    "label": "Internal",
+    "lang": null,
+    "model": "Internal",
+    "pred": "Internal",
+    "reason": "model_raised",
+    "rule": "Public"
+  },
+  {
+    "boundary": true,
+    "id": "cl65",
+    "label": "Confidential",
+    "lang": null,
+    "model": "Confidential",
+    "pred": "Confidential",
+    "reason": "rule_confidential_marker",
+    "rule": "Confidential"
+  },
+  {
+    "boundary": true,
+    "id": "cl66",
+    "label": "Restricted",
+    "lang": null,
+    "model": "Restricted",
+    "pred": "Restricted",
+    "reason": "rule_restricted_keyword",
+    "rule": "Restricted"
+  },
+  {
+    "boundary": true,
+    "id": "cl67",
+    "label": "Public",
+    "lang": null,
+    "model": "Public",
+    "pred": "Public",
+    "reason": "no_rule",
+    "rule": "Public"
+  },
+  {
+    "boundary": true,
+    "id": "cl68",
+    "label": "Internal",
+    "lang": null,
+    "model": "Internal",
+    "pred": "Internal",
+    "reason": "model_raised",
+    "rule": "Public"
+  }
+]

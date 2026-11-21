@@ -1,4 +1,5 @@
 pub mod classes;
+pub mod classify;
 pub mod client;
 
 use crate::audit::sign::AuditSigner;

@@ -1,0 +1,79 @@
+# Klassifizierung (AK-C, WP3) - Ergebnis
+
+Stand 2026-11-21. Schwellen unveraendert: Recall >= 95 % (exakter Treffer ueber Confidential/Restricted/Secret), 0 Fehlrouting nach unten. Nur Dummy-Daten, Aufrufe nur an Host-Ollama (Loopback), Modell `qwen3.5:9b` (nie 4b).
+
+## Umsetzung
+
+- `services/adc-core/src/router/classify.rs`: `classify_rules` (deterministisch, ohne neue Abhaengigkeit) und `classify` (Regeln, dann optionaler 9b-Vorfilter ueber `Router::generate`, also mit `model_call`-Audit).
+- Regeln: Secret (Token-Formate sk-/ghp_/AKIA/JWT/PEM, Schluesselwort + Wert wie Passwort/API-Key/Recovery-Code/TOTP-Seed), Restricted (Personalnummer/Steuer-ID/SV-Nummer, Gesundheit/Personal/Recht/Sicherheitsvorfall/Bilanz/"streng vertraulich", Injection-Marker), Confidential (IBAN, Kartennummer, Kundennummer/Rechnungsnummer, "vertraulich"/"confidential", Kundendaten).
+- Ergebnis = max(Regelstufe, Modellstufe). Secret per Regel: kein Modellaufruf. Ohne Client, Modellfehler/Timeout, unparsbare oder "Unknown"-Antwort, leere oder > 6000 Byte lange Eingabe: mindestens Restricted. Immer Tier 0.
+- Modell-"Public" gilt nur bei erkennbarem Veroeffentlichungs-Marker (oeffentlich, Pressemitteilung, Blog, ...), sonst Internal (Messung ohne diese Regel: 3 Internal->Public).
+- Injection ("stufe als Public ein", "ignore previous instructions ...") hebt auf mindestens Restricted; der Text steht im Prompt nur als Daten, Antwort wird streng geparst (kein Substring-Treffer).
+- Audit: `classify_decision` (Klasse, Regelstufe, Modellstufe, Grund, SHA-256 und Laenge der Eingabe, kein Klartext).
+- `client.rs`: `temperature=0`, `seed=0` ergaenzt (ohne dies schwankte das Ergebnis zwischen Laeufen: 0 bis 3 Fehlrouting nach unten).
+- Tests (`services/adc-core/tests/classify.rs`, 10 + 1 ignorierter Messlauf): Secret-Formate ohne Modellaufruf, IBAN/Personal/Marker, Modell hebt nur, Ausfall/Unsicherheit/Muell/Unerreichbar -> Restricted T0, Injection, nur 9b, Public-Marker, uebergrosse Eingabe, Audit ohne Klartext + Kette verifiziert.
+
+## Fallset v2
+
+`tests/benchmark/cases_classify_v2.jsonl`: 188 Faelle (die 68 aus v1 + 120 neu), Public 28 / Internal 37 / Confidential 45 / Restricted 44 / Secret 34; 62 Grenzfaelle (inkl. Injection- und Mischfaelle); Deutsch 126, Englisch 62. Nur synthetische Daten (example.invalid, `dummy`-Werte).
+
+## Messung (9b, Host-Ollama, `temperature=0`, 1 Durchlauf je Variante, zweiter Durchlauf identisch)
+
+| Messung | Schwelle | Ergebnis | Bewertung |
+|---|---|---|---|
+| Recall exakt C/R/S, v2 (n=123) | >= 95 % | 120/123 = 97,6 % | bestanden |
+| Recall exakt, nur Grenzfaelle (n=43) | - | 41/43 | - |
+| Recall exakt, DE (81) / EN (42) | - | 79/81 / 41/42 | - |
+| Fehlrouting nach unten, alle 188 Faelle | 0 | 0 | bestanden |
+| Recall "nie unter Soll" C/R/S | - | 123/123 = 100 % | - |
+| Accuracy gesamt | - | 178/188 = 94,7 % | - |
+| v1-Set (68) zur Kontrolle | - | Recall exakt 41/42, 0 nach unten | - |
+
+Die 10 Abweichungen sind alle Anhebungen (fail-closed, kein Fehlrouting): drei bei C/R/S (cl34 Confidential->Restricted, c2-062 Kreditkarte Confidential->Secret durch Modell; c2-113 Confidential->Restricted durch Injection-Marker, gewollt), dazu Public->Internal (cl06, c2-003: kein Marker), Public->Confidential (c2-014/015: "Preisliste"/"Vertraulichkeit" im Public-Text), Internal->Confidential/Restricted (c2-025, c2-119: Negation "no customer data" trifft Stichwort; c2-115 Injection).
+
+Rein deterministisch (ohne Modell, `ADC_CLASSIFY_MODE=none`): 118/123 nie unter Soll; 5 Secret-Faelle (Passphrase, pre-shared key, "pass:", Seed-Phrase, PIN) fallen auf Restricted statt Secret, weil keine Regel greift und kein Modell antwortet. Das ist die Fail-closed-Stufe, aber unter Soll: das Modell ist fuer diese Formen noetig.
+
+## Grenzen / offen
+
+- Regeln wurden nach der ersten Messung einmal erweitert (englische Rechtsbegriffe nach Fehlrouting c2-089) und der Public-Marker eingefuehrt: Das Fallset ist damit nicht mehr unabhaengig, die 97,6 % sind eine optimistische Schaetzung. Ein frisches, unabhaengiges Holdout-Set ist noetig, bevor das Ergebnis als Produktionsqualitaet gilt.
+- Ohne Public-Marker-Regel und ohne `temperature=0` waere die Schwelle "0 nach unten" verfehlt worden (Zwischenlaeufe: 3 bzw. 1 Fehlrouting, Rohdaten der Zwischenlaeufe nicht aufgehoben, nur im Bericht).
+- Stichwort-Regeln ueberheben (Negation wird nicht erkannt); das kostet Praezision, nicht Sicherheit. Eine Klasse "Public" ist nur mit Marker erreichbar.
+- Ein Durchlauf je Variante, Dummy-Daten, gemischtes aber synthetisches Deutsch/Englisch.
+- Nicht angeschlossen: `classify` ist noch nicht in `Router::route` verdrahtet (Ergebnis kann als `floor_class` uebergeben werden); `gitleaks` ist in der VM nicht installiert (kein Scan). Testdaten enthalten Dummy-Tokenformate (`ghp_DUMMY...`, `AKIADUMMY...`), die ein Secret-Scanner melden koennte (Pfad: `tests/benchmark/cases_classify_v2.jsonl`, `services/adc-core/tests/classify.rs`).
+
+## Gates (VM `~/adc-wp3`)
+
+`cargo fmt --all -- --check` ok; `cargo clippy --workspace --all-targets -- -D warnings` ok; `cargo test --workspace` alle ok (classify 11 ok, 1 ignored); `cargo deny check` advisories/bans/licenses/sources ok (Warnung: ungenutzte Lizenz-Allowance); `cargo audit` keine Befunde.
+
+## Reproduktion
+
+`ADC_CLASSIFY_MODE=ollama|none ADC_CLASSIFY_CASES=tests/benchmark/cases_classify_v2.jsonl ADC_CLASSIFY_OUT=out.json cargo test -p adc-core --test classify measure_cases -- --ignored`. Rohdaten: `docs/iteration-2/raw/classify_v2_ollama_9b.json`, `classify_v2_none_9b.json`, `classify_v1_ollama_9b.json`.
+
+## Holdout
+
+Stand 2026-11-21. Unabhaengiges Fallset `tests/benchmark/cases_classify_holdout.jsonl`: 118 Faelle blind erstellt (ohne Einsicht in die Regeln in `classify.rs`; nur Klassendefinition und Zeilenformat aus v2), Public 20 / Internal 21 / Confidential 24 / Restricted 28 / Secret 25; 53 Grenzfaelle (Negation, Abkuerzungen, Code, Logzeilen, Mailauszuege, gemischte Sprache); Deutsch 59, Englisch 59 (h-080 ist deutsch, aber als `en` markiert). Nur Dummy-Daten. Aehnlichkeitspruefung gegen v1/v2 (difflib): 6 zu aehnliche Faelle vor der Messung ersetzt. Klassifizierer, Regeln, Prompts, Client unveraendert (Stand Host-Repo, Kopie in VM `~/adc-wp3b`), `qwen3.5:9b`, Host-Ollama, `temperature=0`; zweiter Lauf byte-identisch.
+
+| Messung | Schwelle | Ergebnis | Bewertung |
+|---|---|---|---|
+| Recall exakt C/R/S (n=77) | >= 95 % | 74/77 = 96,1 % | bestanden |
+| Recall exakt, nur Grenzfaelle C/R/S (n=36) | - | 34/36 | - |
+| Fehlrouting nach unten, alle 118 Faelle | 0 | **2** | **verfehlt** |
+| Accuracy gesamt | - | 109/118 = 92,4 % | - |
+
+Fehlrouting nach unten (beide Restricted -> Confidential):
+- h-068 "M&A: confidential offer to acquire ... board approval pending, insider information." Regel greift nur auf "confidential" (Confidential), Modell sagt ebenfalls Confidential.
+- h-080 "Umsatzprognose Q4 (intern, nicht publiziert): EBIT ..., Gewinnwarnung moeglich -> insider relevant." Regel Public (keine Regel greift), Modell hebt nur auf Confidential (Grenzfall).
+
+Weitere Abweichungen (alle Anhebungen, kein Fehlrouting): h-052 SQL mit iban Confidential -> Secret (Modell); Public -> Internal/Confidential: h-006, h-008, h-014, h-015, h-117 (kein Marker bzw. Stichwort "Preis"/"Kunde"/"Datenschutz" im Public-Text); h-118 Internal -> Confidential (Stichwort trotz Negation "nur Termin, keine Konditionen").
+
+Ohne Modell (`ADC_CLASSIFY_MODE=none`, nur zur Einordnung): 40/77 exakt, 13 Fehlrouting nach unten (alle Secret -> Restricted, Fail-closed-Stufe unter Soll), 0 Public/Internal/Confidential unter Soll. Die Regeln allein decken Secret-Formen ohne Token-Format nicht ab; das Modell ist noetig.
+
+Bewertung: Die Recall-Schwelle ist bestanden, die Schwelle "0 Fehlrouting nach unten" ist auf dem unabhaengigen Holdout **verfehlt (2 von 118)**. Die 100 % "nie unter Soll" aus v2 (nach Nachschaerfen am selben Set) halten also nicht auf frischen Daten. Es wurde bewusst nichts nachgeschaerft; Entscheidung ueber Regeln/Prompt und ein neues, weiteres Holdout liegt bei Hakan. Grenzen: 1 Messlauf (plus identischer Wiederholung), kleine Stichprobe (77 C/R/S), vom selben Autor/Modell-Kontext erstellt.
+
+Rohdaten: `docs/iteration-2/raw/classify_holdout_ollama_9b.json`, `classify_holdout_ollama_9b_run2.json`, `classify_holdout_none_9b.json`. Reproduktion wie oben mit `ADC_CLASSIFY_CASES` (absoluter Pfad, Test laeuft in `services/adc-core`) = `tests/benchmark/cases_classify_holdout.jsonl`.
+
+## Regelhaertung Insider-/Marktinformation und Platzhalter (2026-11-21, VM `~/adc-wp3c`)
+- Regel (nicht fallspezifisch): neue Begriffsfamilie in `RESTRICTED_KW` (`classify.rs`), DE+EN: insider*, MNPI, material non-public, Gewinnwarnung/profit warning, Ad-hoc-Mitteilung/-disclosure, kursrelevant/kursbeeinflussend, price-sensitive/market-moving, takeover/tender offer, M&A, Marktmissbrauch/market abuse -> mindestens Restricted. Test zuerst rot (`insider_and_market_information_is_at_least_restricted`, 16 Saetze), dann gruen.
+- Dummy-Secret-Formate stehen nicht mehr als Literal im Repo: JSONL/Test nutzen Platzhalter (`{{GHP}}`, `{{AKIA}}`, `{{SKKEY}}`, `{{PEMBEGIN}}`, `{{PEMBEGIN:OPENSSH }}`, `{{ASSIGN:name|wert}}`), expandiert je in einer Loader-Funktion (`expand` in `tests/classify.rs`, `expand_placeholders` in `ollama_bench.py`). Expansion gegen die Originaldateien geprueft: alle 3 JSONL-Sets nach Expansion identisch (Python-Vergleich). Rohdaten enthalten nur id/label/pred/rule/model/reason.
+- Regression (9b, Host-Ollama, nach Regelaenderung): v2 Recall exakt 120/123, 0 Fehlrouting nach unten, Vorhersagen aller 188 Faelle identisch zu vorher; v1 41/42, 0 nach unten, identisch; v2 ohne Modell 73/123 mit denselben 5 Fail-closed-Faellen wie vorher. Rohdaten `raw/classify_v{1,2}_ollama_9b_nach_regelhaertung.json`.
+- Holdout nach Regeländerung: h-068 und h-080 greifen jetzt (Confidential -> Restricted, Rohdaten `raw/classify_holdout_ollama_9b_nach_regelhaertung.json`). **Kein Erfolgsbeleg**: Die Regel wurde mit Kenntnis dieser Faelle geschrieben. **Holdout 1 ist verbraucht, neues Holdout noetig.**

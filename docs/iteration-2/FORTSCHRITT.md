@@ -18,3 +18,20 @@ Gates: fmt (eigene Dateien), clippy -D warnings, cargo test --workspace gruen, c
 ## WP4 Tooling-Gates AK-D (2026-11-21, VM ~/adc-wp4)
 ruff/pytest/pip-audit/gitleaks/mmdc/cargo-Gates real ausgefuehrt, Ergebnisse in TOOLING_GATES.md; gitleaks 13 Commits sauber, cargo fmt/clippy/test(37)/deny/audit gruen, pytest 16 ok, Lintfixes in 7 Python-Dateien (27 auf 9 Funde).
 Offen: pip-audit nur auf Host (VM ohne Netz-Erlaubnis/ensurepip), EXE001/SIM115/BLE001 unveraendert; VM-Egress ist netzseitig offen (Befund an Hakan).
+
+## WP3 Klassifizierung AK-C (2026-11-21, VM ~/adc-wp3)
+`router/classify.rs` (Regeln zuerst, 9b-Vorfilter nur anhebend, Fehler/Unsicherheit/Injection >= Restricted, T0, Audit `classify_decision`), `tests/classify.rs` (10 Tests), `cases_classify_v2.jsonl` (188 Faelle, 62 Grenzfaelle, DE/EN); client.rs temperature=0.
+9b: Recall exakt 120/123 = 97,6 %, 0 Fehlrouting nach unten (188 Faelle); Gates fmt/clippy/test/deny/audit ok, gitleaks nicht in VM. Ergebnis: `docs/iteration-2/KLASSIFIZIERUNG_ERGEBNIS.md`.
+Offen: Regeln nach Erstmessung nachgeschaerft (Fallset nicht unabhaengig, Holdout noetig); `classify` nicht in `Router::route` verdrahtet.
+
+## WP3b Holdout-Klassifizierung (2026-11-21, VM ~/adc-wp3b)
+`tests/benchmark/cases_classify_holdout.jsonl` (118 blind erstellte Faelle, 53 Grenzfaelle, DE/EN); 9b unveraendert: Recall exakt 74/77 = 96,1 % (bestanden), aber 2 Fehlrouting nach unten (h-068 M&A, h-080 Umsatzprognose; Restricted -> Confidential) = Schwelle 0 verfehlt.
+Nichts nachgeschaerft; Rohdaten `docs/iteration-2/raw/classify_holdout_*.json`, Abschnitt "Holdout" in KLASSIFIZIERUNG_ERGEBNIS.md. Offen: Entscheidung ueber Regelanpassung + neues Holdout (Hakan).
+
+## WP3c Option B + Regelhaertung (2026-11-21, VM ~/adc-wp3c)
+Dummy-Secret-Formate per Platzhalter (Loader in `tests/classify.rs`, `ollama_bench.py`), Hook/gitleaks unangetastet; Insider-/Marktinformations-Begriffsfamilie -> mind. Restricted (Test rot->gruen). v2 120/123, 0 nach unten, v1/v2 Vorhersagen identisch; fmt/clippy/test --workspace/deny gruen.
+Holdout 1 ist verbraucht (2 Faelle greifen jetzt, kein Erfolgsbeleg), neues Holdout noetig.
+
+## WP1b Paperclip-Agenten auf Audit-Wrapper (2026-11-21, VM ~/adc-wp1b)
+`research`/`qm` per API (`PATCH /api/agents/{id}`) auf `adc_audited_run.py` umgestellt; echte Paperclip-Laeufe `1723e630…` / `9be5dee5…` succeeded, `adc-core verify` Exit 0 mit 6 Eintraegen (je 3, run_id == Paperclip-Run-ID); Backup (Tar sha256 `d7400f47…`) + Rollback per Config-PATCH verifiziert.
+Egress vorher/nachher sauber; waehrend der Laeufe 2 unattribuierte :443-Treffer zwischen den Laeufen (vermutlich parallele VM-Arbeit), Details in `infrastructure/vm/README.md`. Offen: Produktivschluessel H6, Wiederholung in ruhiger VM.

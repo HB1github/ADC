@@ -11,4 +11,5 @@
 - Was: WP3 (Klassifizierer) ist fertig und in der VM grün, aber nicht committet. Der lokale Hook `.git/hooks/pre-commit` erkennt die synthetischen Dummy-Secrets (GitHub-/AWS-/Private-Key-Formate) in `tests/benchmark/cases_classify_v2.jsonl`, `services/adc-core/tests/classify.rs`, `docs/iteration-2/raw/*` als Fund. Der Auto-Modus hat mir die Änderung am Hook untersagt (zu Recht: Sicherheitskontrolle).
 - Optionen: (A) Hakan erlaubt eine enge Ausnahme: Pfade `tests/benchmark/cases_*.jsonl`, `services/adc-core/tests/classify.rs`, `docs/iteration-2/raw/` im Hook und in `.gitleaks.toml` (nur Dummy-Testdaten). (B) Ich baue die Dummy-Tokens zur Laufzeit zusammen (per Platzhalter im JSONL und Zusammenbau im Testcode), dann braucht es keine Ausnahme; ca. 0,5 PT Mehraufwand, Hook bleibt unangetastet. (C) Hakan committet selbst.
 - Empfehlung: B (keine Aufweichung der Kontrolle). Dateien liegen ungestaged im Arbeitsbaum.
-- Hakan: [ ] A  [ ] B  [ ] C
+- Hakan: [ ] A  [x] B  [ ] C
+- Umgesetzt (Option B, WP3c): Platzhalter statt Literalen, Hook und `.gitleaks.toml` unveraendert; Trockenprobe mit dem Hook-Regex liefert fuer alle betroffenen Dateien keinen Treffer.

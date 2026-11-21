@@ -1,6 +1,6 @@
 # Pull-Request-Entwuerfe (nur Entwurf; Erstellung/Merge nur nach Hakans Wort)
 
-Reihenfolge der Branches: iteration-0 (PR #1 offen) -> iteration-1 -> iteration-2 -> iteration-3 -> iteration-4, jeweils gestapelt; Merge nach main nur durch Hakan.
+Branch-Stapel: iteration-0 (PR #1) <- iteration-1 (#2) <- iteration-2 (#3) <- iteration-3 (#4) <- iteration-4 (#5). **Merge-Reihenfolge von oben nach unten: #5, #4, #3, #2, #1** (sonst fehlen die Aenderungen in `main`); Details und Simulation: `docs/iteration-5/ABSCHLUSS_CHECKLISTE.md`. Merge nur durch Hakan.
 
 ## iteration-4
 **Titel:** Iteration 4: HITL-Inbox, Steuerung, Enforce, Broker-Prototyp, Haertung

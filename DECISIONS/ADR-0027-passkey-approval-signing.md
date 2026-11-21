@@ -1,0 +1,25 @@
+# ADR-0027: Freigabe per Passkey/WebAuthn statt Terminal-Token (Entwurf)
+
+- Status: `proposed`
+- Verantwortlicher (Entscheider): Hakan
+- Datum: 2026-11-21
+- Quelle: Bedienbarkeits-Befund Iteration 4 (Token per Terminal zu kompliziert), WP1 Variante B
+
+## 1. Kontext
+Freigaben und risikoerhoehende Aktionen (Aktivieren/Fortsetzen) brauchen heute einen Ed25519-signierten Token, den der Freigeber im Terminal mit `adc-core sign-approval` erzeugt und im Browser einfuegt. Sicher (privater Schluessel verlaesst das Geraet nie, Server kennt nur den Public Key), aber fuer Nicht-Techniker zu umstaendlich.
+
+## 2. Optionen
+| Option | Beschreibung | Bewertung |
+|---|---|---|
+| A (heute) | Terminal-Signatur, Token einfuegen | sicher, schlechte Bedienung |
+| B | **Passkey/WebAuthn**: Der Browser signiert die Challenge `{issue_id, diff_hash, expires, nonce}` mit dem Passkey des Freigebers (Fingerabdruck/Sicherheitsschluessel). Server prueft die WebAuthn-Assertion gegen den registrierten Public Key, schreibt `hitl_approved` in die Kette | gute Bedienung, Schluessel in Hardware/Plattform, phishing-resistent |
+| C | Lokaler Signier-Helfer (Desktop-Tool, localhost) | mittlere Bedienung, eigener Installationsaufwand |
+
+## 3. Empfehlung
+Option B. Design-Eckpunkte: (1) Challenge = Hash der Freigabe-Anfrage (`diff_hash`) + Ablauf + Nonce (einmalig, wie bisher), damit die Signatur an genau eine Aktion gebunden bleibt; (2) Registrierung des Passkeys einmalig durch Hakan (Public Key in der Plugin-Konfiguration, kein Private Key auf dem Server), `userVerification: required`; (3) `adc-core approve` bekommt einen zweiten Verifikationspfad (ES256/Ed25519-Assertion, `rpId`, `origin` pruefen), Selbstfreigabe-/Replay-/Ablauf-Regeln unveraendert; (4) Terminal-Token bleibt als Notfallweg; (5) Audit enthaelt Methode (`passkey`/`token`), nie Schluesselmaterial.
+
+## 4. Risiken / offene Punkte
+WebAuthn braucht einen sicheren Kontext (HTTPS oder `localhost`); der SSH-Tunnel auf `127.0.0.1` zaehlt als localhost, Produktivbetrieb braucht TLS. `rpId`-Bindung an den Hostnamen. Wiederherstellung bei Geraeteverlust (zweiter Passkey, Backup-Schluessel). Neue Abhaengigkeit (WebAuthn-Bibliothek) braucht Pruefung nach Abhaengigkeits-Policy.
+
+## 5. Entscheidung
+Offen (Hakan). Umsetzung erst nach `accepted`; Aufwand 3-4 PT inkl. E2E mit Wegwerf-Passkey (virtueller Authenticator).

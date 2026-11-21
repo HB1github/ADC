@@ -22,3 +22,6 @@ Befund (Hakan 2026-11-21): Freigeben/Aktivieren mit Token per Terminal ist fuer 
 2. Dann Passkey/WebAuthn-Freigabe per ADR (grosser Gewinn fuer Freigeber).
 3. Hakans echter Freigabeschluessel wird in H6 festgelegt (Hardware-Schluessel/Passkey bevorzugt, nie auf dem Server).
 Bis dahin gilt `docs/GEBRAUCHSANWEISUNG.md`.
+
+## Umsetzungsstand (2026-11-21)
+Erledigt: Startskripte `infrastructure/vm/adc-up.sh`/`adc-down.sh`, Klartext-Fehlermeldungen in der Plugin-UI, ADR-0027 (Passkey, `proposed`). Offen: Stufen/Batch-Freigabe, Passkey-Umsetzung (nach ADR-Entscheid durch Hakan).

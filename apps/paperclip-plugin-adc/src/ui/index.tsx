@@ -125,6 +125,29 @@ type Item = { issue_id: string; diff_hash: string; author: string; action: strin
 type Inbox = { pending: Item[]; decided: Item[]; attempts: { ts: number; issue_id: string; reason: string; actor: string }[] };
 type Res = { ok: boolean; message: string };
 
+
+const HINTS: [string, string][] = [
+  ["malformed_token", "Der Token ist kein gueltiges JSON. Fuege nur die eine Zeile von { bis } ein, ohne Befehl oder Prompt davor."],
+  ["expired", "Der Token ist abgelaufen (gilt 15 Minuten). Erzeuge einen neuen Token."],
+  ["ttl_too_long", "Der Token gilt zu lange. Erzeuge ihn mit --ttl-secs 900."],
+  ["wrong_issue", "Der Token gehoert zu einer anderen Anfrage. Nimm den Befehl aus diesem Dialog."],
+  ["diff_hash_mismatch", "Der Token passt nicht zu dieser Anfrage. Nimm den Befehl aus diesem Dialog."],
+  ["invalid_signature", "Die Signatur stimmt nicht. Nutze den richtigen Freigabe-Schluessel."],
+  ["wrong_approver", "Der Token wurde fuer eine andere Person ausgestellt (--approver)."],
+  ["self_approval", "Selbstfreigabe ist nicht erlaubt."],
+  ["approver_key_is_agent_key", "Dieser Schluessel gehoert einem Agenten/Dienst und darf nicht freigeben."],
+  ["replay", "Dieser Token wurde schon benutzt. Erzeuge einen neuen."],
+  ["not_a_board_user", "Nur angemeldete Board-Nutzer duerfen das."],
+  ["user_not_allowed", "Dein Konto ist nicht freigeschaltet (Plugin-Konfiguration allowedUserIds, Admin fragen)."],
+  ["allowedUserIds_not_configured", "Schreiben ist gesperrt: Der Admin muss erlaubte Nutzer in der Plugin-Konfiguration eintragen."],
+  ["Begruendung", "Bitte eine Begruendung mit mindestens 5 Zeichen eintragen."],
+];
+/** Technische Fehlercodes in Klartext mit Handlungshinweis (Originalcode bleibt in Klammern sichtbar). */
+const fail = (m: string) => {
+  const h = HINTS.find(([k]) => m.includes(k));
+  return h ? `Abgelehnt: ${h[1]} (${m.slice(0, 80)})` : "Abgelehnt: " + m;
+};
+
 const btn = "rounded-md border px-3 py-1 text-sm hover:bg-accent";
 const signCmd = (id: string, hash: string) => `adc-core sign-approval --issue '${id}' --diff-hash '${hash}' --approver hakan --ttl-secs 900 --key-stdin < <deine-Schluesseldatei>`;
 
@@ -138,7 +161,7 @@ function DecisionCard({ it, done }: { it: Item; done: () => void }) {
     const r = (mode === "approve"
       ? await approve({ issue_id: it.issue_id, diff_hash: it.diff_hash, token: text })
       : await deny({ issue_id: it.issue_id, reason: text })) as Res;
-    setMsg(r.ok ? "OK: " + (r.message || "gespeichert") : "Abgelehnt: " + r.message);
+    setMsg(r.ok ? "OK: " + (r.message || "gespeichert") : fail(r.message));
     if (r.ok) { setMode("none"); setText(""); done(); }
   };
   return (
@@ -219,7 +242,7 @@ function AgentRow({ a, done }: { a: Ag; done: () => void }) {
   const [msg, setMsg] = useState<string | null>(null);
   const go = async () => {
     const r = (open === "pause" ? await pause({ agentId: a.id, reason }) : await resume({ agentId: a.id, reason, token })) as Res;
-    setMsg(r.ok ? "OK: " + r.message : "Abgelehnt: " + r.message);
+    setMsg(r.ok ? "OK: " + r.message : fail(r.message));
     if (r.ok) { setOpen("none"); setReason(""); setToken(""); done(); }
   };
   return (
@@ -264,7 +287,7 @@ export function AdcControlPage() {
   if (error || !data) return <div className="p-6 text-sm">Fehler: {error?.message}</div>;
   const goKill = async () => {
     const r = (await kill({ reason })) as Res;
-    setMsg(r.ok ? "OK: " + r.message : "Abgelehnt: " + r.message);
+    setMsg(r.ok ? "OK: " + r.message : fail(r.message));
     if (r.ok) { setKs(false); setReason(""); refresh(); }
   };
   return (
@@ -310,7 +333,7 @@ function AgentCard({ a, canWrite, done }: { a: Ag; canWrite: boolean; done: () =
   const am = AMPEL(a);
   const go = async () => {
     const r = (open === "pause" ? await pause({ agentId: a.id, reason }) : await resume({ agentId: a.id, reason, token })) as Res;
-    setMsg(r.ok ? "OK: " + r.message : "Abgelehnt: " + r.message);
+    setMsg(r.ok ? "OK: " + r.message : fail(r.message));
     if (r.ok) { setOpen("none"); setReason(""); setToken(""); done(); }
   };
   return (

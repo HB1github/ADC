@@ -14,15 +14,14 @@ Merksatz: **Vorsichtige Aktionen gehen ohne Token** (Deaktivieren/Pausieren, Abl
 
 ## 2. Alles starten (Host + VM)
 
-1. Ollama auf dem Host: `$ systemctl status ollama` - muss `active` sein. Sonst `$ sudo systemctl start ollama`. Pruefen: `$ ollama list` (Modelle `qwen3.5:9b`, `qwen3.5:4b`, `bge-m3`).
-2. VM starten (nur wenn sie aus ist; Test: `$ ssh -i ~/.ssh/adc_vm_key -p 2223 deb@127.0.0.1 true`):
-   ```
-   $ cd /home/hb && setsid nohup qemu-system-x86_64 -name adc-vm -enable-kvm -cpu host -smp 6 -m 16G -machine q35 -drive file=/home/hb/adc-vm.qcow2,format=qcow2,if=virtio -nic "user,restrict=on,hostfwd=tcp:127.0.0.1:2223-:22,guestfwd=tcp:10.0.2.100:11434-cmd:socat - TCP:127.0.0.1:11434" -vnc 127.0.0.1:1 >/dev/null 2>&1 &
-   ```
-   ca. 40 Sekunden warten.
-3. Paperclip in der VM starten: `$ ssh -i ~/.ssh/adc_vm_key -p 2223 deb@127.0.0.1 'bash ~/adc-wp1b/run/start.sh'`, nach ca. 25 s pruefen: `$ ssh -i ~/.ssh/adc_vm_key -p 2223 deb@127.0.0.1 'curl -s -o /dev/null -w "%{http_code}\n" http://127.0.0.1:3100/api/health'` - Ausgabe `200`.
-4. Tunnel in einem **eigenen Terminal** (offen lassen!): `$ ssh -i ~/.ssh/adc_vm_key -L 3100:127.0.0.1:3100 -p 2223 deb@127.0.0.1`. Schliesst du es, zeigt der Browser "Failed to fetch".
-5. Browser: `http://127.0.0.1:3100`.
+**Einfach (empfohlen):** `$ infrastructure/vm/adc-up.sh` (im Repo-Ordner). Das Skript prueft Ollama (`qwen3.5:9b`), startet die VM und Paperclip falls noetig, prueft die Audit-Kette und gibt am Ende den Tunnel-Befehl aus. Ausgabe `[ok]` je Schritt; bei `[FEHLT]` steht daneben, was zu tun ist (z. B. `sudo systemctl start ollama`).
+
+1. Tunnel in einem **eigenen Terminal** (offen lassen!): `$ ssh -i ~/.ssh/adc_vm_key -L 3100:127.0.0.1:3100 -p 2223 deb@127.0.0.1`. Schliesst du es, zeigt der Browser "Failed to fetch".
+2. Browser: `http://127.0.0.1:3100`.
+
+Herunterfahren (z. B. vor einem Snapshot): `$ infrastructure/vm/adc-down.sh`.
+
+**Von Hand (Hintergrund, falls das Skript nicht geht):** Ollama `systemctl status ollama`; VM-Startbefehl siehe `infrastructure/vm/README.md`; Paperclip `ssh -i ~/.ssh/adc_vm_key -p 2223 deb@127.0.0.1 'bash ~/adc-wp1b/run/start.sh'` und Health pruefen (`curl http://127.0.0.1:3100/api/health` in der VM = 200).
 
 ## 3. Anmelden
 
@@ -111,6 +110,8 @@ Wenn ein Agent etwas tun will, das eine Freigabe braucht (z. B. Daten an ein Clo
 | `bash: Syntaxfehler ... »do«` | Zwei Zeilen zusammen eingefuegt | Befehle einzeln ausfuehren |
 | Anmeldung 429 | Rate-Limit | Einige Minuten warten |
 | Ollama liefert keine Modelle | Dienst als falscher Nutzer gestartet | `sudo systemctl start ollama`, nicht `ollama serve` |
+
+Die UI zeigt bei abgelehnten Aktionen jetzt einen Klartext mit Handlungshinweis; der technische Code steht in Klammern dahinter.
 
 ## 12. Sicherheitsregeln (kurz)
 Schluessel, Tokens, Passwoerter und Einladungslinks nie in Chats, Tickets, Repo oder Logs. Echte Freigabeschluessel nie dem Agenten geben. Bei Zweifel: Kill-Switch oder Deaktivieren - das ist immer sicher.

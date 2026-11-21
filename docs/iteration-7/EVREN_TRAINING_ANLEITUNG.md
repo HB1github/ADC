@@ -20,11 +20,11 @@ Der Datensatz ist **vollstaendig synthetisch** (erfundene Namen/Nummern, aus HTM
 - Neu erzeugen mit anderer Menge/Seed: `python3 tools/vision_dataset/make_dataset.py --out ~/adc-vision-data --per-class 400 --size 320 --seed 1 --zip`.
 - Vor dem Hochladen: Stichprobe ansehen (3-5 Bilder je Klasse). Du darfst kein Bild hochladen, das echte Daten zeigt; hier ist nichts echt.
 
-## 3. Hochladen [ANNAHME, bitte mit Screenshot bestaetigen]
-1. Menue **Projeler**: neues Projekt anlegen (z. B. `adc-dokumenttyp`), Art: Klassifizierung.
-2. Im Projekt einen **Veri Seti** (Datensatz) anlegen, **Privat** waehlen (nicht teilen/oeffentlich; Berichte sagen, geteilte Datensaetze bringen Credits, das wollen wir nicht), die ZIP-Datei hochladen. Nach dem Upload die **Klassenliste** pruefen: genau 8 Klassen mit je 400 Bildern (280/80/40).
-3. Eine **Versiyon** (Version) des Datensatzes erzeugen (falls verlangt), Namen `v1`.
-4. Plattform-eigene Augmentation beim Erzeugen der Version **aus lassen**, wir steuern sie im Training (siehe 4).
+## 3. Hochladen [ERLEDIGT 2026-11-22, Screenshots Hakan]
+1. **Veri Setleri -> Yeni Veri Seti**: Veri Tipi **Gorsel**, Name `ADC_vision_data`, Sahiplik **Bireysel (ben)**; Sichtbarkeit **Ozel** (privat, nicht "Herkese Acik"), **Topluluk Katkisi aus**; Lizenz optional, Tags/Sprache/Aufgabe nach Wunsch. **Aufgabe bitte "Bildklassifizierung"** (nicht "Metin siniflandirma").
+2. **"Yukle" (Upload) nimmt kein ZIP an. Der Weg ist "Ice Aktar" (Import) -> "ZIP'ten Ice Aktar"**: unterstuetzt YOLO (Kasten/Polygon/OBB), COCO JSON, Pascal VOC XML und **Klassenordner**. Importiert wurde `adc-vision-data.zip` (Struktur `train|val|test/<klasse>/`).
+3. Ergebnis (geprueft): **3.200 Elemente, 3.200 beschriftet, 8 Klassen, 155,6 MB**; **Aufteilung Training 2.240 (70 %) / Validierung 640 (20 %) / Test 320 (10 %)** aus den Ordnern uebernommen; Datensatz-Gesundheit "Mukemmel" (A, 90). Die Ersatz-ZIP `adc-vision-data-klassenordner.zip` (nur Klassenordner) wird nicht gebraucht.
+4. Naechster Schritt: Reiter **Versiyonlar** -> Version `v1` erzeugen, **Plattform-Augmentation aus**.
 
 ## 4. Training starten (Egitim -> Yeni Egitim)
 Felder des Formulars und empfohlene Werte:

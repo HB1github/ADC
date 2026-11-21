@@ -26,6 +26,14 @@ Der Datensatz ist **vollstaendig synthetisch** (erfundene Namen/Nummern, aus HTM
 3. Ergebnis (geprueft): **3.200 Elemente, 3.200 beschriftet, 8 Klassen, 155,6 MB**; **Aufteilung Training 2.240 (70 %) / Validierung 640 (20 %) / Test 320 (10 %)** aus den Ordnern uebernommen; Datensatz-Gesundheit "Mukemmel" (A, 90). Die Ersatz-ZIP `adc-vision-data-klassenordner.zip` (nur Klassenordner) wird nicht gebraucht.
 4. Naechster Schritt: Reiter **Versiyonlar** -> Version `v1` erzeugen, **Plattform-Augmentation aus**.
 
+## 3b. Formularstand und Kosten (Screenshots 2026-11-22 00:07-00:11, Hakan)
+- **Bei Aufgabe Siniflandirma** gibt es nur die Familien **YOLO26, YOLO11, YOLOv8** (Objekterkennung: alle acht). Groessen: Nano 2,6 M (530 Bilder/s), Small 9,4 M (340), Medium 20,1 M (195), Large 25,3 M (120), XLarge 56,9 M (70).
+- **Standardwerte** (Tarif "Standart"): Epoch 100, Batch automatisch, imgsz 224, Patience 50, Validierung automatisch, Optimizer auto, Cache RAM, Augmentation "Varsayilan (orta)", LR 0,01.
+- **Hesaplama Gucu (Abrechnung CR pro Stunde):** Tek GPU 10, Cift GPU 22, 4 GPU 48, 6 GPU 78, Tam Node (8 GPU) 120, 16 GPU 288. "Oncelikli Egitim" = 1,5-facher Preis, Vorrang in der Warteschlange.
+- **Rechnung:** 2.240 Trainingsbilder; Nano ca. 8-10 min, Medium ca. 20 min, XLarge ca. 1 h bei 100 Epochen -> auf **einer GPU ca. 1,5-10 CR je Lauf**, alle Laeufe zusammen < 50 CR. Die Reservierung (8 GPUs x 2 h = 288 CR, entspricht 120 CR/h x 2 h x 1,2) ist fuer diesen Datensatz **ueberdimensioniert**; 8 GPUs beschleunigen einen einzelnen Lauf bei 3.200 Bildern nicht. Empfehlung: **Tek GPU** je Lauf; Reservierung stornieren/aendern, oder (falls nicht erstattbar) mehrere Laeufe parallel mit je 1 GPU.
+- **Fruehstart moeglich:** Ein Nano-Lauf auf 1 GPU kostet ca. 1,5 CR, ein Testlauf vor dem Slot ist unkritisch.
+- **Offen:** Augmentation "Varsayilan (orta)" enthaelt vermutlich horizontales Spiegeln (fuer Dokumente unerwuenscht); Tarif-/Augmentationsoptionen noch nicht gesehen.
+
 ## 4. Training starten (Egitim -> Yeni Egitim)
 Felder des Formulars und empfohlene Werte:
 
@@ -38,7 +46,7 @@ Felder des Formulars und empfohlene Werte:
 | **Gorev (Aufgabe)** | **Siniflandirma** (Klassifizierung) | nicht Nesne Tespiti |
 | **Model Ailesi** | **YOLO11** (Klassifizierungsvariante) | kleines, schnelles, bewaehrtes Modell; YOLO26 als zweiter Lauf zum Vergleich |
 | **Model Boyutu** | Lauf 1: **n** (nano), Lauf 2: **s** (small), Lauf 3: **m** | Bei 3.200 Bildern reichen kleine Modelle; groessere zeigen, ob Kapazitaet fehlt |
-| Egitim Ayarlari / Tarif | zuerst **Standart** (empfohlene Voreinstellung); nur anpassen, wenn das Formular die Felder zeigt (siehe unten) | |
+| Egitim Ayarlari / Tarif | zuerst **Standart**; **Hesaplama Gucu: Tek GPU (1 GPU)**; Oncelikli Egitim aus | Kosten, siehe 3b |
 
 **Wenn das Formular Hyperparameter zeigt (sonst Standard lassen):**
 - **imgsz (Bildgroesse): 224** (Lauf 1) und **320** (Lauf 2); unsere Bilder sind 320x320.

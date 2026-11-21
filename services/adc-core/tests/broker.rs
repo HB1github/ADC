@@ -27,7 +27,11 @@ fn mock_server() -> (String, std::sync::mpsc::Receiver<String>) {
                 .to_string();
             let _ = tx.send(auth.clone());
             let body = format!("{{\"items\":[1,2,3],\"debug\":\"{auth}\"}}");
-            let _ = write!(s, "HTTP/1.0 200 OK\r\nContent-Length: {}\r\n\r\n{body}", body.len());
+            let _ = write!(
+                s,
+                "HTTP/1.0 200 OK\r\nContent-Length: {}\r\n\r\n{body}",
+                body.len()
+            );
         }
     });
     (addr, rx)
@@ -60,11 +64,26 @@ fn broker_allowlist_filter_and_audit() {
     let signer = Ed25519Signer::new(key.clone());
     let sock2 = sock.clone();
     let client = std::thread::spawn(move || {
-        let ok = ask(&sock2, r#"{"tool":"mock_get","path":"/items","class":"Internal","run_id":"r1"}"#);
-        let bad_path = ask(&sock2, r#"{"tool":"mock_get","path":"/admin","class":"Internal","run_id":"r1"}"#);
-        let bad_tool = ask(&sock2, r#"{"tool":"shell","path":"/items","class":"Internal","run_id":"r1"}"#);
-        let too_high = ask(&sock2, r#"{"tool":"mock_get","path":"/items","class":"Restricted","run_id":"r1"}"#);
-        let no_class = ask(&sock2, r#"{"tool":"mock_get","path":"/items","run_id":"r1"}"#);
+        let ok = ask(
+            &sock2,
+            r#"{"tool":"mock_get","path":"/items","class":"Internal","run_id":"r1"}"#,
+        );
+        let bad_path = ask(
+            &sock2,
+            r#"{"tool":"mock_get","path":"/admin","class":"Internal","run_id":"r1"}"#,
+        );
+        let bad_tool = ask(
+            &sock2,
+            r#"{"tool":"shell","path":"/items","class":"Internal","run_id":"r1"}"#,
+        );
+        let too_high = ask(
+            &sock2,
+            r#"{"tool":"mock_get","path":"/items","class":"Restricted","run_id":"r1"}"#,
+        );
+        let no_class = ask(
+            &sock2,
+            r#"{"tool":"mock_get","path":"/items","run_id":"r1"}"#,
+        );
         (ok, bad_path, bad_tool, too_high, no_class)
     });
     broker.serve(&listener, &log, &signer, Some(5));
@@ -73,9 +92,15 @@ fn broker_allowlist_filter_and_audit() {
     assert_eq!(ok["ok"], true);
     let body = ok["body"].as_str().unwrap();
     assert!(body.contains("items"), "{body}");
-    assert!(!body.contains(CRED), "Credential darf nie beim Aufrufer ankommen: {body}");
+    assert!(
+        !body.contains(CRED),
+        "Credential darf nie beim Aufrufer ankommen: {body}"
+    );
     assert_eq!(ok["filtered"], true);
-    assert!(seen.recv().unwrap().contains(CRED), "Mock-Dienst muss das Credential erhalten haben");
+    assert!(
+        seen.recv().unwrap().contains(CRED),
+        "Mock-Dienst muss das Credential erhalten haben"
+    );
     for (r, why) in [
         (&bad_path, "path_not_allowed"),
         (&bad_tool, "tool_not_allowed"),
@@ -85,7 +110,10 @@ fn broker_allowlist_filter_and_audit() {
         assert_eq!(r["ok"], false);
         assert_eq!(r["error"], format!("denied:{why}"));
     }
-    assert!(seen.try_recv().is_err(), "abgelehnte Aufrufe duerfen den Dienst nicht erreichen");
+    assert!(
+        seen.try_recv().is_err(),
+        "abgelehnte Aufrufe duerfen den Dienst nicht erreichen"
+    );
 
     let conn = rusqlite::Connection::open(&path).unwrap();
     let rows: Vec<(String, String)> = conn
@@ -97,6 +125,8 @@ fn broker_allowlist_filter_and_audit() {
         .collect();
     assert_eq!(rows.len(), 5);
     assert!(rows.iter().all(|(e, _)| e == "broker_call"));
-    assert!(rows.iter().all(|(_, p)| !p.contains(CRED) && !p.contains("/items\"")));
+    assert!(rows
+        .iter()
+        .all(|(_, p)| !p.contains(CRED) && !p.contains("/items\"")));
     verify_chain(&path, &Ed25519Verifier::new(key.verifying_key())).unwrap();
 }

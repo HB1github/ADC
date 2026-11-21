@@ -1,6 +1,6 @@
 # ADC – Agentic Driven Company
 
-Modellunabhängige, multi-agentische Unternehmensplattform mit Human-in-the-Loop (Owner: Hakan). Status: Iteration 0 (nur Doku/ADRs, kein Produktivcode). Lizenz: Apache-2.0.
+Modellunabhängige, multi-agentische Unternehmensplattform mit Human-in-the-Loop (Owner: Hakan). Status: Iteration 4 (Branch `iteration-4`; `adc-core`, Paperclip-Plugin mit Audit-Ansicht, Entscheidungen und Steuerung, Credential-Broker-Prototyp). Lizenz: Apache-2.0.
 
 ## Repo-Struktur
 
@@ -19,7 +19,18 @@ Modellunabhängige, multi-agentische Unternehmensplattform mit Human-in-the-Loop
 | `tests/` | Tests (Platzhalter) |
 | `CODEOWNERS`, `LICENSE` | Zuständigkeit, Apache-2.0 |
 
+## Quickstart (VM `adc-vm`, nur Dummy-Daten)
+
+1. Host: Ollama-Dienst laeuft (`systemctl status ollama`), Modelle `qwen3.5:9b`, `bge-m3`.
+2. VM starten (Befehl: `infrastructure/vm/README.md`, QEMU mit `restrict=on`; nur Host-Ollama erreichbar), SSH `-p 2223`.
+3. In der VM: Rust (`. ~/.cargo/env`), `cargo build -p adc-core`; Paperclip mit Node 24 starten (Version: `infrastructure/vm/paperclip.pin`).
+4. Tunnel vom Host: `ssh -L 3100:127.0.0.1:3100 -p 2223 deb@127.0.0.1`, Browser `http://127.0.0.1:3100`, Login als Board-Nutzer (Sign-up ist zu, siehe ADR-0026).
+5. Plugin `apps/paperclip-plugin-adc` bauen/installieren und konfigurieren: `apps/paperclip-plugin-adc/README.md` (Seiten `/ADC/adc`, `/ADC/adc-decisions`, `/ADC/adc-control`).
+6. Freigaben signiert Hakan lokal mit seinem Schluessel (`adc-core sign-approval ... --key-stdin`) und fuegt den Token in die Entscheidungsseite ein; der Server kennt nur den Public Key.
+
 ## Link-Index
+
+- [Abnahme Iteration 4](docs/iteration-4/ABNAHMEPROTOKOLL.md) · [Changelog](CHANGELOG.md) · [PR-Entwuerfe](docs/iteration-4/PR_ENTWUERFE.md)
 
 - [Architektur](ARCHITECTURE.md)
 - [ADR-0001 Adopt/Fork/Build](DECISIONS/ADR-0001-adopt-fork-build.md)

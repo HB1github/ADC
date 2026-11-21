@@ -21,11 +21,10 @@ WORK = Path(os.environ.get("WORK", "/tmp/adc-inbox-e2e"))
 WORK.mkdir(parents=True, exist_ok=True)
 
 jar = http.cookiejar.MozillaCookieJar()
-for line in open(os.environ["PC_COOKIE"]):  # curl -c Format ("#HttpOnly_"-Praefix)
-    if line.startswith("#HttpOnly_"):
-        line = line[len("#HttpOnly_"):]
+for line in Path(os.environ["PC_COOKIE"]).read_text().splitlines():  # curl -c Format ("#HttpOnly_"-Praefix)
+    line = line.removeprefix("#HttpOnly_")
     if line.strip() and not line.startswith("#"):
-        p = line.rstrip("\n").split("\t")
+        p = line.split("\t")
         if len(p) == 7:
             jar.set_cookie(http.cookiejar.Cookie(0, p[5], p[6], None, False, p[0], True, False, p[2], True, p[3] == "TRUE", None, False, None, None, {}))
 op = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(jar))
@@ -108,7 +107,7 @@ def action(key, params):
 
 
 def request(rid, text, risk):
-    rc, out = core("hitl-request", "--db", str(db), "--audit-key-file", str(audit_key), "--id", rid, "--author", "agent:research",
+    _rc, out = core("hitl-request", "--db", str(db), "--audit-key-file", str(audit_key), "--id", rid, "--author", "agent:research",
                    "--action", text, "--class", "Confidential", "--tier", "T1", "--policy", "tier_rule: Confidential -> T1 Deny (HITL)",
                    "--context-sha256", "ab" * 32, "--risk", risk)
     return json.loads(out)

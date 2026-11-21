@@ -65,8 +65,14 @@ impl Broker {
     }
 
     fn decide(&self, req: &Value) -> Result<(&ToolCfg, String), &'static str> {
-        let tool = req.get("tool").and_then(Value::as_str).ok_or("missing_tool")?;
-        let path = req.get("path").and_then(Value::as_str).ok_or("missing_path")?;
+        let tool = req
+            .get("tool")
+            .and_then(Value::as_str)
+            .ok_or("missing_tool")?;
+        let path = req
+            .get("path")
+            .and_then(Value::as_str)
+            .ok_or("missing_path")?;
         let class = req
             .get("class")
             .and_then(Value::as_str)
@@ -79,7 +85,10 @@ impl Broker {
         if class > cfg.max_class {
             return Err("class_too_high");
         }
-        let cred = self.creds.get(&cfg.credential).ok_or("credential_missing")?;
+        let cred = self
+            .creds
+            .get(&cfg.credential)
+            .ok_or("credential_missing")?;
         Ok((cfg, cred.clone()))
     }
 
@@ -90,27 +99,39 @@ impl Broker {
             .map_err(|e| e.to_string())?
             .next()
             .ok_or("unresolvable host")?;
-        let mut s = TcpStream::connect_timeout(&addr, Duration::from_secs(5)).map_err(|e| e.to_string())?;
-        s.set_read_timeout(Some(Duration::from_secs(10))).map_err(|e| e.to_string())?;
+        let mut s =
+            TcpStream::connect_timeout(&addr, Duration::from_secs(5)).map_err(|e| e.to_string())?;
+        s.set_read_timeout(Some(Duration::from_secs(10)))
+            .map_err(|e| e.to_string())?;
         let req = format!(
             "GET {path} HTTP/1.0\r\nHost: {}\r\nAuthorization: Bearer {cred}\r\nConnection: close\r\n\r\n",
             cfg.host
         );
         s.write_all(req.as_bytes()).map_err(|e| e.to_string())?;
         let mut raw = Vec::new();
-        s.take(MAX_RESPONSE).read_to_end(&mut raw).map_err(|e| e.to_string())?;
+        s.take(MAX_RESPONSE)
+            .read_to_end(&mut raw)
+            .map_err(|e| e.to_string())?;
         let text = String::from_utf8_lossy(&raw).to_string();
         let status = text
             .split_whitespace()
             .nth(1)
             .and_then(|c| c.parse().ok())
             .unwrap_or(0);
-        let body = text.split_once("\r\n\r\n").map_or("", |(_, b)| b).to_string();
+        let body = text
+            .split_once("\r\n\r\n")
+            .map_or("", |(_, b)| b)
+            .to_string();
         Ok((status, body))
     }
 
     /// Bearbeitet eine Anfrage (JSON) und liefert die Antwort (JSON); schreibt immer `broker_call`.
-    pub fn handle(&self, line: &str, log: &AuditLog, signer: &dyn AuditSigner) -> Result<Value, rusqlite::Error> {
+    pub fn handle(
+        &self,
+        line: &str,
+        log: &AuditLog,
+        signer: &dyn AuditSigner,
+    ) -> Result<Value, rusqlite::Error> {
         let req: Value = serde_json::from_str(line).unwrap_or(Value::Null);
         let run_id = req.get("run_id").and_then(Value::as_str).unwrap_or("");
         let tool = req.get("tool").and_then(Value::as_str).unwrap_or("");
@@ -158,7 +179,13 @@ impl Broker {
     }
 
     /// Bedient `max` Verbindungen nacheinander (None = unbegrenzt).
-    pub fn serve(&self, l: &UnixListener, log: &AuditLog, signer: &dyn AuditSigner, max: Option<usize>) {
+    pub fn serve(
+        &self,
+        l: &UnixListener,
+        log: &AuditLog,
+        signer: &dyn AuditSigner,
+        max: Option<usize>,
+    ) {
         for (n, s) in l.incoming().flatten().enumerate() {
             self.serve_one(s, log, signer);
             if max.is_some_and(|m| n + 1 >= m) {

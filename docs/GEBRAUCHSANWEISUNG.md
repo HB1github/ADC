@@ -1,0 +1,116 @@
+# ADC - Gebrauchsanweisung (Stand Iteration 4, Demo-/Testbetrieb)
+
+Diese Anleitung beschreibt, wie ein Mensch (Board/Admin) die ADC-Agenten beobachtet und steuert. Alle Befehle werden **einzeln** ausgefuehrt (nicht mehrere Zeilen auf einmal einfuegen). `$` bedeutet: Eingabe im Terminal auf dem Host (dein Rechner). `VM$` bedeutet: Eingabe in der VM (`ssh -i ~/.ssh/adc_vm_key -p 2223 deb@127.0.0.1`).
+
+## 1. Ueberblick: Wer macht was?
+
+| Rolle | Aufgaben | Braucht |
+|---|---|---|
+| **Board/Admin** (Hakan) | Agenten beobachten, aktivieren/deaktivieren, Freigaben erteilen, Kill-Switch, Audit pruefen | Paperclip-Login, Eintrag in `allowedUserIds`, Approver-Schluessel fuer Freigaben/Aktivieren |
+| **Betrieb** (heute ebenfalls Hakan) | VM/Ollama/Paperclip starten, Snapshots, Updates | Host-Zugang, SSH-Schluessel zur VM |
+| **Agent** | Fuehrt Aufgaben aus, kann nie selbst freigeben | - |
+
+Merksatz: **Vorsichtige Aktionen gehen ohne Token** (Deaktivieren/Pausieren, Ablehnen, Kill-Switch). **Aktionen, die Risiko erhoehen, brauchen deinen signierten Token** (Freigeben, Aktivieren/Fortsetzen). Jede Aktion steht danach unveraenderbar signiert in der Audit-Kette.
+
+## 2. Alles starten (Host + VM)
+
+1. Ollama auf dem Host: `$ systemctl status ollama` - muss `active` sein. Sonst `$ sudo systemctl start ollama`. Pruefen: `$ ollama list` (Modelle `qwen3.5:9b`, `qwen3.5:4b`, `bge-m3`).
+2. VM starten (nur wenn sie aus ist; Test: `$ ssh -i ~/.ssh/adc_vm_key -p 2223 deb@127.0.0.1 true`):
+   ```
+   $ cd /home/hb && setsid nohup qemu-system-x86_64 -name adc-vm -enable-kvm -cpu host -smp 6 -m 16G -machine q35 -drive file=/home/hb/adc-vm.qcow2,format=qcow2,if=virtio -nic "user,restrict=on,hostfwd=tcp:127.0.0.1:2223-:22,guestfwd=tcp:10.0.2.100:11434-cmd:socat - TCP:127.0.0.1:11434" -vnc 127.0.0.1:1 >/dev/null 2>&1 &
+   ```
+   ca. 40 Sekunden warten.
+3. Paperclip in der VM starten: `$ ssh -i ~/.ssh/adc_vm_key -p 2223 deb@127.0.0.1 'bash ~/adc-wp1b/run/start.sh'`, nach ca. 25 s pruefen: `$ ssh -i ~/.ssh/adc_vm_key -p 2223 deb@127.0.0.1 'curl -s -o /dev/null -w "%{http_code}\n" http://127.0.0.1:3100/api/health'` - Ausgabe `200`.
+4. Tunnel in einem **eigenen Terminal** (offen lassen!): `$ ssh -i ~/.ssh/adc_vm_key -L 3100:127.0.0.1:3100 -p 2223 deb@127.0.0.1`. Schliesst du es, zeigt der Browser "Failed to fetch".
+5. Browser: `http://127.0.0.1:3100`.
+
+## 3. Anmelden
+
+Mit dem Board-Konto (E-Mail `board@adc.invalid`, Passwort in der VM: `$ ssh -i ~/.ssh/adc_vm_key -p 2223 deb@127.0.0.1 'cat ~/adc-wp6/board.pw'`; Anzeige nur fuer dich, nie weitergeben). Selbst registrieren geht nicht (Sign-up geschlossen, Absicht). Passwort weg? Siehe `docs/iteration-4/ZUGANG_WIEDERHERSTELLEN.md` (nur mit Hakans Freigabe, Snapshot vorher).
+
+## 4. Die ADC-Seiten
+
+Links im Menue (ggf. unter "More") oder direkt: `http://127.0.0.1:3100/ADC/<seite>`.
+
+| Seite | Adresse | Zweck |
+|---|---|---|
+| ADC Agenten | `/ADC/adc-agents` | Karten/Liste aller Agenten: Ampel (bereit, aktiv, pausiert, Fehler), letzter Lauf, Laeufe und Fehler 24 h, Datenklasse, Tier, Modell. Buttons Deaktivieren/Aktivieren |
+| ADC Entscheidungen | `/ADC/adc-decisions` | Offene Freigabe-Anfragen der Agenten: Freigeben oder Ablehnen |
+| ADC Steuerung | `/ADC/adc-control` | Pausieren/Fortsetzen je Agent, Kill-Switch, Verlauf der Steueraktionen |
+| ADC Audit | `/ADC/adc` | Zustand der Audit-Kette (verifiziert?), Laeufe, Klassifizierung |
+| Dashboard | `/ADC/dashboard` | Widget "Audit-Kette: verifiziert - N Eintraege" |
+
+Kein Schreibzugriff (Buttons fehlen oder Meldung `not_a_board_user`/`user_not_allowed`)? Deine Nutzer-ID steht dann nicht in der Plugin-Konfiguration `allowedUserIds` (Betrieb: siehe Abschnitt 9).
+
+## 5. Einen Agenten deaktivieren (pausieren) - ohne Token
+
+1. `/ADC/adc-agents` oeffnen.
+2. Bei der Karte auf **Deaktivieren ...** klicken.
+3. Begruendung eintragen (Pflicht, mind. 5 Zeichen, z. B. "Recherche abgeschlossen").
+4. **Bestaetigen**. Die Karte zeigt "pausiert" (grauer Punkt). Der Agent startet keine neuen Laeufe.
+5. Pruefen: In `/ADC/adc-control` steht unter "Letzte Steueraktionen" ein Eintrag `pause` mit deiner Begruendung.
+
+Hinweis: Das Sprachmodell auf der GPU wird davon nicht beruehrt; Ollama gibt es nach 5 Minuten Leerlauf selbst frei.
+
+## 6. Einen Agenten aktivieren (fortsetzen) - mit signiertem Token
+
+Das Aktivieren erhoeht das Risiko und braucht deinen Token (Nachweis, dass **du** es willst).
+
+1. `/ADC/adc-agents`, Karte, **Aktivieren ...**.
+2. Der Dialog zeigt einen grauen Kasten mit einem fertigen Befehl `adc-core sign-approval --issue '...' --diff-hash '...' ...`. Diesen Befehl **kopieren**.
+3. In der VM ausfuehren (Testbetrieb mit Demo-Schluessel; `<Befehl>` = der kopierte Befehl, ersetze am Ende `<deine-Schluesseldatei>` durch `~/adc-wp1b/run/demo-approver.key`, den Befehl-Anfang durch `~/adc-wp1b/bin/adc-core`):
+   ```
+   VM$ ~/adc-wp1b/bin/adc-core sign-approval --issue '<aus dem Dialog>' --diff-hash '<aus dem Dialog>' --approver hakan --ttl-secs 900 --key-stdin < ~/adc-wp1b/run/demo-approver.key | tee /tmp/token.json | python3 -m json.tool >/dev/null && echo JSON_OK
+   ```
+   Kommt `JSON_OK`, ist der Token sauber.
+4. `VM$ cat /tmp/token.json` zeigt **eine einzige Zeile** `{"approver":"hakan", ... ,"v":1}`. Das ist der **Token**.
+5. Diese ganze Zeile von `{` bis `}` markieren, kopieren und im Dialog in das grosse Feld **Token** einfuegen (kein Prompt, kein Befehl, kein Zeilenumbruch dazu).
+6. Begruendung eintragen, **Bestaetigen**. Karte zeigt "bereit".
+7. Der Token gilt 15 Minuten und genau einmal. Zweiter Versuch mit demselben Token wird abgelehnt (Schutz gegen Wiederverwendung).
+
+Der echte Freigabeschluessel (Hakans eigener Schluessel) wird **nie** vom Agenten gelesen oder erzeugt. Er wird erst in der H6-Einrichtung festgelegt; bis dahin gilt der Demo-Schluessel nur fuer Tests.
+
+## 7. Eine Freigabe-Anfrage bearbeiten (Entscheidungen)
+
+Wenn ein Agent etwas tun will, das eine Freigabe braucht (z. B. Daten an ein Cloud-Modell senden), erscheint es unter `/ADC/adc-decisions`, sortiert nach Risiko (hoch zuerst).
+
+1. Eintrag lesen: Aktion im Klartext, Datenklasse, Tier, Policy-Treffer, Risiko, Kontext-Hash.
+2. **Freigeben ...**: wie in Abschnitt 6 einen Token fuer genau diese Anfrage erzeugen (Befehl steht im Dialog), Token einfuegen, Begruendung, **Freigabe bestaetigen**.
+3. **Ablehnen ...**: nur Begruendung (Pflicht), **Ablehnung bestaetigen**; kein Token noetig.
+4. Der Verlauf ("Entschieden") zeigt wer wann was entschieden hat. Fehlversuche (falscher/abgelaufener Token) stehen als "Fehlversuche" darunter.
+
+## 8. Kill-Switch (alle Agenten sofort stoppen)
+
+`/ADC/adc-control` -> **Kill-Switch ausloesen ...** -> Begruendung -> **Alle Agenten pausieren**. Fortsetzen geht danach nur einzeln mit Token (Abschnitt 6). Kein Token noetig fuers Ausloesen.
+
+## 9. Audit pruefen (ist alles unveraendert?)
+
+- Im Browser: Dashboard-Widget oder `/ADC/adc` - gruen "Audit-Kette: verifiziert".
+- Im Terminal: `VM$ ~/adc-wp1b/bin/adc-core verify --db ~/adc-wp1b/run/audit.db --pubkey-file ~/adc-wp1b/run/audit.pub` -> `OK: N entries verified`. Jeder andere Text bedeutet: Kette veraendert oder beschaedigt -> Betrieb informieren, nichts loeschen.
+
+## 10. Betrieb (nur Admin)
+
+- **Snapshot vor Aenderungen:** VM ausschalten (`$ ssh -i ~/.ssh/adc_vm_key -p 2223 deb@127.0.0.1 'sudo poweroff'`, dann `$ while pgrep -x qemu-system-x86 >/dev/null; do sleep 2; done`), `$ qemu-img snapshot -c <name> /home/hb/adc-vm.qcow2`, `$ qemu-img snapshot -l /home/hb/adc-vm.qcow2`, VM wieder starten. Zurueck: `qemu-img snapshot -a <name> ...` (VM aus).
+- **Plugin-Konfiguration** (`allowedUserIds` etc.): `infrastructure/vm/README.md` und `apps/paperclip-plugin-adc/README.md`.
+- **Anker:** `adc_anchor.sh` (periodischer Checkpoint; Erstanker mit Hakans Schluessel offen).
+
+## 11. Fehlerbehebung
+
+| Meldung / Symptom | Ursache | Loesung |
+|---|---|---|
+| "Failed to fetch" im Browser | Tunnel zu | Tunnel-Terminal neu starten (Abschnitt 2, Schritt 4) |
+| "Email and password sign up is not enabled" | Sign-up ist absichtlich zu | Mit bestehendem Konto anmelden (Abschnitt 3) |
+| `REJECTED: malformed_token` | Im Token-Feld steht mehr/weniger als das reine JSON | Nur die eine JSON-Zeile `{...}` einfuegen, `JSON_OK`-Test aus Abschnitt 6 |
+| `expired` | Token aelter als 15 Minuten | Neuen Token erzeugen |
+| `wrong_issue` / `diff_hash_mismatch` | Token fuer eine andere Anfrage/anderen Agenten | Befehl **aus dem aktuellen Dialog** nehmen |
+| `invalid_signature` / `wrong_approver` | Falscher Schluessel | Richtigen Approver-Schluessel nutzen |
+| Nonce bereits benutzt | Token schon einmal verwendet | Neuen Token erzeugen |
+| `allowedUserIds_not_configured` / `user_not_allowed` / `not_a_board_user` | Nutzer-ID nicht eingetragen | Betrieb: ID in Plugin-Konfiguration eintragen |
+| `Begruendung (mind. 5 Zeichen) erforderlich` | Feld leer/zu kurz | Begruendung ergaenzen |
+| `Failed to get "write" lock` (qemu-img) | VM laeuft | VM erst ausschalten |
+| `bash: Syntaxfehler ... »do«` | Zwei Zeilen zusammen eingefuegt | Befehle einzeln ausfuehren |
+| Anmeldung 429 | Rate-Limit | Einige Minuten warten |
+| Ollama liefert keine Modelle | Dienst als falscher Nutzer gestartet | `sudo systemctl start ollama`, nicht `ollama serve` |
+
+## 12. Sicherheitsregeln (kurz)
+Schluessel, Tokens, Passwoerter und Einladungslinks nie in Chats, Tickets, Repo oder Logs. Echte Freigabeschluessel nie dem Agenten geben. Bei Zweifel: Kill-Switch oder Deaktivieren - das ist immer sicher.

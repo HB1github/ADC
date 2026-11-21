@@ -6,8 +6,8 @@ Stand 2026-11-21, Branch `iteration-4` (von `iteration-3`). Messungen in der QEM
 
 | AK | Kriterium | Status | Beleg |
 |---|---|---|---|
-| L | Inbox: Freigabe nur mit gueltigem signiertem Token, Entscheidungen in der Kette | **erfuellt (Screenshot-Beleg offen)** | `infrastructure/vm/test_inbox_e2e.py` 24/24 PASS gegen echte Paperclip-Instanz (ungueltig/abgelaufen/Replay/Fremdsignatur/Fehlhash abgelehnt, Selbstfreigabe abgelehnt, verify OK); [OFFEN] Screenshots durch Hakan |
-| M | Steuerung: Pause/Fortsetzen/Kill-Switch, nur Board-User, Begruendung, `control_action` signiert | **teilweise** | E2E (Pause/Resume/Kill-Switch wirken, Audit verify OK); Budget setzen nicht umgesetzt (SDK bietet es nicht) |
+| L | Inbox: Freigabe nur mit gueltigem signiertem Token, Entscheidungen in der Kette | **erfuellt** (manueller Browser-Test durch Hakan 2026-11-21: Aktivieren mit Demo-Token, `hitl_approved` + `control_action resume`, verify OK; Screenshots `screenshots/`) | `infrastructure/vm/test_inbox_e2e.py` 24/24 PASS gegen echte Paperclip-Instanz (ungueltig/abgelaufen/Replay/Fremdsignatur/Fehlhash abgelehnt, Selbstfreigabe abgelehnt, verify OK); Screenshot Agentenansicht vorhanden |
+| M | Steuerung: Pause/Fortsetzen/Kill-Switch, nur Board-User, Begruendung, `control_action` signiert | **teilweise** (Pause und Fortsetzen per Agentenansicht `/ADC/adc-agents` von Hakan im Browser getestet, verify OK 67 Eintraege) | E2E (Pause/Resume/Kill-Switch wirken, Audit verify OK); Budget setzen nicht umgesetzt (SDK bietet es nicht) |
 | N | Enforce im Agentenpfad | **erfuellt** | `blocked_secret`, fail-closed (`classify_unavailable`), `test_agent_enforce.py` 4/4, Rust-Tests, E2E in VM |
 | O | Klassifizierung sealed Holdout | **NICHT erfuellt** | Holdout 12 (`HOLDOUT12_SEAL.md`, Hash vorab `8a05e3a`): nie unter Soll 98,61 % (< 99), Schranke 2,60 % (> 2), Secret-Unterschreitung 2 (> 0); Kosten Internal exakt 89,0 % ok; Qualitaet ok. Holdout 11 verworfen (Zweitlabel nicht unabhaengig). Wiederholung nach Regelnachbesserung auf Holdout 13 (`HOLDOUT13_SEAL.md`, 905 Faelle): 98,01 % / Schranke 3,28 % / Secret 0 - Gate wieder verfehlt, Kosten 81,2 % ok. Details `KLASSIFIZIERUNG_ERGEBNIS_IT4.md` |
 | P | Broker | **erfuellt (Prototyp)** | `tests/broker.rs`, `test_broker_container.sh` PASS (Podman rootless, `--network none`, Credential nie im Container) |
@@ -18,6 +18,9 @@ Stand 2026-11-21, Branch `iteration-4` (von `iteration-3`). Messungen in der QEM
 - Host/VM (2026-11-21): `cargo clippy --workspace --all-targets -D warnings` ok; `cargo test --workspace` alle Ergebnisse ok; `cargo fmt --check` zunaechst rot (broker.rs, tests/broker.rs), mit `cargo fmt` behoben; `ruff check` zunaechst 3 Funde in `test_inbox_e2e.py`, behoben (ruff clean).
 - CI auf `iteration-4` beim letzten Push **rot** (cargo fmt, ruff) - die Korrekturen liegen lokal, **nicht committet/gepusht** (Hakan-Entscheidung); G15 (CI gruen vor Abnahme) daher noch offen.
 - Secret-Scan (CI) auf dem letzten Push gruen.
+
+## Bedienbarkeit
+Hakan 2026-11-21: Token-Ablauf per Terminal zu kompliziert. Gebrauchsanweisung `docs/GEBRAUCHSANWEISUNG.md`, Vereinfachungskonzept `VEREINFACHUNG_KONZEPT.md` (Passkey, Stufen, Startskript) zur Entscheidung.
 
 ## [OFFEN]
 - AK-O: Nachbesserung + neues Holdout 13 oder Verfehlung akzeptieren (Entscheidung Hakan).

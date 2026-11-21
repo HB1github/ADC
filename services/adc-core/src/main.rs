@@ -17,6 +17,7 @@ const USAGE: &str = "usage:
   adc-core audit-append --db <audit.db> --audit-key-file <seed-hex> --event-type <t> --actor <a> --payload <json>
   adc-core classify --db <audit.db> --audit-key-file <seed-hex> --actor <a> [--run-id <id>] [--ollama <url>] [--no-model]   (Text auf stdin, JSON-Ergebnis auf stdout, Audit classify_decision)
   adc-core audit-export --db <audit.db> (--pubkey <hex> | --pubkey-file <p>) [--anchors <jsonl>] [--limit <n>]   (nur lesend: JSON mit verify-Status und letzten Eintraegen)
+  adc-core broker --socket <path> --config <tools.json> --creds <creds.json> --db <audit.db> --audit-key-file <seed-hex> [--max-requests <n>]   (Credential-Broker-Prototyp, Unix-Socket)
   adc-core pubkey --key-stdin   (Public Key als Hex zum Seed auf stdin)
   adc-core sign-approval --issue <id> --diff-hash <h> --approver <id> --ttl-secs <n> --key-stdin   (Seed als Hex auf stdin)
   adc-core approve --db <audit.db> --audit-key-file <seed-hex> (--approver-pubkey <hex> | --approver-pubkey-file <p>)
@@ -226,6 +227,52 @@ fn audit_export(args: &[String]) -> ExitCode {
     ExitCode::SUCCESS
 }
 
+fn broker_cmd(args: &[String]) -> ExitCode {
+    use adc_core::broker::Broker;
+    use std::os::unix::fs::PermissionsExt;
+    let (Some(sock), Some(cfg), Some(creds), Some(db), Some(key)) = (
+        arg(args, "--socket"),
+        arg(args, "--config"),
+        arg(args, "--creds"),
+        arg(args, "--db"),
+        audit_key(args),
+    ) else {
+        eprintln!("{USAGE}");
+        return ExitCode::from(2);
+    };
+    let read = |p: &str| std::fs::read_to_string(p);
+    let (Ok(cfg), Ok(creds)) = (read(&cfg), read(&creds)) else {
+        eprintln!("ERROR: config/creds nicht lesbar");
+        return ExitCode::from(2);
+    };
+    let broker = match Broker::from_json(&cfg, &creds) {
+        Ok(b) => b,
+        Err(e) => {
+            eprintln!("ERROR: {e}");
+            return ExitCode::from(2);
+        }
+    };
+    let log = match AuditLog::open(&PathBuf::from(db)) {
+        Ok(l) => l,
+        Err(e) => {
+            eprintln!("ERROR: {e}");
+            return ExitCode::from(2);
+        }
+    };
+    let _ = std::fs::remove_file(&sock);
+    let listener = match std::os::unix::net::UnixListener::bind(&sock) {
+        Ok(l) => l,
+        Err(e) => {
+            eprintln!("ERROR: {e}");
+            return ExitCode::from(2);
+        }
+    };
+    let _ = std::fs::set_permissions(&sock, std::fs::Permissions::from_mode(0o600));
+    let max = arg(args, "--max-requests").and_then(|n| n.parse().ok());
+    broker.serve(&listener, &log, &Ed25519Signer::new(key), max);
+    ExitCode::SUCCESS
+}
+
 fn audit_append(args: &[String]) -> ExitCode {
     let (Some(db), Some(key), Some(ev), Some(actor), Some(payload)) = (
         arg(args, "--db"),
@@ -381,6 +428,7 @@ fn main() -> ExitCode {
         Some("anchor") => anchor(&args),
         Some("audit-append") => audit_append(&args),
         Some("classify") => classify_cmd(&args),
+        Some("broker") => broker_cmd(&args),
         Some("audit-export") => audit_export(&args),
         Some("pubkey") => pubkey(),
         Some("sign-approval") => sign_approval(&args),

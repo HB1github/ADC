@@ -31,3 +31,6 @@ AK-O bleibt offen und berichtet (Option A); ADR-0023 (Empfehlung: TypeSafe-Jev n
 
 ## H6 erledigt (2026-11-21)
 Erstanker und Anker-Public-Key in Git (Hakan, `d2c4b63`), Freigabe-Schluessel von Hakan erzeugt, Approver-Public-Key in der VM ersetzt (Hakan: "Approver-Key ersetzen"); Wegwerf-Test: Demo-Token wird abgelehnt. Gebrauchsanweisung Abschnitt 6 auf den neuen Schluessel umgestellt.
+
+## Aufraeumen (2026-11-21)
+Hakan: "Passwort rotieren und Demo-Schluessel loeschen". Board-Passwort rotiert (`rotate_board_password.py`, neues Passwort nur per Zwischenablage an Hakan; Test: neues Passwort 200, altes 401), `demo-approver.key` und Backups per `shred` geloescht (`demo-approver.pub` = Hakans Public Key bleibt). Befund: erster Versuch scheiterte mit 403 (Origin/Adresse gemischt), ohne Aenderung.

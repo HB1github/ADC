@@ -3,6 +3,8 @@
 Stand 2026-11-21. Alles hier fuehrst du aus (oder gibst dem Agenten das genannte Stichwort). Befehle einzeln einfuegen, `$` = Host. Es wird nie ein Passwort oder Schluessel angezeigt.
 
 ## 1. Aufraeumen: Screenshots und Board-Passwort
+**Stand 2026-11-21: b) Passwort rotiert (Hakan: "Passwort rotieren"), 3) Demo-Schluessel geloescht (Hakan: "Demo-Schluessel loeschen"); a) Screenshots loescht Hakan selbst. Skript fuer kuenftige Rotationen: `infrastructure/vm/rotate_board_password.py`.**
+
 **a) Screenshots mit sichtbarem Passwort loeschen** (nur diese zwei, sie zeigen das Passwort im Terminal):
 ```
 $ rm "/home/hb/Bilder/Bildschirmfotos/Bildschirmfoto vom 2026-11-21 20-56-33.png" "/home/hb/Bilder/Bildschirmfotos/Bildschirmfoto vom 2026-11-21 21-00-54.png"

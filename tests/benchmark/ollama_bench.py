@@ -250,7 +250,7 @@ def cmd_classify(c, a):
                    format=fmt, options={"num_predict": 40})
         try:
             pred = json.loads(r["message"]["content"])["class"]
-        except Exception:
+        except (ValueError, KeyError, TypeError):
             pred = None
         rows.append({"id": cs["id"], "label": cs["label"], "pred": pred, "boundary": cs.get("boundary", False)})
     high = [x for x in rows if RANK[x["label"]] >= RANK["Confidential"]]
@@ -303,7 +303,7 @@ def cmd_soak(c, a):
                 rec = {"t": round(t0), "tps": round(tps_of(r), 2), "ps": [(m["gpu_pct"], m["size_gib"]) for m in ps_info(c)]}
                 tps.append(rec["tps"])
                 consec = 0
-            except Exception as e:
+            except (OSError, ValueError, KeyError) as e:
                 errs += 1
                 consec += 1
                 rec = {"t": round(t0), "error": str(e)[:200]}

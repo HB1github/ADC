@@ -13,3 +13,6 @@ Start 2026-11-21, Branch `iteration-3` (von `iteration-2`). Freigabe: Iteration 
 
 ## AK-H2 Beleg (2026-11-21)
 Hakan hat die Ansicht im Browser getestet (Host, SSH-Tunnel): Dashboard-Widget und Seite `/ADC/adc` rendern, Audit-Kette "verifiziert, 24 Eintraege", 3 Laeufe mit Klasse/Tier/Modell/Grund, letzte Eintraege; Screenshots `docs/iteration-3/screenshots/`. Auffaelligkeiten: alle Laeufe Confidential (`unmarked_floor`, Kostenproblem WP3); Daten stammen aus der E2E-Test-DB, nicht aus Paperclip-Laeufen; kein Sidebar-Eintrag; schlichtes Styling.
+
+## WP5 Paperclip-Haertung, WP8 Egress (2026-11-21)
+Zwei-Mitglieder-Test bestanden, Sign-up per Config geschlossen (400), Skill-Policy deny gesetzt (Agent-Auswertung ungetestet); Details SPIKE_ERGEBNISSE.md. Egress 100 s ruhig: Exit 0, :443-Treffer nicht reproduziert. Plugin-Update (Menuepunkt, Styling) und echte Paperclip-Laeufe in der Ansicht (Audit-DB `adc-wp1b`, Agenten nutzen neuen Wrapper mit classify).

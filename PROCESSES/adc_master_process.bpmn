@@ -1,0 +1,585 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" id="Definitions_Process_ADC_Master" targetNamespace="https://adc.local/bpmn" exporter="Camunda Modeler" exporterVersion="5.42.0">
+  <bpmn:escalation id="Esc_HitlOverdue" name="HITL überfällig" escalationCode="ADC-HITL-OVERDUE" />
+  <bpmn:escalation id="Esc_Incident" name="Incident an Hakan" escalationCode="ADC-INCIDENT" />
+  <bpmn:collaboration id="Collab_ADC_Master">
+    <bpmn:participant id="Participant_ADC" name="ADC Master-Prozess: Idee bis Kontinuierliche Verbesserung" processRef="Process_ADC_Master" />
+  </bpmn:collaboration>
+  <bpmn:process id="Process_ADC_Master" name="ADC Master-Prozess: Idee bis Kontinuierliche Verbesserung" isExecutable="false">
+    <bpmn:documentation>Quelle der Wahrheit der ADC-Prozesslandkarte. Keine n8n-Workflows (ADR-005). Camunda-Modeler-Kompatibilität [OFFEN] (nicht getestet).</bpmn:documentation>
+    <bpmn:laneSet id="LaneSet_Process_ADC_Master">
+      <bpmn:lane id="Lane_Hakan" name="Hakan (Board/Owner, HITL)">
+        <bpmn:flowNodeRef>Task_Remind</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>End_Esc1</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_RelDec</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>GW_Rel</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>End_Stop</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="Lane_CEO" name="CEO-Agent">
+        <bpmn:flowNodeRef>Start_Idee</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_Triage</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>GW_Relevant</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>End_Verworfen0</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_ADR</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Call_HITL1</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Bound_HITL1_Timer</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>GW_Appr</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>End_Rej1</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="Lane_Research" name="Research &#38; Innovation">
+        <bpmn:flowNodeRef>Start_SOTA</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_Research</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_Improve</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>End_Done</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="Lane_PM" name="Projektmanagement (Linear)">
+        <bpmn:flowNodeRef>Task_Linear</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="Lane_Dev" name="Entwicklung">
+        <bpmn:flowNodeRef>Task_Sandbox</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="Lane_QM" name="QM &#38; Testing/Simulation">
+        <bpmn:flowNodeRef>Task_Tests</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>GW_Split</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_QM</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>GW_Join</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>GW_Gate</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="Lane_Sec" name="Admin &#38; Security">
+        <bpmn:flowNodeRef>Task_Sec</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="Lane_KB" name="Second Brain / Knowledge">
+        <bpmn:flowNodeRef>Task_Lessons</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="Lane_Ops" name="Operations">
+        <bpmn:flowNodeRef>Task_Canary</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Catch_Window</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>GW_Health</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_Prod</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_Rollback</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>End_RB</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_Telem</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Bound_Anom</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>End_Anom</bpmn:flowNodeRef>
+      </bpmn:lane>
+    </bpmn:laneSet>
+    <bpmn:startEvent id="Start_Idee" name="Idee / Signal">
+      <bpmn:documentation>Idee, Nutzerwunsch, Incident-Learning oder Hakan-Input.</bpmn:documentation>
+      <bpmn:outgoing>Flow_Idee_Tri</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:startEvent id="Start_SOTA" name="Wöchentlicher SOTA-Scan">
+      <bpmn:documentation>Zeitgesteuerter Start (Technology Radar). Dauer/Zyklus [ANNAHME].</bpmn:documentation>
+      <bpmn:outgoing>Flow_SOTA_Tri</bpmn:outgoing>
+      <bpmn:timerEventDefinition id="TED_Start_SOTA">
+        <bpmn:timeCycle xsi:type="bpmn:tFormalExpression">R/P7D</bpmn:timeCycle>
+      </bpmn:timerEventDefinition>
+    </bpmn:startEvent>
+    <bpmn:task id="Task_Triage" name="Signal triagieren und einordnen">
+      <bpmn:documentation>Datenklasse bestimmen, Dubletten prüfen (Linear), Priorität setzen.</bpmn:documentation>
+      <bpmn:incoming>Flow_Idee_Tri</bpmn:incoming>
+      <bpmn:incoming>Flow_SOTA_Tri</bpmn:incoming>
+      <bpmn:outgoing>Flow_Tri_GW</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:exclusiveGateway id="GW_Relevant" name="Relevant?" default="Flow_Tri_Nein">
+      <bpmn:incoming>Flow_Tri_GW</bpmn:incoming>
+      <bpmn:outgoing>Flow_Tri_Ja</bpmn:outgoing>
+      <bpmn:outgoing>Flow_Tri_Nein</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:endEvent id="End_Verworfen0" name="Signal verworfen (im Decision Log vermerkt)">
+      <bpmn:incoming>Flow_Tri_Nein</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:task id="Task_Research" name="Research und Evidenz sammeln">
+      <bpmn:documentation>Quellen mit Link und Abrufdatum, Optionen-Vergleich (Kosten, Sicherheit, DSGVO, Wartung, Lock-in).</bpmn:documentation>
+      <bpmn:incoming>Flow_Tri_Ja</bpmn:incoming>
+      <bpmn:incoming>Flow_Appr_Chg</bpmn:incoming>
+      <bpmn:outgoing>Flow_Res_ADR</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:task id="Task_ADR" name="ADR-Entwurf / Entscheidungsvorlage erstellen">
+      <bpmn:documentation>Format: Kontext, Optionen, Entscheidung, Konsequenzen, Verantwortlicher Hakan, Review-Datum, Status proposed.</bpmn:documentation>
+      <bpmn:incoming>Flow_Res_ADR</bpmn:incoming>
+      <bpmn:outgoing>Flow_ADR_HITL</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:callActivity id="Call_HITL1" name="HITL-Freigabe einholen (ADR)" calledElement="Process_HITL_Approval">
+      <bpmn:documentation>Ruft PROCESSES/hitl_approval.bpmn auf. Ergebnis: Freigegeben / Änderungen / Abgelehnt / Abgelaufen.</bpmn:documentation>
+      <bpmn:incoming>Flow_ADR_HITL</bpmn:incoming>
+      <bpmn:outgoing>Flow_HITL_Appr</bpmn:outgoing>
+    </bpmn:callActivity>
+    <bpmn:boundaryEvent id="Bound_HITL1_Timer" name="48 h ohne Antwort" cancelActivity="false" attachedToRef="Call_HITL1">
+      <bpmn:outgoing>Flow_Timer_Rem</bpmn:outgoing>
+      <bpmn:timerEventDefinition id="TED_Bound_HITL1_Timer">
+        <bpmn:timeDuration xsi:type="bpmn:tFormalExpression">PT48H</bpmn:timeDuration>
+      </bpmn:timerEventDefinition>
+    </bpmn:boundaryEvent>
+    <bpmn:task id="Task_Remind" name="Erinnerung an Hakan senden">
+      <bpmn:incoming>Flow_Timer_Rem</bpmn:incoming>
+      <bpmn:outgoing>Flow_Rem_Esc</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:endEvent id="End_Esc1" name="Eskalation: HITL überfällig">
+      <bpmn:incoming>Flow_Rem_Esc</bpmn:incoming>
+      <bpmn:escalationEventDefinition id="EED_End_Esc1" escalationRef="Esc_HitlOverdue" />
+    </bpmn:endEvent>
+    <bpmn:exclusiveGateway id="GW_Appr" name="Entscheidung?" default="Flow_Appr_Rej">
+      <bpmn:incoming>Flow_HITL_Appr</bpmn:incoming>
+      <bpmn:outgoing>Flow_Appr_Ja</bpmn:outgoing>
+      <bpmn:outgoing>Flow_Appr_Chg</bpmn:outgoing>
+      <bpmn:outgoing>Flow_Appr_Rej</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:endEvent id="End_Rej1" name="ADR abgelehnt / archiviert">
+      <bpmn:incoming>Flow_Appr_Rej</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:task id="Task_Linear" name="Projekt, Epics und Issues in Linear anlegen">
+      <bpmn:documentation>Ein zentrales Board mit Labels role:*, domain:*, hitl:* (Hypothese, per ADR zu belegen). Zustand: Backlog, Spec, Design.</bpmn:documentation>
+      <bpmn:incoming>Flow_Appr_Ja</bpmn:incoming>
+      <bpmn:outgoing>Flow_Lin_Sb</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:task id="Task_Sandbox" name="Umsetzung in Sandbox">
+      <bpmn:documentation>Rootless Podman/MicroVM, keine Produktionsrechte, kein Netzzugriff ausser Allowlist.</bpmn:documentation>
+      <bpmn:incoming>Flow_Lin_Sb</bpmn:incoming>
+      <bpmn:incoming>Flow_Gate_Nein</bpmn:incoming>
+      <bpmn:outgoing>Flow_Sb_Test</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:task id="Task_Tests" name="Tests und Simulation (Unit, Integration, Regression, Adversarial)">
+      <bpmn:incoming>Flow_Sb_Test</bpmn:incoming>
+      <bpmn:outgoing>Flow_Test_Split</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:parallelGateway id="GW_Split">
+      <bpmn:incoming>Flow_Test_Split</bpmn:incoming>
+      <bpmn:outgoing>Flow_Split_QM</bpmn:outgoing>
+      <bpmn:outgoing>Flow_Split_Sec</bpmn:outgoing>
+    </bpmn:parallelGateway>
+    <bpmn:task id="Task_QM" name="Qualitätsprüfung (Halluzination, Drift, Standards)">
+      <bpmn:incoming>Flow_Split_QM</bpmn:incoming>
+      <bpmn:outgoing>Flow_QM_Join</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:task id="Task_Sec" name="Security-Scan und Review (Secrets, Dependencies, Policy)">
+      <bpmn:incoming>Flow_Split_Sec</bpmn:incoming>
+      <bpmn:outgoing>Flow_Sec_Join</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:parallelGateway id="GW_Join">
+      <bpmn:incoming>Flow_QM_Join</bpmn:incoming>
+      <bpmn:incoming>Flow_Sec_Join</bpmn:incoming>
+      <bpmn:outgoing>Flow_Join_Gate</bpmn:outgoing>
+    </bpmn:parallelGateway>
+    <bpmn:exclusiveGateway id="GW_Gate" name="QA &#38; Security Gate bestanden?" default="Flow_Gate_Ja">
+      <bpmn:incoming>Flow_Join_Gate</bpmn:incoming>
+      <bpmn:outgoing>Flow_Gate_Nein</bpmn:outgoing>
+      <bpmn:outgoing>Flow_Gate_Ja</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:userTask id="Task_RelDec" name="Release-Entscheidung treffen (Hakan)">
+      <bpmn:documentation>Human Task: Diff, Risiko-Score, Kosten, Rollback-Plan prüfen; Freigabe kryptografisch signiert (PQC, [ANNAHME] laut Master-Prompt).</bpmn:documentation>
+      <bpmn:incoming>Flow_Gate_Ja</bpmn:incoming>
+      <bpmn:outgoing>Flow_Rel_Dec</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:exclusiveGateway id="GW_Rel" name="Release freigegeben?" default="Flow_Rel_Ja">
+      <bpmn:incoming>Flow_Rel_Dec</bpmn:incoming>
+      <bpmn:outgoing>Flow_Rel_Ja</bpmn:outgoing>
+      <bpmn:outgoing>Flow_Rel_Nein</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:endEvent id="End_Stop" name="Release gestoppt (zurück ins Backlog)">
+      <bpmn:incoming>Flow_Rel_Nein</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:task id="Task_Canary" name="Canary-Rollout (kleiner Anteil / Ring 0)">
+      <bpmn:incoming>Flow_Rel_Ja</bpmn:incoming>
+      <bpmn:outgoing>Flow_Can_Win</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:intermediateCatchEvent id="Catch_Window" name="Beobachtungsfenster 24 h">
+      <bpmn:incoming>Flow_Can_Win</bpmn:incoming>
+      <bpmn:outgoing>Flow_Win_H</bpmn:outgoing>
+      <bpmn:timerEventDefinition id="TED_Catch_Window">
+        <bpmn:timeDuration xsi:type="bpmn:tFormalExpression">PT24H</bpmn:timeDuration>
+      </bpmn:timerEventDefinition>
+    </bpmn:intermediateCatchEvent>
+    <bpmn:exclusiveGateway id="GW_Health" name="Canary gesund?" default="Flow_Health_Ja">
+      <bpmn:incoming>Flow_Win_H</bpmn:incoming>
+      <bpmn:outgoing>Flow_Health_Ja</bpmn:outgoing>
+      <bpmn:outgoing>Flow_Health_Nein</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:task id="Task_Prod" name="Produktions-Rollout">
+      <bpmn:incoming>Flow_Health_Ja</bpmn:incoming>
+      <bpmn:outgoing>Flow_Prod_Tel</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:task id="Task_Rollback" name="Rollback ausführen">
+      <bpmn:incoming>Flow_Health_Nein</bpmn:incoming>
+      <bpmn:outgoing>Flow_RB_End</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:endEvent id="End_RB" name="Incident an Hakan eskalieren">
+      <bpmn:incoming>Flow_RB_End</bpmn:incoming>
+      <bpmn:escalationEventDefinition id="EED_End_RB" escalationRef="Esc_Incident" />
+    </bpmn:endEvent>
+    <bpmn:task id="Task_Telem" name="Betrieb und Telemetrie überwachen (Kosten, Latenz, Drift, Audit)">
+      <bpmn:incoming>Flow_Prod_Tel</bpmn:incoming>
+      <bpmn:outgoing>Flow_Tel_Less</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:boundaryEvent id="Bound_Anom" name="Anomalie" cancelActivity="false" attachedToRef="Task_Telem">
+      <bpmn:outgoing>Flow_Anom</bpmn:outgoing>
+      <bpmn:escalationEventDefinition id="EED_Bound_Anom" escalationRef="Esc_Incident" />
+    </bpmn:boundaryEvent>
+    <bpmn:endEvent id="End_Anom" name="Anomalie: Incident eskalieren">
+      <bpmn:incoming>Flow_Anom</bpmn:incoming>
+      <bpmn:escalationEventDefinition id="EED_End_Anom" escalationRef="Esc_Incident" />
+    </bpmn:endEvent>
+    <bpmn:task id="Task_Lessons" name="Lessons Learned, Decision Log und Memory-Update">
+      <bpmn:documentation>Memory-Änderungen mit Produktionswirkung nur mit HITL-Gate.</bpmn:documentation>
+      <bpmn:incoming>Flow_Tel_Less</bpmn:incoming>
+      <bpmn:outgoing>Flow_Less_Imp</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:task id="Task_Improve" name="Kontinuierliche Verbesserung: Learnings in SOTA-Scan und Backlog überführen">
+      <bpmn:incoming>Flow_Less_Imp</bpmn:incoming>
+      <bpmn:outgoing>Flow_Imp_End</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:endEvent id="End_Done" name="Zyklus abgeschlossen (neue Signale starten den Prozess neu)">
+      <bpmn:incoming>Flow_Imp_End</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Flow_Idee_Tri" sourceRef="Start_Idee" targetRef="Task_Triage" />
+    <bpmn:sequenceFlow id="Flow_SOTA_Tri" sourceRef="Start_SOTA" targetRef="Task_Triage" />
+    <bpmn:sequenceFlow id="Flow_Tri_GW" sourceRef="Task_Triage" targetRef="GW_Relevant" />
+    <bpmn:sequenceFlow id="Flow_Tri_Ja" name="ja" sourceRef="GW_Relevant" targetRef="Task_Research" />
+    <bpmn:sequenceFlow id="Flow_Tri_Nein" name="nein" sourceRef="GW_Relevant" targetRef="End_Verworfen0" />
+    <bpmn:sequenceFlow id="Flow_Res_ADR" sourceRef="Task_Research" targetRef="Task_ADR" />
+    <bpmn:sequenceFlow id="Flow_ADR_HITL" sourceRef="Task_ADR" targetRef="Call_HITL1" />
+    <bpmn:sequenceFlow id="Flow_HITL_Appr" sourceRef="Call_HITL1" targetRef="GW_Appr" />
+    <bpmn:sequenceFlow id="Flow_Timer_Rem" sourceRef="Bound_HITL1_Timer" targetRef="Task_Remind" />
+    <bpmn:sequenceFlow id="Flow_Rem_Esc" sourceRef="Task_Remind" targetRef="End_Esc1" />
+    <bpmn:sequenceFlow id="Flow_Appr_Ja" name="Freigegeben" sourceRef="GW_Appr" targetRef="Task_Linear" />
+    <bpmn:sequenceFlow id="Flow_Appr_Chg" name="Änderungen / Rückfrage" sourceRef="GW_Appr" targetRef="Task_Research" />
+    <bpmn:sequenceFlow id="Flow_Appr_Rej" name="Abgelehnt / Abgelaufen" sourceRef="GW_Appr" targetRef="End_Rej1" />
+    <bpmn:sequenceFlow id="Flow_Lin_Sb" sourceRef="Task_Linear" targetRef="Task_Sandbox" />
+    <bpmn:sequenceFlow id="Flow_Sb_Test" sourceRef="Task_Sandbox" targetRef="Task_Tests" />
+    <bpmn:sequenceFlow id="Flow_Test_Split" sourceRef="Task_Tests" targetRef="GW_Split" />
+    <bpmn:sequenceFlow id="Flow_Split_QM" sourceRef="GW_Split" targetRef="Task_QM" />
+    <bpmn:sequenceFlow id="Flow_Split_Sec" sourceRef="GW_Split" targetRef="Task_Sec" />
+    <bpmn:sequenceFlow id="Flow_QM_Join" sourceRef="Task_QM" targetRef="GW_Join" />
+    <bpmn:sequenceFlow id="Flow_Sec_Join" sourceRef="Task_Sec" targetRef="GW_Join" />
+    <bpmn:sequenceFlow id="Flow_Join_Gate" sourceRef="GW_Join" targetRef="GW_Gate" />
+    <bpmn:sequenceFlow id="Flow_Gate_Nein" name="Nein: Nacharbeit" sourceRef="GW_Gate" targetRef="Task_Sandbox" />
+    <bpmn:sequenceFlow id="Flow_Gate_Ja" name="Ja" sourceRef="GW_Gate" targetRef="Task_RelDec" />
+    <bpmn:sequenceFlow id="Flow_Rel_Dec" sourceRef="Task_RelDec" targetRef="GW_Rel" />
+    <bpmn:sequenceFlow id="Flow_Rel_Ja" name="Ja" sourceRef="GW_Rel" targetRef="Task_Canary" />
+    <bpmn:sequenceFlow id="Flow_Rel_Nein" name="Nein" sourceRef="GW_Rel" targetRef="End_Stop" />
+    <bpmn:sequenceFlow id="Flow_Can_Win" sourceRef="Task_Canary" targetRef="Catch_Window" />
+    <bpmn:sequenceFlow id="Flow_Win_H" sourceRef="Catch_Window" targetRef="GW_Health" />
+    <bpmn:sequenceFlow id="Flow_Health_Ja" name="Ja" sourceRef="GW_Health" targetRef="Task_Prod" />
+    <bpmn:sequenceFlow id="Flow_Health_Nein" name="Nein" sourceRef="GW_Health" targetRef="Task_Rollback" />
+    <bpmn:sequenceFlow id="Flow_RB_End" sourceRef="Task_Rollback" targetRef="End_RB" />
+    <bpmn:sequenceFlow id="Flow_Prod_Tel" sourceRef="Task_Prod" targetRef="Task_Telem" />
+    <bpmn:sequenceFlow id="Flow_Anom" sourceRef="Bound_Anom" targetRef="End_Anom" />
+    <bpmn:sequenceFlow id="Flow_Tel_Less" sourceRef="Task_Telem" targetRef="Task_Lessons" />
+    <bpmn:sequenceFlow id="Flow_Less_Imp" sourceRef="Task_Lessons" targetRef="Task_Improve" />
+    <bpmn:sequenceFlow id="Flow_Imp_End" sourceRef="Task_Improve" targetRef="End_Done" />
+  </bpmn:process>
+  <bpmndi:BPMNDiagram id="Diagram_Process_ADC_Master">
+    <bpmndi:BPMNPlane id="Plane_Process_ADC_Master" bpmnElement="Collab_ADC_Master">
+      <bpmndi:BPMNShape id="Shape_Participant_ADC" bpmnElement="Participant_ADC" isHorizontal="true">
+        <dc:Bounds x="160" y="60" width="4390" height="1400" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Lane_Ops" bpmnElement="Lane_Ops" isHorizontal="true">
+        <dc:Bounds x="190" y="1180" width="4360" height="280" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Lane_KB" bpmnElement="Lane_KB" isHorizontal="true">
+        <dc:Bounds x="190" y="1040" width="4360" height="140" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Lane_Sec" bpmnElement="Lane_Sec" isHorizontal="true">
+        <dc:Bounds x="190" y="900" width="4360" height="140" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Lane_QM" bpmnElement="Lane_QM" isHorizontal="true">
+        <dc:Bounds x="190" y="760" width="4360" height="140" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Lane_Dev" bpmnElement="Lane_Dev" isHorizontal="true">
+        <dc:Bounds x="190" y="620" width="4360" height="140" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Lane_PM" bpmnElement="Lane_PM" isHorizontal="true">
+        <dc:Bounds x="190" y="480" width="4360" height="140" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Lane_Research" bpmnElement="Lane_Research" isHorizontal="true">
+        <dc:Bounds x="190" y="340" width="4360" height="140" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Lane_CEO" bpmnElement="Lane_CEO" isHorizontal="true">
+        <dc:Bounds x="190" y="200" width="4360" height="140" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Lane_Hakan" bpmnElement="Lane_Hakan" isHorizontal="true">
+        <dc:Bounds x="190" y="60" width="4360" height="140" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Start_Idee" bpmnElement="Start_Idee">
+        <dc:Bounds x="222" y="242" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Start_SOTA" bpmnElement="Start_SOTA">
+        <dc:Bounds x="222" y="382" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Task_Triage" bpmnElement="Task_Triage">
+        <dc:Bounds x="355" y="225" width="110" height="70" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_GW_Relevant" bpmnElement="GW_Relevant" isMarkerVisible="true">
+        <dc:Bounds x="555" y="235" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_End_Verworfen0" bpmnElement="End_Verworfen0">
+        <dc:Bounds x="732" y="242" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Task_Research" bpmnElement="Task_Research">
+        <dc:Bounds x="695" y="365" width="110" height="70" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Task_ADR" bpmnElement="Task_ADR">
+        <dc:Bounds x="865" y="225" width="110" height="70" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Call_HITL1" bpmnElement="Call_HITL1">
+        <dc:Bounds x="1035" y="225" width="110" height="70" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Task_Remind" bpmnElement="Task_Remind">
+        <dc:Bounds x="1205" y="85" width="110" height="70" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_End_Esc1" bpmnElement="End_Esc1">
+        <dc:Bounds x="1412" y="102" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_GW_Appr" bpmnElement="GW_Appr" isMarkerVisible="true">
+        <dc:Bounds x="1235" y="235" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_End_Rej1" bpmnElement="End_Rej1">
+        <dc:Bounds x="1412" y="242" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Task_Linear" bpmnElement="Task_Linear">
+        <dc:Bounds x="1375" y="505" width="110" height="70" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Task_Sandbox" bpmnElement="Task_Sandbox">
+        <dc:Bounds x="1545" y="645" width="110" height="70" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Task_Tests" bpmnElement="Task_Tests">
+        <dc:Bounds x="1715" y="785" width="110" height="70" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_GW_Split" bpmnElement="GW_Split">
+        <dc:Bounds x="1915" y="795" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Task_QM" bpmnElement="Task_QM">
+        <dc:Bounds x="2055" y="785" width="110" height="70" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Task_Sec" bpmnElement="Task_Sec">
+        <dc:Bounds x="2055" y="925" width="110" height="70" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_GW_Join" bpmnElement="GW_Join">
+        <dc:Bounds x="2255" y="795" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_GW_Gate" bpmnElement="GW_Gate" isMarkerVisible="true">
+        <dc:Bounds x="2425" y="795" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Task_RelDec" bpmnElement="Task_RelDec">
+        <dc:Bounds x="2565" y="85" width="110" height="70" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_GW_Rel" bpmnElement="GW_Rel" isMarkerVisible="true">
+        <dc:Bounds x="2765" y="95" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_End_Stop" bpmnElement="End_Stop">
+        <dc:Bounds x="2942" y="102" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Task_Canary" bpmnElement="Task_Canary">
+        <dc:Bounds x="2905" y="1205" width="110" height="70" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Catch_Window" bpmnElement="Catch_Window">
+        <dc:Bounds x="3112" y="1222" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_GW_Health" bpmnElement="GW_Health" isMarkerVisible="true">
+        <dc:Bounds x="3275" y="1215" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Task_Prod" bpmnElement="Task_Prod">
+        <dc:Bounds x="3415" y="1205" width="110" height="70" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Task_Rollback" bpmnElement="Task_Rollback">
+        <dc:Bounds x="3415" y="1345" width="110" height="70" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_End_RB" bpmnElement="End_RB">
+        <dc:Bounds x="3622" y="1362" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Task_Telem" bpmnElement="Task_Telem">
+        <dc:Bounds x="3755" y="1205" width="110" height="70" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_End_Anom" bpmnElement="End_Anom">
+        <dc:Bounds x="3962" y="1362" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Task_Lessons" bpmnElement="Task_Lessons">
+        <dc:Bounds x="3925" y="1065" width="110" height="70" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Task_Improve" bpmnElement="Task_Improve">
+        <dc:Bounds x="4095" y="365" width="110" height="70" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_End_Done" bpmnElement="End_Done">
+        <dc:Bounds x="4302" y="382" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Bound_Anom" bpmnElement="Bound_Anom">
+        <dc:Bounds x="3792" y="1257" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Bound_HITL1_Timer" bpmnElement="Bound_HITL1_Timer">
+        <dc:Bounds x="1072" y="207" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1046" y="303" width="89" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="Edge_Flow_Idee_Tri" bpmnElement="Flow_Idee_Tri">
+        <di:waypoint x="258" y="260" />
+        <di:waypoint x="355" y="260" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_SOTA_Tri" bpmnElement="Flow_SOTA_Tri">
+        <di:waypoint x="258" y="400" />
+        <di:waypoint x="306" y="400" />
+        <di:waypoint x="306" y="260" />
+        <di:waypoint x="355" y="260" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_Tri_GW" bpmnElement="Flow_Tri_GW">
+        <di:waypoint x="465" y="260" />
+        <di:waypoint x="555" y="260" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_Tri_Ja" bpmnElement="Flow_Tri_Ja">
+        <di:waypoint x="580" y="285" />
+        <di:waypoint x="580" y="400" />
+        <di:waypoint x="695" y="400" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_Tri_Nein" bpmnElement="Flow_Tri_Nein">
+        <di:waypoint x="605" y="260" />
+        <di:waypoint x="732" y="260" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_Res_ADR" bpmnElement="Flow_Res_ADR">
+        <di:waypoint x="805" y="400" />
+        <di:waypoint x="835" y="400" />
+        <di:waypoint x="835" y="260" />
+        <di:waypoint x="865" y="260" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_ADR_HITL" bpmnElement="Flow_ADR_HITL">
+        <di:waypoint x="975" y="260" />
+        <di:waypoint x="1035" y="260" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_HITL_Appr" bpmnElement="Flow_HITL_Appr">
+        <di:waypoint x="1145" y="260" />
+        <di:waypoint x="1235" y="260" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_Timer_Rem" bpmnElement="Flow_Timer_Rem">
+        <di:waypoint x="1090" y="207" />
+        <di:waypoint x="1090" y="120" />
+        <di:waypoint x="1205" y="120" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_Rem_Esc" bpmnElement="Flow_Rem_Esc">
+        <di:waypoint x="1315" y="120" />
+        <di:waypoint x="1412" y="120" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_Appr_Ja" bpmnElement="Flow_Appr_Ja">
+        <di:waypoint x="1260" y="285" />
+        <di:waypoint x="1260" y="540" />
+        <di:waypoint x="1375" y="540" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_Appr_Chg" bpmnElement="Flow_Appr_Chg">
+        <di:waypoint x="1260" y="285" />
+        <di:waypoint x="1260" y="470" />
+        <di:waypoint x="750" y="470" />
+        <di:waypoint x="750" y="435" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_Appr_Rej" bpmnElement="Flow_Appr_Rej">
+        <di:waypoint x="1285" y="260" />
+        <di:waypoint x="1412" y="260" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_Lin_Sb" bpmnElement="Flow_Lin_Sb">
+        <di:waypoint x="1485" y="540" />
+        <di:waypoint x="1515" y="540" />
+        <di:waypoint x="1515" y="680" />
+        <di:waypoint x="1545" y="680" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_Sb_Test" bpmnElement="Flow_Sb_Test">
+        <di:waypoint x="1655" y="680" />
+        <di:waypoint x="1685" y="680" />
+        <di:waypoint x="1685" y="820" />
+        <di:waypoint x="1715" y="820" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_Test_Split" bpmnElement="Flow_Test_Split">
+        <di:waypoint x="1825" y="820" />
+        <di:waypoint x="1915" y="820" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_Split_QM" bpmnElement="Flow_Split_QM">
+        <di:waypoint x="1965" y="820" />
+        <di:waypoint x="2055" y="820" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_Split_Sec" bpmnElement="Flow_Split_Sec">
+        <di:waypoint x="1940" y="845" />
+        <di:waypoint x="1940" y="960" />
+        <di:waypoint x="2055" y="960" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_QM_Join" bpmnElement="Flow_QM_Join">
+        <di:waypoint x="2165" y="820" />
+        <di:waypoint x="2255" y="820" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_Sec_Join" bpmnElement="Flow_Sec_Join">
+        <di:waypoint x="2165" y="960" />
+        <di:waypoint x="2210" y="960" />
+        <di:waypoint x="2210" y="820" />
+        <di:waypoint x="2255" y="820" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_Join_Gate" bpmnElement="Flow_Join_Gate">
+        <di:waypoint x="2305" y="820" />
+        <di:waypoint x="2425" y="820" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_Gate_Nein" bpmnElement="Flow_Gate_Nein">
+        <di:waypoint x="2450" y="845" />
+        <di:waypoint x="2450" y="890" />
+        <di:waypoint x="1600" y="890" />
+        <di:waypoint x="1600" y="715" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_Gate_Ja" bpmnElement="Flow_Gate_Ja">
+        <di:waypoint x="2450" y="795" />
+        <di:waypoint x="2450" y="120" />
+        <di:waypoint x="2565" y="120" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_Rel_Dec" bpmnElement="Flow_Rel_Dec">
+        <di:waypoint x="2675" y="120" />
+        <di:waypoint x="2765" y="120" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_Rel_Ja" bpmnElement="Flow_Rel_Ja">
+        <di:waypoint x="2790" y="145" />
+        <di:waypoint x="2790" y="1240" />
+        <di:waypoint x="2905" y="1240" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_Rel_Nein" bpmnElement="Flow_Rel_Nein">
+        <di:waypoint x="2815" y="120" />
+        <di:waypoint x="2942" y="120" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_Can_Win" bpmnElement="Flow_Can_Win">
+        <di:waypoint x="3015" y="1240" />
+        <di:waypoint x="3112" y="1240" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_Win_H" bpmnElement="Flow_Win_H">
+        <di:waypoint x="3148" y="1240" />
+        <di:waypoint x="3275" y="1240" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_Health_Ja" bpmnElement="Flow_Health_Ja">
+        <di:waypoint x="3325" y="1240" />
+        <di:waypoint x="3415" y="1240" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_Health_Nein" bpmnElement="Flow_Health_Nein">
+        <di:waypoint x="3300" y="1265" />
+        <di:waypoint x="3300" y="1380" />
+        <di:waypoint x="3415" y="1380" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_RB_End" bpmnElement="Flow_RB_End">
+        <di:waypoint x="3525" y="1380" />
+        <di:waypoint x="3622" y="1380" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_Prod_Tel" bpmnElement="Flow_Prod_Tel">
+        <di:waypoint x="3525" y="1240" />
+        <di:waypoint x="3755" y="1240" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_Anom" bpmnElement="Flow_Anom">
+        <di:waypoint x="3810" y="1293" />
+        <di:waypoint x="3810" y="1380" />
+        <di:waypoint x="3962" y="1380" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_Tel_Less" bpmnElement="Flow_Tel_Less">
+        <di:waypoint x="3865" y="1240" />
+        <di:waypoint x="3895" y="1240" />
+        <di:waypoint x="3895" y="1100" />
+        <di:waypoint x="3925" y="1100" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_Less_Imp" bpmnElement="Flow_Less_Imp">
+        <di:waypoint x="4035" y="1100" />
+        <di:waypoint x="4065" y="1100" />
+        <di:waypoint x="4065" y="400" />
+        <di:waypoint x="4095" y="400" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_Imp_End" bpmnElement="Flow_Imp_End">
+        <di:waypoint x="4205" y="400" />
+        <di:waypoint x="4302" y="400" />
+      </bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>

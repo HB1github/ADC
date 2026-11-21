@@ -1,0 +1,19 @@
+# Beispiel-Policy Iteration 1 (ANNAHME). Fail-closed: nicht aufgefuehrt = deny.
+version: 1
+default_decision: deny
+rules:
+  - {data_class: Public, tier: T0, action: read, decision: allow}
+  - {data_class: Public, tier: T0, action: route, decision: allow}
+  - {data_class: Public, tier: T1, action: route, decision: hitl, hitl_level: H3, note: "Externes Modell nur mit Freigabe"}
+  - {data_class: Internal, tier: T0, action: read, decision: allow}
+  - {data_class: Internal, tier: T0, action: route, decision: allow}
+  - {data_class: Internal, tier: T1, action: route, decision: deny}
+  - {data_class: Confidential, tier: T0, action: read, decision: allow}
+  - {data_class: Confidential, tier: T0, action: route, decision: allow}
+  - {data_class: Confidential, tier: T1, action: route, decision: deny}
+  - {data_class: Confidential, tier: T2, action: route, decision: deny}
+  - {data_class: Restricted, tier: T0, action: read, decision: hitl, hitl_level: H1}
+  - {data_class: Restricted, tier: T1, action: route, decision: deny}
+  - {data_class: Restricted, tier: T2, action: route, decision: deny}
+  - {data_class: Internal, tier: T0, action: write, decision: deny, note: "MVP read-only"}
+  - {data_class: Internal, tier: T0, action: external_call, decision: deny, note: "Keine Aussenwirkung"}

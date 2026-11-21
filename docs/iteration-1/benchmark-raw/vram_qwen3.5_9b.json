@@ -1,0 +1,54 @@
+{
+  "model": "qwen3.5:9b",
+  "num_ctx": 16384,
+  "runs": [
+    {
+      "paragraphs": 200,
+      "prompt_tokens": 5669,
+      "tps": 96.4,
+      "ps": [
+        {
+          "name": "qwen3.5:9b",
+          "size_bytes": 6021573508,
+          "size_vram_bytes": 6021573508,
+          "gpu_pct": 100.0,
+          "context_length": 16384,
+          "size_gib": 5.61
+        }
+      ],
+      "smi": null
+    },
+    {
+      "paragraphs": 400,
+      "prompt_tokens": 11423,
+      "tps": 94.4,
+      "ps": [
+        {
+          "name": "qwen3.5:9b",
+          "size_bytes": 6021573508,
+          "size_vram_bytes": 6021573508,
+          "gpu_pct": 100.0,
+          "context_length": 16384,
+          "size_gib": 5.61
+        }
+      ],
+      "smi": null
+    },
+    {
+      "paragraphs": 560,
+      "prompt_tokens": 16039,
+      "tps": 92.3,
+      "ps": [
+        {
+          "name": "qwen3.5:9b",
+          "size_bytes": 6021573508,
+          "size_vram_bytes": 6021573508,
+          "gpu_pct": 100.0,
+          "context_length": 16384,
+          "size_gib": 5.61
+        }
+      ],
+      "smi": null
+    }
+  ]
+}

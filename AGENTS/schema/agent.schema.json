@@ -1,0 +1,76 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "adc/agents/agent.schema.json",
+  "title": "ADC Agent Role",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["role_id","goal","allowed_tools","forbidden_actions","data_classification_clearance","escalation_rules","kpis","budget_limit","audit_log_stream","model_tier"],
+  "properties": {
+    "role_id": {"type": "string", "pattern": "^[a-z][a-z0-9_]{1,40}$"},
+    "rationale": {"type": "string", "minLength": 10},
+    "goal": {"type": "string", "minLength": 10},
+    "mvp_mode": {"enum": ["read_only", "inactive"]},
+    "mvp_active": {"type": "boolean"},
+    "allowed_tools": {
+      "type": "array", "minItems": 1, "uniqueItems": true,
+      "items": {
+        "type": "object", "additionalProperties": false,
+        "required": ["name","server","status","access"],
+        "properties": {
+          "name": {"type": "string", "pattern": "^[a-z][a-z0-9_.-]*$"},
+          "server": {"type": "string", "pattern": "^[a-z][a-z0-9_-]*$"},
+          "status": {"enum": ["existing", "open"], "description": "existing = real aufgeloest; open = [OFFEN], noch nicht vorhanden"},
+          "access": {"enum": ["read", "write", "exec"]}
+        }
+      }
+    },
+    "forbidden_actions": {"type": "array", "minItems": 3, "items": {"type": "string", "minLength": 5}},
+    "data_classification_clearance": {"enum": ["Public", "Internal", "Confidential"], "description": "Restricted/Secret nie fuer Agenten (nur Broker/Mensch)"},
+    "escalation_rules": {
+      "type": "array", "minItems": 1,
+      "items": {
+        "type": "object", "additionalProperties": false,
+        "required": ["trigger","level","target"],
+        "properties": {
+          "trigger": {"type": "string", "minLength": 5},
+          "level": {"enum": ["H1", "H2", "H3"]},
+          "target": {"enum": ["hakan"]}
+        }
+      }
+    },
+    "kpis": {
+      "type": "array", "minItems": 1,
+      "items": {
+        "type": "object", "additionalProperties": false,
+        "required": ["name","target","unit"],
+        "properties": {"name": {"type": "string"}, "target": {"type": "string"}, "unit": {"type": "string"}}
+      }
+    },
+    "budget_limit": {
+      "type": "object", "additionalProperties": false,
+      "required": ["amount","currency","period","status"],
+      "properties": {
+        "amount": {"type": "number", "minimum": 0},
+        "currency": {"const": "EUR"},
+        "period": {"enum": ["month"]},
+        "token_cap_external": {"type": "string"},
+        "status": {"const": "ANNAHME"}
+      }
+    },
+    "audit_log_stream": {"type": "string", "pattern": "^adc\\.audit\\.[a-z][a-z0-9_]+$"},
+    "model_tier": {
+      "type": "object", "additionalProperties": false,
+      "required": ["default","allowed","external_requires"],
+      "properties": {
+        "default": {"enum": ["T0", "T1", "T2"]},
+        "allowed": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"enum": ["T0", "T1", "T2"]}},
+        "external_requires": {"type": "string"}
+      }
+    }
+  },
+  "allOf": [
+    {
+      "description": "Semantik (zusaetzlich per Skript pruefen): audit_log_stream endet auf role_id; mvp_active => nur access=read; Confidential => allowed nur T0; Tier T1 nur bei Public; default in allowed."
+    }
+  ]
+}

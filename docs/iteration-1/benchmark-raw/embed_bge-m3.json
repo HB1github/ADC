@@ -1,0 +1,17 @@
+{
+  "model": "bge-m3",
+  "dim": 1024,
+  "batch_dim": 1024,
+  "single_docs_per_s": 123.1,
+  "batch_docs_per_s": 163.1,
+  "ps": [
+    {
+      "name": "bge-m3:latest",
+      "size_bytes": 689187061,
+      "size_vram_bytes": 689187061,
+      "gpu_pct": 100.0,
+      "context_length": 4096,
+      "size_gib": 0.64
+    }
+  ]
+}

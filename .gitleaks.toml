@@ -1,0 +1,11 @@
+title = "ADC gitleaks"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Doku-Platzhalter und Build-Artefakte"
+paths = [
+  '''(^|/)target/''',
+  '''docs/iteration-0/inputs/.*\.sha256$''',
+]

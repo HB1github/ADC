@@ -9,3 +9,9 @@ Hakan hat "Iteration 3 freigeben und starten" erteilt. Nicht ausdruecklich freig
 
 ## WP8 Egress-Messung (2026-11-21, kein Blocker, Beleg)
 `egress-check.sh` 100 s in ruhiger VM, waehrend beide Paperclip-Agenten liefen (Heartbeat-Invoke): Exit 0, nur Allowlist `10.0.2.2:11434`, sonst DHCP-/User-Net-INFO (10.0.2.2:67 usw., ausserhalb Scope). Die 2 :443-Treffer aus WP1b wiederholten sich nicht (vermutlich parallele VM-Arbeit). Netz bleibt weiterhin nur ueberwacht, nicht erzwungen; Entscheidung "erzwingen (QEMU restrict=on)" steht aus.
+
+## 2026-11-21 Push blockiert: Secret-Scan findet Test-Dummys in der Historie (Entscheidung Hakan)
+- Was: Vor dem Push (H7 freigegeben) lief gitleaks ueber die gesamte Historie (Bundle in der VM, 50 Commits): **6 Treffer, alle Commit `787d3dd`** (Klassifizierer-Commit), Dateien `tests/benchmark/cases_classify_v2.jsonl` (1x stripe-aehnlich) und `cases_classify_holdout.jsonl` (5x: stripe/curl-auth-header/generic-api-key). Es sind synthetische Dummy-Werte (`sk_test_DUMMY...`, `dummy_tok_...`), der lokale Pre-Commit-Hook hat sie nicht erkannt. Der CI-Job `secret-scan` (gitleaks ueber die Historie, `fetch-depth: 0`) wuerde beim Push rot.
+- Warum nicht selbst geloest: Eine `.gitleaksignore` (exakte Fingerprints) wurde mir als Aufweichung einer Sicherheitskontrolle untersagt; History-Rewrite wuerde die in den Seals zitierten Commit-Hashes aendern.
+- Optionen: (A) Hakan erlaubt `.gitleaksignore` mit genau diesen 6 Fingerprints (Dummy-Daten, Regeln/Hook unveraendert) [Empfehlung, geringster Eingriff, Hashes bleiben]; (B) Historie der lokalen, ungepushten Branches `iteration-2/3` neu schreiben (Dummy-Literale -> Platzhalter), Seal-/Protokoll-Hashes werden danach angepasst; (C) nicht pushen, CI nur lokal.
+- Hakan: [ ] A  [ ] B  [ ] C  - bis dahin kein Push und keine reale CI.

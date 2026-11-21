@@ -6,3 +6,9 @@
 - Was: WP4 hat gemessen: Das VM-Netz (QEMU user-net) lässt pypi.org, npm, github.com, deb.debian.org zu. `egress-check.sh` erkennt Verstöße (Detektion), blockiert aber nichts. Die "Allowlist" aus Iteration 1 (G6) ist damit eine Prüfung, keine technische Sperre.
 - Empfehlung: Sperre auf QEMU-Ebene (`-nic user,restrict=on` plus gezielte `guestfwd`/hostfwd nur zu 10.0.2.2:11434), Paketinstallation dann nur über den Host-Weg wie in WP4. Das ändert den VM-Start und braucht Neustart; Rückweg = alter Startbefehl.
 - Hakan: [ ] umsetzen  [ ] so lassen (Detektion genügt)  — bis dahin gilt AK4/G6 nur als "überwacht".
+
+## 2026-11-21 WP3-Commit blockiert: Pre-Commit-Hook schlägt auf Dummy-Secrets an (Entscheidung Hakan)
+- Was: WP3 (Klassifizierer) ist fertig und in der VM grün, aber nicht committet. Der lokale Hook `.git/hooks/pre-commit` erkennt die synthetischen Dummy-Secrets (GitHub-/AWS-/Private-Key-Formate) in `tests/benchmark/cases_classify_v2.jsonl`, `services/adc-core/tests/classify.rs`, `docs/iteration-2/raw/*` als Fund. Der Auto-Modus hat mir die Änderung am Hook untersagt (zu Recht: Sicherheitskontrolle).
+- Optionen: (A) Hakan erlaubt eine enge Ausnahme: Pfade `tests/benchmark/cases_*.jsonl`, `services/adc-core/tests/classify.rs`, `docs/iteration-2/raw/` im Hook und in `.gitleaks.toml` (nur Dummy-Testdaten). (B) Ich baue die Dummy-Tokens zur Laufzeit zusammen (per Platzhalter im JSONL und Zusammenbau im Testcode), dann braucht es keine Ausnahme; ca. 0,5 PT Mehraufwand, Hook bleibt unangetastet. (C) Hakan committet selbst.
+- Empfehlung: B (keine Aufweichung der Kontrolle). Dateien liegen ungestaged im Arbeitsbaum.
+- Hakan: [ ] A  [ ] B  [ ] C

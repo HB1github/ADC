@@ -25,7 +25,7 @@ Herunterfahren (z. B. vor einem Snapshot): `$ infrastructure/vm/adc-down.sh`.
 
 ## 3. Anmelden
 
-Mit dem Board-Konto (E-Mail `board@adc.invalid`, Passwort in der VM: `$ ssh -i ~/.ssh/adc_vm_key -p 2223 deb@127.0.0.1 'cat ~/adc-wp6/board.pw'`; Anzeige nur fuer dich, nie weitergeben). Selbst registrieren geht nicht (Sign-up geschlossen, Absicht). Passwort weg? Siehe `docs/iteration-4/ZUGANG_WIEDERHERSTELLEN.md` (nur mit Hakans Freigabe, Snapshot vorher).
+Mit dem Board-Konto (E-Mail `board@adc.invalid`). Das Passwort wird **nie angezeigt**, sondern direkt in die Zwischenablage kopiert (X11, `xsel`): `$ ssh -i ~/.ssh/adc_vm_key -p 2223 deb@127.0.0.1 'cat ~/adc-wp6/board.pw' | tr -d '\n' | xsel -ib`, danach im Login-Feld mit Strg+V einfuegen und die Zwischenablage leeren (`$ xsel -c`). Besser: Passwort einmal im Passwortmanager ablegen und die Datei in der VM nach dem Ablegen loeschen. Nie Screenshots mit Passwoertern, Tokens oder Einladungslinks aufbewahren oder weitergeben.
 
 ## 4. Die ADC-Seiten
 
@@ -127,4 +127,4 @@ Wenn ein Agent etwas tun will, das eine Freigabe braucht (z. B. Daten an ein Clo
 Die UI zeigt bei abgelehnten Aktionen jetzt einen Klartext mit Handlungshinweis; der technische Code steht in Klammern dahinter.
 
 ## 12. Sicherheitsregeln (kurz)
-Schluessel, Tokens, Passwoerter und Einladungslinks nie in Chats, Tickets, Repo oder Logs. Echte Freigabeschluessel nie dem Agenten geben. Bei Zweifel: Kill-Switch oder Deaktivieren - das ist immer sicher.
+Passwoerter, Schluessel, Tokens und Einladungslinks werden nie am Bildschirm angezeigt (Zwischenablage oder Passwortmanager), nie in Chats, Tickets, Repo, Logs oder Screenshots. Echte Freigabeschluessel nie dem Agenten geben. Bei Zweifel: Kill-Switch oder Deaktivieren - das ist immer sicher.

@@ -10,3 +10,6 @@ Start 2026-11-21, Branch `iteration-3` (von `iteration-2`). Freigabe: Iteration 
 
 ## WP4 Verdrahtung (advisory) und WP4b Audit-Ansicht (2026-11-21)
 `adc-core classify` (JSON, Audit `classify_decision` mit run_id) + Agent `adc_ollama_agent.py` klassifiziert den echten Prompt (fail-closed Restricted); E2E in VM: 8 Eintraege je Lauf, `verify` OK. `adc-core audit-export` (nur lesend: verify/Anker + letzte Eintraege als JSON). Paperclip-Plugin `apps/paperclip-plugin-adc` (Seite `/<prefix>/adc` + Dashboard-Widget): in WP6-Instanz installiert (Status ready), Daten ueber API belegt (24 Eintraege, verify OK, 3 Laeufe mit Klasse/Tier/Modell). Offen: visueller Screenshot-Beleg/Browsertest durch Hakan, Plugin-Konfig nur per Instanz-Config (Worker erbt keine Server-Umgebung), Stufe 2 (HITL-Inbox/Steuerung).
+
+## AK-H2 Beleg (2026-11-21)
+Hakan hat die Ansicht im Browser getestet (Host, SSH-Tunnel): Dashboard-Widget und Seite `/ADC/adc` rendern, Audit-Kette "verifiziert, 24 Eintraege", 3 Laeufe mit Klasse/Tier/Modell/Grund, letzte Eintraege; Screenshots `docs/iteration-3/screenshots/`. Auffaelligkeiten: alle Laeufe Confidential (`unmarked_floor`, Kostenproblem WP3); Daten stammen aus der E2E-Test-DB, nicht aus Paperclip-Laeufen; kein Sidebar-Eintrag; schlichtes Styling.

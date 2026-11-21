@@ -10,11 +10,15 @@ Stand 2026-11-21, Branch `iteration-3` (von `iteration-2`, lokal committet, nich
 | H | Verdrahtung: Modellaufruf im Agentenpfad mit classify_decision + model_call, gleiche run_id, verify OK, Fehlerfall fail-closed | **erfuellt (advisory)** | `adc-core classify`, `adc_ollama_agent.py`; E2E in VM 8 Eintraege je Lauf, verify OK; echte Paperclip-Laeufe in der Ansicht. Grenze: Fehlerfall im Python-Pfad (-> Restricted) nicht automatisiert getestet; Modus advisory (erfasst, blockiert nicht, alle Laeufe T0). |
 | H2 | Mensch sieht Laeufe, Klasse/Tier/Modell, verify-Status im Paperclip-UI | **erfuellt** (Stufe 1, nur lesend) | Plugin `apps/paperclip-plugin-adc`; Screenshots `docs/iteration-3/screenshots/` (Hakan, Browser auf Host); Menuepunkt/Styling danach nachgebessert, kein erneuter Screenshot |
 | I | Paperclip-Haertung: Sign-up zu, Zwei-Mitglieder-Test, Skill-Allowlist | **teilweise** | SPIKE_ERGEBNISSE.md (Iteration 3): Zwei-Mitglieder bestanden, Sign-up 400 nach Config; Skill-Policy deny gesetzt, Agent-Auswertung nicht getestet; MFA fehlt weiter |
-| J | ADR-0024 mit Messwerten Podman/bwrap/Docker | **teilweise** | bwrap/Docker gemessen (Iteration 2); Podman wartet auf H4 (Installation) |
+| J | ADR-0024 mit Messwerten Podman/bwrap/Docker | **weitgehend erfuellt** | Podman 5.4.2 rootless gemessen (58-96 ms), bwrap/Docker aus Iteration 2; microVM nicht gemessen (begruendet) |
 | K | CI mit ruff, pytest, mmdc, gitleaks, deny/audit | **Trockenlauf** | ci.yml erweitert, YAML geprueft; realer Lauf braucht Push-Freigabe H7; 9 bekannte ruff-Stilfunde koennen Job rot machen |
 | G | Keine Schwelle nachtraeglich veraendert; Verfehlungen offen | **mit Offenlegung** | Kennzahl AK-C auf Hakans Beschluss (Option B) ergaenzt; Original-Wortlaut zusaetzlich berichtet und als um 1 Fall verfehlt vermerkt |
 
-Nicht gestartet: **WP3 Kostenreduktion** (Internal 99 % und Public 44 % hochgestuft; braucht Bestaetigung des dritten Kostengates), **WP6 Podman/microVM** (H4), reale CI (H7), **WP8 Egress erzwingen** (Entscheidung offen; Messung ruhig: Exit 0).
+Nachtrag (Freigaben Hakan 2026-11-21: Kostengate, H4, H7, Egress erzwingen):
+- **WP3 Kostenreduktion: erfuellt.** Sensitivitaets-Stimme statt Boden; Holdout 10 (sealed): Sicherheits-Gate bestanden (99,52 %, Schranke 1,49 %, Secret 0), Qualitaet ok, Kostengate Internal exakt 81,7 % (>= 60 %), Gesamtgenauigkeit 89,5 % (vorher 68,5 %). Offen: Boersen-/kursrelevant-Luecke (h9-147, h10-160, h10-391), Secret-Ueberhebung ca. 4 %.
+- **WP6 Podman:** installiert und gemessen (58-96 ms, rootless, Netz none), ADR-0024 aktualisiert; microVM nicht gemessen -> AK-J weitgehend erfuellt.
+- **WP8 Egress erzwungen:** QEMU `restrict=on` + `guestfwd cmd:socat` (10.0.2.100:11434); pypi/github/debian aus der VM blockiert, parallele Ollama-Aufrufe und Paperclip-Agentenlaeufe mit classify ok, egress-check Exit 0; Snapshot `adc-it3-pre-egress-2026-11-21`.
+- **Push/CI (H7): blockiert.** gitleaks findet 6 Test-Dummys in der Historie (Commit 787d3dd); Ausnahme per `.gitleaksignore` wurde mir untersagt; Entscheidung A/B/C in docs/iteration-3/BLOCKER.md. Realer CI-Lauf offen.
 Regression Iteration 2: AK-A/B (verify nach Aenderungen OK, Tests gruen), AK-D/F unveraendert.
 
 ## Was ein Mensch jetzt kann / noch nicht kann
@@ -24,8 +28,8 @@ Kann noch nicht: Freigaben (HITL-Inbox) und Steuerung (Pause/Stop/Budget) im UI 
 
 ## Offene Punkte / Entscheidungen fuer Hakan
 
-1. Drittes Kostengate (Internal exakt >= 60 %) bestaetigen, damit WP3 starten kann; ohne WP3 sind Cloud-Tiers nicht freigebbar.
-2. H4 Podman-Installation, H7 Push/CI, Egress erzwingen oder ueberwachen.
+1. **Push-Blocker:** Entscheidung A/B/C zu den 6 Dummy-Fingerprints (BLOCKER.md), danach Push von iteration-1/2/3 und realer CI-Lauf.
+2. (erledigt: Kostengate, Podman, Egress erzwungen.)
 3. Aus Iteration 2 weiter offen: PR #1 mergen, iteration-1/2/3 pushen, HITL-Test mit eigenem Key (H6), Erstanker, Key-Rotation, ADR-0023/0024 formal, Lizenz-Restpunkte.
 4. Paperclip: `disableSignUp=true` in der produktiven Instanz setzen, Skill-Policy mit Agent testen, MFA-Luecke.
 5. Boersen-/Ad-hoc-Wortschatz (h9-147) und Margen-/Kostenkontext als bekannte Klassifizierer-Luecken; zweite Modellstimme deckt Secret ab, nicht diese Faelle.

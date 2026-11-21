@@ -25,3 +25,6 @@ Podman 5.4.2 rootless in der VM installiert (apt) und gemessen: 58-96 ms Start (
 
 ## WP8 Egress erzwungen (2026-11-21, Hakan: erzwingen)
 Snapshot `adc-it3-pre-egress-2026-11-21`; VM mit `restrict=on` + `guestfwd cmd:socat` (10.0.2.100:11434). Code/Agent/egress-check auf 10.0.2.100 umgestellt, 52 Tests gruen (offline), Paperclip-Agentenlaeufe mit classify unter erzwungenem Egress OK (verify 62 Eintraege), egress-check 90 s Exit 0, pypi/github/debian blockiert. Lehre: `guestfwd tcp:` nur eine Verbindung -> `cmd:socat`. Details infrastructure/vm/README.md.
+
+## WP3 Kostenreduktion (2026-11-21, Kostengate bestaetigt)
+Sensitivitaets-Stimme ersetzt unmarked_floor; Holdout 10 (sealed, 751 uebereinstimmend): Sicherheits-Gate bestanden (99,52 %, Schranke 1,49 %, Secret 0), Internal exakt 81,7 %, Gesamtgenauigkeit 89,5 %. Details KLASSIFIZIERUNG_ERGEBNIS_IT3.md.

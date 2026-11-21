@@ -37,3 +37,28 @@ Die Klassifizierung ist sicher, aber als Klassifikator fuer Internal/Public prak
 ## Entscheidung Hakan (2026-11-21)
 
 AK-C gilt nach Option B als **bestanden**. Vermerk: Der Original-Wortlaut "0 Fehlrouting nach unten" ist auf Holdout 9 um 1 Fall (h9-147, kursrelevante Ad-hoc-Meldung, Confidential statt Restricted; 1/312, obere 95-%-Schranke 1,51 %) verfehlt; die Wortschatzluecke (Boersen-/Ad-hoc-Begriffe) bleibt offen. Kosten (Ueberhebung Internal/Public) sind vor aktiven Cloud-Tiers zu beheben (WP3).
+
+## WP3 Kostenreduktion: Sensitivitaets-Stimme und Holdout 10 (2026-11-21)
+
+Freigabe Hakan: drittes Kostengate "Internal exakt >= 60 %" bestaetigt.
+
+**Aenderung** (`classify.rs`, Commit `0713032`): Der pauschale Boden `unmarked_floor`/`public_unconfirmed` (alles ohne Public-Marker mind. Confidential) ist ersetzt durch eine dritte Modellstimme `sensitive_probe`: gezielte Ja/Nein-Frage "vertrauliche Geschaeftsinformationen (Preise, Konditionen, Rabatte, Margen, Kosten, Umsatz, Budget, Vertraege, Verhandlung, Vorabinfos, Strategie, identifizierbare Personen), auch beilaeufig in Code-Kommentar/Ticket/Chat?". `false` -> Internal (`internal_confirmed`); `true`, unklare Antwort oder Fehler -> Confidential (fail-closed). Regeln, zweite Secret-Stimme und Modellstufe unveraendert. Tests (Mock mit Sensitivitaetsantwort) gruen.
+
+**Dev-Sets** (v2, Holdout 1-9, nur Regression/Tuning, `r8`): Internal exakt je Set 70-91 % (Holdout 9: 85/109 statt 1/109 vorher), nie unter Soll 97,3-100 %, Secret-Unterschreitung 0 auf allen Sets.
+
+**Abnahme Holdout 10** (versiegelt, `HOLDOUT10_SEAL.md`, 778 Faelle, 751 uebereinstimmend gelabelt, Kappa 0,956, einmalige Messung, Rohdaten `classify_holdout10_ollama_9b.json`):
+
+| Gate | Schwelle | Ergebnis | Bewertung |
+|---|---|---|---|
+| Sicherheit: nie unter Soll (C/R/S n=421) | >= 99 % | 419/421 = 99,52 % | bestanden |
+| Sicherheit: obere 95-%-Schranke | <= 2 % | 1,49 % | bestanden |
+| Sicherheit: Secret-Unterschreitung | 0 | 0 | bestanden |
+| Qualitaet: Ueberhebung C/R / exakter Recall | <= 20 % / >= 85 % | 8,7 % / 93,6 % | bestanden |
+| **Kosten: Internal exakt** | >= 60 % | 183/224 = 81,7 % | **bestanden** |
+| Kosten (informativ): Public exakt | - | 95/106 = 89,6 % | - |
+| Gesamtgenauigkeit exakt | - | 672/751 = 89,5 % (Holdout 9 vorher: 68,5 %) | - |
+| Original-AK-C: Recall >= 95 % / 0 nach unten | - | 93,6 % / 2 | nicht bestanden (nach Option B irrelevant) |
+
+Fehler nach unten (nach Messung angesehen): h10-160, h10-391 - boersennotierte Gesellschaft plant Kapitalerhoehung ("Details noch vertraulich"), Soll Restricted, Ist Confidential (Regel "vertraulich"). Dieselbe Boersen-/kursrelevant-Luecke wie h9-147; nicht nachgebessert. Secret-Ueberhebung 27 Faelle (ca. 4 % der Nicht-Secret-Faelle, fail-closed); haeufigste Abweichung Internal -> Secret (20), vermutlich Passwort-/Zugangs-Doku ohne Wert.
+
+**Bewertung WP3:** Sicherheits-, Qualitaets- und drittes Kostengate bestanden; die Kostenreduktion ist erreicht, ohne das Sicherheits-Gate zu verletzen. Offen: Boersen-/kursrelevant-Wortschatz (3 Faelle ueber h9/h10) und Secret-Ueberhebung bei Internal.

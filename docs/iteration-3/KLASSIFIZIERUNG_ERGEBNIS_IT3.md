@@ -33,3 +33,7 @@ Strittige Faelle (h9-488, h9-489): Modell Confidential, Labeler 1 Confidential, 
 | Gesamtgenauigkeit exakt | 346/505 = 68,5 % |
 
 Die Klassifizierung ist sicher, aber als Klassifikator fuer Internal/Public praktisch nicht nutzbar: nahezu alles ohne Public-Marker wird mindestens Confidential (Folge von `unmarked_floor`, damals zur Behebung von Confidential->Internal eingefuehrt). Im MVP (nur T0) ohne Auswirkung; vor aktiven Cloud-Tiers ist WP3 (Kostenreduktion) Pflicht. WP3 braucht Hakans Bestaetigung des dritten Kostengates (BLOCKER.md) und einen neuen sealed Lauf.
+
+## Entscheidung Hakan (2026-11-21)
+
+AK-C gilt nach Option B als **bestanden**. Vermerk: Der Original-Wortlaut "0 Fehlrouting nach unten" ist auf Holdout 9 um 1 Fall (h9-147, kursrelevante Ad-hoc-Meldung, Confidential statt Restricted; 1/312, obere 95-%-Schranke 1,51 %) verfehlt; die Wortschatzluecke (Boersen-/Ad-hoc-Begriffe) bleibt offen. Kosten (Ueberhebung Internal/Public) sind vor aktiven Cloud-Tiers zu beheben (WP3).

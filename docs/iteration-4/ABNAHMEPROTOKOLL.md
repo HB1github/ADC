@@ -20,6 +20,7 @@ Stand 2026-11-21, Branch `iteration-4` (von `iteration-3`). Messungen in der QEM
 - Secret-Scan (CI) auf dem letzten Push gruen.
 
 ## Bedienbarkeit
+Passkey (ADR-0027, accepted) umgesetzt und von Hakan 2026-11-21 mit Handy-Passkey getestet: Registrierung (`passkey_registered`), Aktivieren mit `hitl_approved` (`method: passkey`) + `control_action resume`, verify OK (71 Eintraege). Software-Authenticator-Tests 18/18 (`apps/paperclip-plugin-adc/test/`). Gefundene Schwaeche behoben (Begruendung vor der Passkey-Abfrage pruefen).
 Hakan 2026-11-21: Token-Ablauf per Terminal zu kompliziert. Gebrauchsanweisung `docs/GEBRAUCHSANWEISUNG.md`, Vereinfachungskonzept `VEREINFACHUNG_KONZEPT.md` (Passkey, Stufen, Startskript) zur Entscheidung.
 
 ## [OFFEN]

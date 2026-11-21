@@ -2,8 +2,8 @@
 role_id: "qm"
 rationale: "Ueberwacht Halluzination, Drift und Standards; Gegenpol zur Erstellerrolle (Vier-Augen)."
 goal: "Qualitaetsstandards durchsetzen, Fehler analysieren, Halluzinations- und Drift-Metriken ueberwachen."
-mvp_mode: "inactive"
-mvp_active: false
+mvp_mode: "read_only"
+mvp_active: true
 allowed_tools:
   - name: "adc-audit.read_log"
     server: "adc-audit"
@@ -12,6 +12,14 @@ allowed_tools:
   - name: "scanner.read_reports"
     server: "scanner"
     status: "open"
+    access: "read"
+  - name: "obsidian.read_note"
+    server: "obsidian-mcp"
+    status: "existing"
+    access: "read"
+  - name: "adc-db.vector_search"
+    server: "adc-db"
+    status: "existing"
     access: "read"
   - name: "list_issues"
     server: "linear"

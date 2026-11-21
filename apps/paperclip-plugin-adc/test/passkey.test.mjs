@@ -87,3 +87,43 @@ test("ohne registrierten Passkey keine Challenge", async () => {
   const svc = createPasskeyService(mem(), { rpId: RP, origin: ORIGIN, allowReplace: false });
   assert.equal((await svc.challenge({ issue_id: "a", diff_hash: "b" })).reason, "no_passkey");
 });
+
+test("Passkey je Nutzer: ein Admin kann nicht mit dem Passkey/der Challenge eines anderen freigeben", async () => {
+  const store = mem(), t = { now: 1_000_000 };
+  const cfg = { rpId: RP, origin: ORIGIN, allowReplace: false };
+  const a = createPasskeyService(store, cfg, () => t.now, { userId: "A", legacy: false });
+  const b = createPasskeyService(store, cfg, () => t.now, { userId: "B", legacy: false });
+  const devA = device(), devB = device();
+  for (const [svc, dev] of [[a, devA], [b, devB]]) {
+    const o = await svc.registerOptions("x");
+    assert.equal((await svc.register(dev.create(o.challenge))).ok, true);
+  }
+  const cA = await a.challenge({ issue_id: "req-A", diff_hash: "sha256:aa" });
+  const chA = { issue_id: "req-A", diff_hash: "sha256:aa", expires: cA.expires, nonce: cA.nonce };
+  // B versucht, die Challenge von A mit B's Passkey einzuloesen
+  const r = await b.consume({ nonce: cA.nonce, credentialId: devB.credentialId, assertion: devB.get(chA) });
+  assert.equal(r.reason, "wrong_user");
+  // A selbst kann sie nicht mehr einloesen (Challenge beim Fehlversuch verbraucht) - neue Challenge, richtiger Nutzer
+  const c2 = await a.challenge({ issue_id: "req-A", diff_hash: "sha256:aa" });
+  const ch2 = { issue_id: "req-A", diff_hash: "sha256:aa", expires: c2.expires, nonce: c2.nonce };
+  assert.equal((await a.consume({ nonce: c2.nonce, credentialId: devA.credentialId, assertion: devA.get(ch2) })).ok, true);
+  // Status je Nutzer getrennt
+  assert.equal((await a.status()).credentialId, devA.credentialId);
+  assert.equal((await b.status()).credentialId, devB.credentialId);
+});
+
+test("Altbestand: der erste Admin uebernimmt den frueheren globalen Passkey", async () => {
+  const store = mem(), t = { now: 1_000_000 };
+  const cfg = { rpId: RP, origin: ORIGIN, allowReplace: false };
+  const dev = device();
+  const old = createPasskeyService(store, cfg, () => t.now); // Iteration 4/5: globaler Eintrag
+  const o = await old.registerOptions("x");
+  assert.equal((await old.register(dev.create(o.challenge))).ok, true);
+  const owner = createPasskeyService(store, cfg, () => t.now, { userId: "A", legacy: true });
+  const other = createPasskeyService(store, cfg, () => t.now, { userId: "B", legacy: false });
+  assert.equal((await owner.status()).registered, true);
+  assert.equal((await other.status()).registered, false, "andere Nutzer erben den Altbestand nicht");
+  const c = await owner.challenge({ issue_id: "req-A", diff_hash: "sha256:aa" });
+  const ch = { issue_id: "req-A", diff_hash: "sha256:aa", expires: c.expires, nonce: c.nonce };
+  assert.equal((await owner.consume({ nonce: c.nonce, credentialId: dev.credentialId, assertion: dev.get(ch, 3) })).ok, true);
+});

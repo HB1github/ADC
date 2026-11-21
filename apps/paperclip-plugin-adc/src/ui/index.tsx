@@ -122,8 +122,10 @@ export function AdcControlSidebarLink(_p: PluginSidebarProps) { return <SideLink
 const RISK: Record<string, string> = { high: "#c62828", medium: "#ef6c00", low: "#2e7d32" };
 const RISK_TEXT: Record<string, string> = { high: "HOCH", medium: "MITTEL", low: "NIEDRIG" };
 type Item = { issue_id: string; diff_hash: string; author: string; action: string; class: string; tier: string; policy: string; risk: string; context_sha256: string | null; ts: number; status: string; decided_by: string | null; decided_ts: number | null; reason?: string | null };
-type Inbox = { pending: Item[]; decided: Item[]; attempts: { ts: number; issue_id: string; reason: string; actor: string }[] };
+type Inbox = { caps: Caps; pending: Item[]; decided: Item[]; attempts: { ts: number; issue_id: string; reason: string; actor: string }[] };
 type Res = { ok: boolean; message: string };
+type Caps = { role: "viewer" | "operator" | "admin"; pause: boolean; deny: boolean; killSwitch: boolean; approve: boolean; resume: boolean; passkey: boolean };
+const ROLE_TEXT: Record<string, string> = { viewer: "Betrachter (nur lesen)", operator: "Operator (pausieren, ablehnen, Kill-Switch)", admin: "Admin (alles inkl. Freigaben)" };
 
 
 const HINTS: [string, string][] = [
@@ -165,7 +167,8 @@ const wrongHost = () => typeof window !== "undefined" && window.location.hostnam
 
 /** Freigabe/Fortsetzen per Passkey (ADR-0027): Server stellt Challenge, Browser signiert mit dem Passkey, Server prueft und schreibt in die Kette. */
 function PasskeyButton({ req, reason, onResult }: { req: Record<string, unknown>; reason: string; onResult: (r: Res) => void }) {
-  const { data } = usePluginData<PkStatus>("passkey-status", {});
+  const hostCtx = useHostContext();
+  const { data } = usePluginData<PkStatus>("passkey-status", { userId: hostCtx.userId });
   const challenge = usePluginAction("passkey-challenge");
   const approve = usePluginAction("passkey-approve");
   const [busy, setBusy] = useState(false);
@@ -191,7 +194,8 @@ function PasskeyButton({ req, reason, onResult }: { req: Record<string, unknown>
 
 /** Einmalige Einrichtung des Passkeys (Handy/Sicherheitsschluessel). */
 function PasskeySetup() {
-  const { data, refresh } = usePluginData<PkStatus>("passkey-status", {});
+  const hostCtx = useHostContext();
+  const { data, refresh } = usePluginData<PkStatus>("passkey-status", { userId: hostCtx.userId });
   const opts = usePluginAction("passkey-register-options");
   const reg = usePluginAction("passkey-register");
   const [msg, setMsg] = useState<string | null>(null);
@@ -225,7 +229,7 @@ function PasskeySetup() {
 const btn = "rounded-md border px-3 py-1 text-sm hover:bg-accent";
 const signCmd = (id: string, hash: string) => `adc-core sign-approval --issue '${id}' --diff-hash '${hash}' --approver hakan --ttl-secs 900 --key-stdin < <deine-Schluesseldatei>`;
 
-function DecisionCard({ it, done }: { it: Item; done: () => void }) {
+function DecisionCard({ it, caps, done }: { it: Item; caps: Caps; done: () => void }) {
   const approve = usePluginAction("approve");
   const deny = usePluginAction("deny");
   const [mode, setMode] = useState<"none" | "approve" | "deny">("none");
@@ -248,8 +252,9 @@ function DecisionCard({ it, done }: { it: Item; done: () => void }) {
       <div className="text-muted-foreground">Anfrage <code>{it.issue_id}</code> · Kontext-Hash <code>{(it.context_sha256 ?? "-").slice(0, 16)}</code> · Aktions-Hash <code>{it.diff_hash.slice(0, 22)}</code></div>
       {mode === "none" && (
         <div className="flex gap-2">
-          <button className={btn} onClick={() => setMode("approve")}>Freigeben ...</button>
-          <button className={btn} onClick={() => setMode("deny")}>Ablehnen ...</button>
+          {caps.approve && <button className={btn} onClick={() => setMode("approve")}>Freigeben ...</button>}
+          {caps.deny && <button className={btn} onClick={() => setMode("deny")}>Ablehnen ...</button>}
+          {!caps.deny && <span className="text-xs text-muted-foreground">Nur lesen ({ROLE_TEXT[caps.role]})</span>}
         </div>
       )}
       {mode === "approve" && (
@@ -280,7 +285,8 @@ function DecisionCard({ it, done }: { it: Item; done: () => void }) {
 }
 
 export function AdcDecisionsPage() {
-  const { data, loading, error, refresh } = usePluginData<Inbox>("inbox", {});
+  const hostCtx = useHostContext();
+  const { data, loading, error, refresh } = usePluginData<Inbox>("inbox", { userId: hostCtx.userId });
   if (loading) return <div className="p-6 text-sm">Lade ...</div>;
   if (error || !data) return <div className="p-6 text-sm">Fehler: {error?.message}</div>;
   return (
@@ -290,7 +296,7 @@ export function AdcDecisionsPage() {
         <button onClick={refresh} className={btn}>Aktualisieren</button>
       </div>
       {data.pending.length === 0 && <div className="rounded-md border p-3 text-sm">Nichts offen.</div>}
-      {data.pending.map((it) => <DecisionCard key={it.issue_id + it.diff_hash} it={it} done={refresh} />)}
+      {data.pending.map((it) => <DecisionCard key={it.issue_id + it.diff_hash} it={it} caps={data.caps} done={refresh} />)}
       {data.attempts.length > 0 && (
         <>
           <h2 className="text-sm font-semibold">Abgewiesene Freigabe-Versuche</h2>
@@ -307,9 +313,9 @@ export function AdcDecisionsPage() {
 
 type LastRun = { ts: number; status: string; data_class: string | null; tier: string | null; model: string | null };
 type Ag = { id: string; name: string; status: string; issue_id: string; diff_hash: string; runs_24h?: number; failed_24h?: number; last_run?: LastRun | null };
-type Ctl = { agents: Ag[]; actions: { ts: number; actor: string; payload: Record<string, any> }[]; canWrite: boolean };
+type Ctl = { caps: Caps; agents: Ag[]; actions: { ts: number; actor: string; payload: Record<string, any> }[]; canWrite: boolean };
 
-function AgentRow({ a, done }: { a: Ag; done: () => void }) {
+function AgentRow({ a, caps, done }: { a: Ag; caps: Caps; done: () => void }) {
   const pause = usePluginAction("agent-pause");
   const resume = usePluginAction("agent-resume");
   const [open, setOpen] = useState<"none" | "pause" | "resume">("none");
@@ -326,8 +332,8 @@ function AgentRow({ a, done }: { a: Ag; done: () => void }) {
       <tr>
         <Td>{a.name}</Td><Td>{a.status}</Td>
         <Td>
-          {a.status !== "paused" && <button className={btn} onClick={() => setOpen("pause")}>Pausieren ...</button>}
-          {a.status === "paused" && <button className={btn} onClick={() => setOpen("resume")}>Fortsetzen ...</button>}
+          {a.status !== "paused" && caps.pause && <button className={btn} onClick={() => setOpen("pause")}>Pausieren ...</button>}
+          {a.status === "paused" && caps.resume && <button className={btn} onClick={() => setOpen("resume")}>Fortsetzen ...</button>}
         </Td>
       </tr>
       {(open !== "none" || msg) && (
@@ -354,7 +360,7 @@ function AgentRow({ a, done }: { a: Ag; done: () => void }) {
 
 export function AdcControlPage() {
   const ctx = useHostContext();
-  const { data, loading, error, refresh } = usePluginData<Ctl>("agents", { companyId: ctx.companyId });
+  const { data, loading, error, refresh } = usePluginData<Ctl>("agents", { companyId: ctx.companyId, userId: ctx.userId });
   const kill = usePluginAction("kill-switch");
   const [ks, setKs] = useState(false);
   const [reason, setReason] = useState("");
@@ -372,18 +378,18 @@ export function AdcControlPage() {
         <h1 className="text-lg font-semibold">ADC Steuerung</h1>
         <button onClick={refresh} className={btn}>Aktualisieren</button>
       </div>
-      {!data.canWrite && <div className="rounded-md border p-3 text-sm">Schreiben gesperrt: in der Plugin-Konfiguration sind keine erlaubten Board-User-IDs gesetzt.</div>}
-      <PasskeySetup />
+      <div className="rounded-md border p-3 text-sm">Deine Rolle: <strong>{ROLE_TEXT[data.caps.role]}</strong>{!data.canWrite && data.caps.role === "viewer" ? ". Fuer Aktionen braucht dein Konto die Rolle Operator oder Admin (Plugin-Konfiguration, Admin fragen)." : ""}</div>
+      {data.caps.passkey && <PasskeySetup />}
       <div className="rounded-md border p-3 space-y-2" style={{ borderColor: "#c62828" }}>
         <strong style={{ color: "#c62828" }}>Kill-Switch</strong> <span className="text-sm text-muted-foreground">pausiert alle laufenden Agenten sofort (Fortsetzen nur einzeln mit signiertem Token).</span>
-        {!ks && <div><button className={btn} style={{ borderColor: "#c62828", color: "#c62828" }} onClick={() => setKs(true)}>Kill-Switch ausloesen ...</button></div>}
+        {!ks && data.caps.killSwitch && <div><button className={btn} style={{ borderColor: "#c62828", color: "#c62828" }} onClick={() => setKs(true)}>Kill-Switch ausloesen ...</button></div>}
         {ks && (<div className="space-y-2"><div>Begruendung (Pflicht):</div><input className="w-full rounded border p-2 text-sm" value={reason} onChange={(e) => setReason(e.target.value)} />
           <div className="flex gap-2"><button className={btn} style={{ background: "#c62828", color: "#fff" }} onClick={goKill}>Alle Agenten pausieren</button><button className={btn} onClick={() => setKs(false)}>Abbrechen</button></div></div>)}
         {msg && <div className={msg.startsWith("OK") ? "text-green-700" : "text-red-700"}>{msg}</div>}
       </div>
       <h2 className="text-sm font-semibold">Agenten</h2>
       <table className="w-full border-collapse"><thead><tr>{["Agent", "Status", "Aktion"].map((h) => <Th key={h}>{h}</Th>)}</tr></thead>
-        <tbody>{data.agents.map((a) => <AgentRow key={a.id} a={a} done={refresh} />)}</tbody></table>
+        <tbody>{data.agents.map((a) => <AgentRow key={a.id} a={a} caps={data.caps} done={refresh} />)}</tbody></table>
       <h2 className="text-sm font-semibold">Letzte Steueraktionen</h2>
       <table className="w-full border-collapse"><thead><tr>{["Zeit", "Akteur", "Aktion", "Agent", "Begruendung"].map((h) => <Th key={h}>{h}</Th>)}</tr></thead>
         <tbody>{data.actions.map((e, i) => (<tr key={i}><Td>{when(e.ts)}</Td><Td>{e.actor}</Td><Td>{String(e.payload.action)}</Td><Td mono>{String(e.payload.agent_id ?? e.payload.agents ?? "-").slice(0, 8)}</Td><Td>{String(e.payload.reason ?? "")}</Td></tr>))}</tbody></table>
@@ -400,7 +406,7 @@ const AMPEL = (a: Ag) => {
   return { c: "#2e7d32", t: "bereit" };
 };
 
-function AgentCard({ a, canWrite, done }: { a: Ag; canWrite: boolean; done: () => void }) {
+function AgentCard({ a, caps, done }: { a: Ag; caps: Caps; done: () => void }) {
   const pause = usePluginAction("agent-pause");
   const resume = usePluginAction("agent-resume");
   const [open, setOpen] = useState<"none" | "pause" | "resume">("none");
@@ -429,10 +435,10 @@ function AgentCard({ a, canWrite, done }: { a: Ag; canWrite: boolean; done: () =
         {a.last_run?.tier && <span>{a.last_run.tier}</span>}
         {a.last_run?.model && <span className="font-mono">{a.last_run.model}</span>}
       </div>
-      {canWrite && open === "none" && (
+      {open === "none" && (caps.pause || caps.resume) && (
         <div>
-          {a.status !== "paused" && <button className={btn} onClick={() => { setOpen("pause"); setMsg(null); }}>Deaktivieren ...</button>}
-          {a.status === "paused" && <button className={btn} onClick={() => { setOpen("resume"); setMsg(null); }}>Aktivieren ...</button>}
+          {a.status !== "paused" && caps.pause && <button className={btn} onClick={() => { setOpen("pause"); setMsg(null); }}>Deaktivieren ...</button>}
+          {a.status === "paused" && caps.resume && <button className={btn} onClick={() => { setOpen("resume"); setMsg(null); }}>Aktivieren ...</button>}
         </div>
       )}
       {open !== "none" && (
@@ -457,7 +463,7 @@ function AgentCard({ a, canWrite, done }: { a: Ag; canWrite: boolean; done: () =
 
 export function AdcAgentsPage() {
   const ctx = useHostContext();
-  const { data, loading, error, refresh } = usePluginData<Ctl>("agents", { companyId: ctx.companyId });
+  const { data, loading, error, refresh } = usePluginData<Ctl>("agents", { companyId: ctx.companyId, userId: ctx.userId });
   const [view, setView] = useState<"karten" | "liste">("karten");
   const [filter, setFilter] = useState<"alle" | "aktiv" | "pausiert" | "fehler">("alle");
   if (loading) return <div className="p-6 text-sm">Lade ...</div>;
@@ -481,10 +487,10 @@ export function AdcAgentsPage() {
           </button>
         ))}
       </div>
-      {!data.canWrite && <div className="rounded-md border p-3 text-sm">Schreiben gesperrt: in der Plugin-Konfiguration sind keine erlaubten Board-User-IDs gesetzt.</div>}
+      <div className="rounded-md border p-3 text-sm">Deine Rolle: <strong>{ROLE_TEXT[data.caps.role]}</strong>{!data.canWrite && data.caps.role === "viewer" ? ". Fuer Aktionen braucht dein Konto die Rolle Operator oder Admin (Plugin-Konfiguration, Admin fragen)." : ""}</div>
       {view === "karten" ? (
         <div className="grid gap-3" style={{ gridTemplateColumns: "repeat(auto-fill, minmax(280px, 1fr))" }}>
-          {shown.map((a) => <AgentCard key={a.id} a={a} canWrite={data.canWrite} done={refresh} />)}
+          {shown.map((a) => <AgentCard key={a.id} a={a} caps={data.caps} done={refresh} />)}
         </div>
       ) : (
         <table className="w-full border-collapse"><thead><tr>{["Agent", "Status", "Laeufe 24 h", "Fehler", "Letzter Lauf", "Klasse"].map((h) => <Th key={h}>{h}</Th>)}</tr></thead>

@@ -1,0 +1,15 @@
+# Fortschritt Iteration 6 - Rollenmodell
+
+Start 2026-11-21 (Hakan: "Rollenmodell als nächstes angehen", "Einfach loslegen, nimm deine Vorschläge als Grundlage"). Branch `iteration-6-roles` (von `main`), PR folgt. Annahmen: Teil 1 Agentenrollen erzwingen, Teil 2 Menschenrollen viewer/operator/admin; keine neuen Abhaengigkeiten.
+
+## Teil 1 - Agentenrollen erzwingen (2026-11-21)
+`AGENTS/*.yaml` -> `AGENTS/roles.json` (`tests/roles/build_roles.py`, `--check` in der CI): Freigabestufe, Tiers, Budget, Aktivstatus, erlaubte Tools. `adc-core` Modul `roles` (`src/roles.rs`); der Broker erzwingt bei gesetzter `roles_file` in der Konfiguration: Rolle noetig (`role_missing`), bekannt (`role_unknown`), aktiv (`role_inactive`), Tool in der Rolle (`tool_not_in_role`; `brain.search` = `adc-db.vector_search`, `brain.read` = `obsidian.read_note`), angefragte Klasse <= Freigabe der Rolle (`class_exceeds_role`). Aufrufer koennen ihre Freigabe nicht mehr selbst festlegen; Audit `broker_call` enthaelt die Rolle. Ohne `roles_file` unveraendert (Test). Agenten-Wrapper sendet Rollen-ID (`research` -> `research_innovation`, `qm` -> `qm`) und liest die Klasse aus `ADC_ROLES_FILE`. Tests: Rust 71 gruen (neu: Rollen-Tests im Broker), `tests/roles` 3/3, Agent-Tests 12/12, E2E `test_agent_brain_e2e.sh` PASS inkl. Rollenlaeufen (research_innovation nur `kaffee.md`, qm `tool_not_in_role`, 34 Eintraege verify OK). Befund: Rolle `research_innovation` hat Freigabe `Public`, `qm` ist `mvp_active: false`; mit erzwungenen Rollen wuerden die Demo-Agenten daher abgelehnt bzw. nur Public sehen - Rollen-YAML anpassen ist eine Policy-Entscheidung Hakans (nicht geaendert).
+
+## Teil 2 - Menschenrollen (2026-11-21)
+Plugin: `humanroles.ts` (Matrix: viewer nichts, operator pausieren/ablehnen/Kill-Switch, admin zusaetzlich Freigeben/Fortsetzen/Passkey), serverseitig in jeder Aktion erzwungen (`role_insufficient`/`user_not_allowed`), Konfiguration `operatorUserIds` (Admins = `allowedUserIds`). UI blendet Knoepfe je Rolle aus und zeigt die eigene Rolle. Passkey je Nutzer (`passkey:<userId>`, Challenge an Nutzer gebunden, Altbestand geht an den ersten Admin; Approver `hakan` bzw. `board:<userId>`). Tests: Plugin 24/24 (Matrix 4, Passkey je Nutzer 2 neue), `tsc` ok, Worker in der VM neu geladen ohne Fehler. ADR-0029 (`proposed`), Gebrauchsanweisung (Rollentabelle) aktualisiert. Nicht getestet: Anmeldung mit einem zweiten echten Konto (braucht Einladung durch Hakan).
+
+## Entscheid (2026-11-21)
+Hakan: ADR-0029 angenommen ("Ja, passt, nehme ich an"). Rollen-YAMLs/`roles_file` im produktiven Broker unveraendert, bis Hakan die Rollen-Anpassung fuer die Demo-Agenten entscheidet.
+
+## Rollen-Anpassung (2026-11-21)
+Hakan: "Ich folge deinen Vorschlaegen". `research_innovation`: Internal, aktiv, read_only, nur T0, Schreibtool entfernt (Schema: aktive Rollen nur lesend), Lesezugriff aufs Second Brain; `qm`: aktiv, read_only, Lesezugriff aufs Second Brain. `roles.json` neu erzeugt, Schema-/Rollen-Tests 12/12, E2E mit den echten Rollen PASS (34 Eintraege verify OK).

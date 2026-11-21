@@ -2,6 +2,7 @@ import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { dirname, join } from "node:path";
 import { definePlugin, runWorker } from "@paperclipai/plugin-sdk";
+import { capabilities, denyReason, ids, roleOf, type Action } from "./humanroles.js";
 import { createPasskeyService } from "./passkey.js";
 
 type Ev = { seq: number; ts: number; event_type: string; actor: string; payload: Record<string, unknown>; hash: string };
@@ -13,7 +14,7 @@ const str = (v: unknown) => (typeof v === "string" ? v : null);
 type Cfg = {
   auditDb?: string; pubkeyFile?: string; anchorsFile?: string; coreBin?: string;
   auditKeyFile?: string; approverPubkeyFile?: string; approverId?: string; allowedUserIds?: string;
-  brainIndex?: string; passkeyRpId?: string; passkeyOrigin?: string; passkeyAllowReplace?: string;
+  brainIndex?: string; operatorUserIds?: string; passkeyRpId?: string; passkeyOrigin?: string; passkeyAllowReplace?: string;
 };
 
 /** adc-core aufrufen; liefert Erfolg + Ausgabe (stdout) bzw. Fehlertext (stderr). */
@@ -26,13 +27,9 @@ function core(cfg: Cfg, args: string[], input?: string): { ok: boolean; out: str
   }
 }
 
-/** Nur freigegebene Board-Nutzer duerfen schreiben (sicher per Default: leere Liste = gesperrt). */
-function guard(cfg: Cfg, ctx: { actor: { type: string; userId: string | null } }): string | null {
-  const uid = ctx.actor.userId;
-  if (ctx.actor.type !== "user" || !uid) return "not_a_board_user";
-  const allowed = (cfg.allowedUserIds ?? "").split(",").map((s) => s.trim()).filter(Boolean);
-  if (!allowed.length) return "allowedUserIds_not_configured";
-  return allowed.includes(uid) ? null : "user_not_allowed";
+/** Rollenpruefung je Aktion (viewer/operator/admin, siehe humanroles.ts); sicher per Default: ohne konfigurierte Admins alles gesperrt. */
+function guard(cfg: Cfg, ctx: { actor: { type: string; userId: string | null } }, action: Action): string | null {
+  return denyReason(cfg, ctx.actor, action);
 }
 
 const sha = (s: string) => "sha256:" + createHash("sha256").update(s).digest("hex");
@@ -97,7 +94,10 @@ export function groupRuns(events: Ev[]) {
 const plugin = definePlugin({
   async setup(ctx) {
     const config = async () => (await ctx.config.get()) as Cfg;
-    ctx.data.register("inbox", async () => buildInbox(loadExport(await config(), 1000).events));
+    ctx.data.register("inbox", async (params) => {
+      const cfg = await config();
+      return { ...buildInbox(loadExport(cfg, 1000).events), caps: capabilities(roleOf(cfg, String(params.userId ?? ""))) };
+    });
     ctx.data.register("agents", async (params) => {
       const companyId = String(params.companyId ?? "");
       const cfg = await config();
@@ -115,13 +115,14 @@ const plugin = definePlugin({
         return { id: a.id, name: a.name, status: a.status, ...stats, ...resumeRequest(a.id) };
       });
       const events = ex.events.filter((e) => e.event_type === "control_action").slice(0, 30);
-      return { agents, actions: events, canWrite: !!(cfg.allowedUserIds ?? "").trim() };
+      const caps = capabilities(roleOf(cfg, String(params.userId ?? "")));
+      return { agents, actions: events, canWrite: !!ids(cfg.allowedUserIds).length && (caps.pause || caps.approve), caps };
     });
     const audit = (cfg: Cfg, event: string, actor: string, payload: unknown) =>
       core(cfg, ["audit-append", "--db", cfg.auditDb!, "--audit-key-file", cfg.auditKeyFile!, "--event-type", event, "--actor", actor, "--payload", JSON.stringify(payload)]);
     ctx.actions.register("approve", async (params, actx) => {
       const cfg = await config();
-      const denied = guard(cfg, actx);
+      const denied = guard(cfg, actx, "approve");
       if (denied) return { ok: false, message: denied };
       if (!cfg.auditKeyFile || !cfg.approverPubkeyFile) return { ok: false, message: "Plugin-Konfiguration: auditKeyFile/approverPubkeyFile fehlen" };
       const id = String(params.issue_id ?? ""), hash = String(params.diff_hash ?? ""), token = String(params.token ?? "");
@@ -133,7 +134,7 @@ const plugin = definePlugin({
     });
     ctx.actions.register("deny", async (params, actx) => {
       const cfg = await config();
-      const denied = guard(cfg, actx);
+      const denied = guard(cfg, actx, "deny");
       if (denied) return { ok: false, message: denied };
       const reason = String(params.reason ?? "").trim();
       if (reason.length < 5) return { ok: false, message: "Begruendung (mind. 5 Zeichen) erforderlich" };
@@ -148,46 +149,31 @@ const plugin = definePlugin({
       else await ctx.agents.resume(agentId, companyId);
       audit(cfg, "control_action", `board:${actx.actor.userId}`, { action, agent_id: agentId, reason });
     };
-    const passkeys = async () => {
+    /** Passkey je Nutzer; der erste Admin der Konfiguration besitzt den Altbestand (globaler Eintrag aus Iteration 4/5) und gilt als `approverId`. */
+    const passkeys = async (uid: string) => {
       const cfg = await config();
       const st = (k: string) => ({ scopeKind: "instance" as const, stateKey: k });
+      const legacy = ids(cfg.allowedUserIds)[0] === uid;
       return createPasskeyService(
         { get: (k) => ctx.state.get(st(k)), set: (k, v) => ctx.state.set(st(k), v) },
         { rpId: cfg.passkeyRpId || "localhost", origin: cfg.passkeyOrigin || "http://localhost:3100", allowReplace: cfg.passkeyAllowReplace === "true" },
+        undefined,
+        { userId: uid, legacy },
       );
     };
-    /** Second Brain (nur lesend): Indexzustand aus `adc-core brain-status`, Zugriffe aus der Audit-Kette (nur Hashes/Zaehler). */
-    ctx.data.register("brain", async () => {
-      const cfg = await config();
-      const index = cfg.brainIndex || join(dirname(cfg.auditDb ?? "."), "brain", "index.db");
-      const st = core(cfg, ["brain-status", "--index", index]);
-      const events = loadExport(cfg, 1000).events;
-      const calls = events.filter((e) => e.event_type === "broker_call" && String(e.payload.tool ?? "").startsWith("brain."));
-      const day = Date.now() - 86_400_000;
-      const recent = calls.filter((e) => e.ts >= day);
-      const denied: Record<string, number> = {};
-      for (const e of recent) if (e.payload.decision === "deny") { const r = String(e.payload.reason ?? "?"); denied[r] = (denied[r] ?? 0) + 1; }
-      return {
-        index, available: st.ok, error: st.ok ? null : st.out.slice(0, 200), status: st.ok ? JSON.parse(st.out) : null,
-        searches_24h: recent.filter((e) => e.payload.tool === "brain.search").length,
-        reads_24h: recent.filter((e) => e.payload.tool === "brain.read").length,
-        denied_24h: denied,
-        forgets_24h: events.filter((e) => e.event_type === "brain_forget" && e.ts >= day).length,
-        recent: calls.slice(0, 15).map((e) => ({ ts: e.ts, tool: e.payload.tool, decision: e.payload.decision, reason: e.payload.reason ?? null, hits: e.payload.hits ?? null, run_id: e.payload.run_id ?? null })),
-      };
-    });
-    ctx.data.register("passkey-status", async () => (await passkeys()).status());
+    const approverLabel = (cfg: Cfg, uid: string) => (ids(cfg.allowedUserIds)[0] === uid ? cfg.approverId || "hakan" : `board:${uid}`);
+    ctx.data.register("passkey-status", async (params) => (await passkeys(String(params.userId ?? ""))).status());
     ctx.actions.register("passkey-register-options", async (_p, actx) => {
-      const denied = guard(await config(), actx);
+      const denied = guard(await config(), actx, "passkey");
       if (denied) return { ok: false, message: denied };
-      const r = await (await passkeys()).registerOptions(`board:${actx.actor.userId}`);
+      const r = await (await passkeys(String(actx.actor.userId))).registerOptions(`board:${actx.actor.userId}`);
       return r.ok ? r : { ok: false, message: r.reason };
     });
     ctx.actions.register("passkey-register", async (params, actx) => {
       const cfg = await config();
-      const denied = guard(cfg, actx);
+      const denied = guard(cfg, actx, "passkey");
       if (denied) return { ok: false, message: denied };
-      const r = await (await passkeys()).register(params as any);
+      const r = await (await passkeys(String(actx.actor.userId))).register(params as any);
       if (!r.ok) return { ok: false, message: r.reason };
       audit(cfg, "passkey_registered", `board:${actx.actor.userId}`, { credential_sha256: sha(String((params as any).credentialId)) });
       return { ok: true, message: "Passkey registriert" };
@@ -195,7 +181,7 @@ const plugin = definePlugin({
     /** Challenge nur fuer echte, noch offene Anfragen (Freigabe) bzw. fuer das Fortsetzen eines Agenten. */
     ctx.actions.register("passkey-challenge", async (params, actx) => {
       const cfg = await config();
-      const denied = guard(cfg, actx);
+      const denied = guard(cfg, actx, "approve");
       if (denied) return { ok: false, message: denied };
       let issue_id: string, diff_hash: string;
       if (params.kind === "resume") {
@@ -206,15 +192,15 @@ const plugin = definePlugin({
         issue_id = String(params.issue_id ?? ""); diff_hash = String(params.diff_hash ?? "");
         if (!buildInbox(loadExport(cfg, 1000).events).pending.some((x) => x.issue_id === issue_id && x.diff_hash === diff_hash)) return { ok: false, message: "unbekannte oder bereits entschiedene Anfrage" };
       }
-      const r = await (await passkeys()).challenge({ issue_id, diff_hash });
+      const r = await (await passkeys(String(actx.actor.userId))).challenge({ issue_id, diff_hash });
       return r.ok ? r : { ok: false, message: r.reason };
     });
     ctx.actions.register("passkey-approve", async (params, actx) => {
       const cfg = await config();
-      const denied = guard(cfg, actx);
+      const denied = guard(cfg, actx, "approve");
       if (denied) return { ok: false, message: denied };
-      const r = await (await passkeys()).consume({ nonce: String(params.nonce ?? ""), credentialId: String(params.credentialId ?? ""), assertion: params.assertion as any });
-      const approver = cfg.approverId || "hakan";
+      const r = await (await passkeys(String(actx.actor.userId))).consume({ nonce: String(params.nonce ?? ""), credentialId: String(params.credentialId ?? ""), assertion: params.assertion as any });
+      const approver = approverLabel(cfg, String(actx.actor.userId));
       if (!r.ok) {
         audit(cfg, "hitl_rejected", `board:${actx.actor.userId}`, { issue_id: String(params.issue_id ?? "?"), decision: "rejected", reason: r.reason, method: "passkey" });
         return { ok: false, message: r.reason };
@@ -236,7 +222,7 @@ const plugin = definePlugin({
     });
     ctx.actions.register("agent-pause", async (params, actx) => {
       const cfg = await config();
-      const denied = guard(cfg, actx);
+      const denied = guard(cfg, actx, "pause");
       if (denied) return { ok: false, message: denied };
       const reason = String(params.reason ?? "").trim();
       if (reason.length < 5) return { ok: false, message: "Begruendung (mind. 5 Zeichen) erforderlich" };
@@ -245,7 +231,7 @@ const plugin = definePlugin({
     });
     ctx.actions.register("agent-resume", async (params, actx) => {
       const cfg = await config();
-      const denied = guard(cfg, actx);
+      const denied = guard(cfg, actx, "resume");
       if (denied) return { ok: false, message: denied };
       const reason = String(params.reason ?? "").trim();
       if (reason.length < 5) return { ok: false, message: "Begruendung (mind. 5 Zeichen) erforderlich" };
@@ -260,7 +246,7 @@ const plugin = definePlugin({
     });
     ctx.actions.register("kill-switch", async (params, actx) => {
       const cfg = await config();
-      const denied = guard(cfg, actx);
+      const denied = guard(cfg, actx, "kill-switch");
       if (denied) return { ok: false, message: denied };
       const reason = String(params.reason ?? "").trim();
       if (reason.length < 5) return { ok: false, message: "Begruendung (mind. 5 Zeichen) erforderlich" };

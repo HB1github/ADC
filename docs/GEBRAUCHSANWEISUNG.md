@@ -4,11 +4,15 @@ Diese Anleitung beschreibt, wie ein Mensch (Board/Admin) die ADC-Agenten beobach
 
 ## 1. Ueberblick: Wer macht was?
 
-| Rolle | Aufgaben | Braucht |
+| Rolle | Darf | Braucht |
 |---|---|---|
-| **Board/Admin** (Hakan) | Agenten beobachten, aktivieren/deaktivieren, Freigaben erteilen, Kill-Switch, Audit pruefen | Paperclip-Login, Eintrag in `allowedUserIds`, Approver-Schluessel fuer Freigaben/Aktivieren |
-| **Betrieb** (heute ebenfalls Hakan) | VM/Ollama/Paperclip starten, Snapshots, Updates | Host-Zugang, SSH-Schluessel zur VM |
-| **Agent** | Fuehrt Aufgaben aus, kann nie selbst freigeben | - |
+| **Betrachter (viewer)** | alle Seiten ansehen (Agenten, Audit, Second Brain, Entscheidungen), nichts aendern | Paperclip-Konto |
+| **Operator** | zusaetzlich Agenten pausieren/deaktivieren, Anfragen ablehnen, Kill-Switch (nur risikosenkende Aktionen) | Eintrag in `operatorUserIds` |
+| **Admin** (Hakan) | zusaetzlich Freigeben, Aktivieren/Fortsetzen, Passkey einrichten, Konfiguration | Eintrag in `allowedUserIds`, Passkey |
+| **Betrieb** (heute ebenfalls Hakan) | VM/Ollama/Paperclip starten, Snapshots, Updates | Host-Zugang, SSH-Schluessel |
+| **Agent** | fuehrt Aufgaben aus; Freigabestufe und Tools kommen aus seiner Rolle (`AGENTS/*.yaml`), nie selbst bestimmt; kann nie freigeben | - |
+
+Jede Seite zeigt oben deine Rolle; Knoepfe, die du nicht nutzen darfst, fehlen. Rollen vergibt der Admin in der Plugin-Konfiguration (Nutzer-IDs, Komma-getrennt); sag dem Agenten "Nutzer <E-Mail> als Operator eintragen". Jeder Admin richtet seinen **eigenen Passkey** ein; in der Kette steht dann, wer freigegeben hat. Details: `DECISIONS/ADR-0029-rollenmodell.md`.
 
 Merksatz: **Vorsichtige Aktionen gehen ohne Token** (Deaktivieren/Pausieren, Ablehnen, Kill-Switch). **Aktionen, die Risiko erhoehen, brauchen deinen signierten Token** (Freigeben, Aktivieren/Fortsetzen). Jede Aktion steht danach unveraenderbar signiert in der Audit-Kette.
 
@@ -108,6 +112,9 @@ Das Second Brain ist ein Obsidian-Vault in Git (`second-brain/`, Markdown mit Pf
 - **Indexieren (VM):** `adc-core brain-index --vault <Vault> --index <index.db> --db <audit.db> --audit-key-file <Schluesseldatei>`. Notizen mit Secret oder ohne gueltige Klasse werden uebersprungen und auf der Seite gemeldet; Notizen mit Injection-Verdacht werden auf Restricted angehoben.
 - **Notiz loeschen (DSGVO):** Datei im Vault loeschen oder nach `99-Archive` verschieben und neu indexieren, oder sofort `adc-core brain-forget --index <index.db> --db <audit.db> --audit-key-file <Schluesseldatei> --path <Pfad>`; Inhalte werden physisch ueberschrieben.
 - **Wenn ein Agent nichts findet:** Seite "ADC Second Brain" -> "Blockierte Zugriffe" zeigt den Grund (z. B. `class_too_high`: die Notiz hat eine hoehere Klasse als die Freigabe des Agenten).
+
+## 9b. Agentenrollen (Freigabe und Tools je Rolle)
+Die Rolle eines Agenten steht in `AGENTS/<rolle>.yaml` (Freigabestufe, erlaubte Tools, Aktivstatus). Nach jeder Aenderung `python3 tests/roles/build_roles.py` ausfuehren (erzeugt `AGENTS/roles.json`, die CI prueft sie). Der Broker erzwingt die Rollen, wenn seine Konfiguration `"roles_file": "<Pfad>/AGENTS/roles.json"` enthaelt; ohne diesen Eintrag gilt nur die Klassengrenze der Konfiguration. Stand 2026-11-21: `research_innovation` und `qm` sind aktiv (nur lesend), Freigabe `Internal`, nur Tier T0, beide duerfen das Second Brain lesen. Ablehnungsgruende im Audit/der Seite "Second Brain": `role_missing`, `role_unknown`, `role_inactive`, `tool_not_in_role`, `class_exceeds_role`.
 
 ## 10. Betrieb (nur Admin)
 

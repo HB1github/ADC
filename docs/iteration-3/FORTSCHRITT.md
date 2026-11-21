@@ -28,3 +28,6 @@ Snapshot `adc-it3-pre-egress-2026-11-21`; VM mit `restrict=on` + `guestfwd cmd:s
 
 ## WP3 Kostenreduktion (2026-11-21, Kostengate bestaetigt)
 Sensitivitaets-Stimme ersetzt unmarked_floor; Holdout 10 (sealed, 751 uebereinstimmend): Sicherheits-Gate bestanden (99,52 %, Schranke 1,49 %, Secret 0), Internal exakt 81,7 %, Gesamtgenauigkeit 89,5 %. Details KLASSIFIZIERUNG_ERGEBNIS_IT3.md.
+
+## WP7 CI real + Push (2026-11-21, Hakan: A + H7)
+`.gitleaksignore` (6 exakte Fingerprints, gitleaks 55 Commits: sauber), `iteration-1/2/3` nach origin gepusht; erste CI: python-Job rot (10 ruff-Stilfunde), behoben, zweite CI auf `iteration-3` (Run 44905952385) komplett gruen (rust, deps, schemas, python, mermaid, secret-scan).

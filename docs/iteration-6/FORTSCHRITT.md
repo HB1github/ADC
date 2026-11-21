@@ -7,3 +7,6 @@ Start 2026-11-21 (Hakan: "Rollenmodell als nächstes angehen", "Einfach loslegen
 
 ## Teil 2 - Menschenrollen (2026-11-21)
 Plugin: `humanroles.ts` (Matrix: viewer nichts, operator pausieren/ablehnen/Kill-Switch, admin zusaetzlich Freigeben/Fortsetzen/Passkey), serverseitig in jeder Aktion erzwungen (`role_insufficient`/`user_not_allowed`), Konfiguration `operatorUserIds` (Admins = `allowedUserIds`). UI blendet Knoepfe je Rolle aus und zeigt die eigene Rolle. Passkey je Nutzer (`passkey:<userId>`, Challenge an Nutzer gebunden, Altbestand geht an den ersten Admin; Approver `hakan` bzw. `board:<userId>`). Tests: Plugin 24/24 (Matrix 4, Passkey je Nutzer 2 neue), `tsc` ok, Worker in der VM neu geladen ohne Fehler. ADR-0029 (`proposed`), Gebrauchsanweisung (Rollentabelle) aktualisiert. Nicht getestet: Anmeldung mit einem zweiten echten Konto (braucht Einladung durch Hakan).
+
+## Entscheid (2026-11-21)
+Hakan: ADR-0029 angenommen ("Ja, passt, nehme ich an"). Rollen-YAMLs/`roles_file` im produktiven Broker unveraendert, bis Hakan die Rollen-Anpassung fuer die Demo-Agenten entscheidet.

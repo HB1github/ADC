@@ -1,6 +1,6 @@
 # ADR-0029: Rollenmodell (Agentenrollen erzwingen, Menschenrollen viewer/operator/admin) - Entwurf
 
-- Status: `proposed`
+- Status: `accepted` (Hakan, 2026-11-21)
 - Verantwortlicher (Entscheider): Hakan
 - Datum: 2026-11-21
 
@@ -19,4 +19,4 @@ Rollen standen bisher nur als YAML (`AGENTS/*.yaml`, Schema geprueft) und wurden
 - Nicht Teil: Abteilungs-/Mandantenrollen, Rollen aus einem externen Verzeichnis (SSO), eigene Budget-Erzwingung (Budget steht in `roles.json`, wird noch nicht durchgesetzt).
 
 ## 4. Entscheidung
-Offen (Hakan).
+Angenommen durch Hakan (2026-11-21: "Ja, passt, nehme ich an"). Die Rollen-YAMLs bleiben unveraendert; `roles_file` wird im produktiven Broker erst nach einer ausdruecklichen Rollen-Anpassung (Demo-Agenten) gesetzt.

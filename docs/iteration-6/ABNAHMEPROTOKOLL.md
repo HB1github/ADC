@@ -1,6 +1,6 @@
 # Abnahmeprotokoll Iteration 6 - Rollenmodell (Entwurf zur Abnahme durch Hakan)
 
-Stand 2026-11-21, Branch `iteration-6-roles` (von `main`). Tests in der VM, nur Dummy-Daten. Entwurf/Entscheidung: `DECISIONS/ADR-0029-rollenmodell.md` (`proposed`).
+Stand 2026-11-21, Branch `iteration-6-roles` (von `main`). Tests in der VM, nur Dummy-Daten. Entscheidung: `DECISIONS/ADR-0029-rollenmodell.md` (`accepted`, Hakan 2026-11-21).
 
 | Nr | Kriterium | Status | Beleg |
 |---|---|---|---|
@@ -13,7 +13,7 @@ Stand 2026-11-21, Branch `iteration-6-roles` (von `main`). Tests in der VM, nur 
 Gates: `cargo test --workspace` 71 ok, clippy/fmt ok, ruff ok, pytest (brain/roles/schema) ok, Agent-Tests 12 ok, Plugin-Tests 24 ok.
 
 ## [OFFEN] / Entscheidung Hakan
-- ADR-0029 annehmen? Folge: Rollen-YAMLs anpassen (Demo-Agenten: `research_innovation` hat `Public`, `qm` ist `mvp_active: false`; mit `roles_file` im Broker wuerden sie abgelehnt bzw. nur Public sehen).
+- ADR-0029 ist angenommen. Folge fuer die Rollen-YAMLs (nicht geaendert, offen): Rollen-YAMLs anpassen (Demo-Agenten: `research_innovation` hat `Public`, `qm` ist `mvp_active: false`; mit `roles_file` im Broker wuerden sie abgelehnt bzw. nur Public sehen).
 - `roles_file` im produktiven Broker erst nach dieser Anpassung aktivieren (heute nicht gesetzt, Verhalten unveraendert).
 - Test mit zweitem Konto (Einladung, Operator-Eintrag) und Screenshot "Deine Rolle".
 - Budget je Rolle wird noch nicht durchgesetzt.

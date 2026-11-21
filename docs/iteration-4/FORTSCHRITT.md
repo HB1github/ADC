@@ -21,3 +21,6 @@ Holdout 11 verworfen (Zweitlabel 861/861 identisch, Unabhaengigkeit nicht belegt
 Agentenansicht mit Karten/Tabelle und Aktivieren/Deaktivieren (Trinity-Vorbild), Run-Detail: `docs/iteration-4/AGENTENTABELLE_KONZEPT.md`; wird nach AK-O eingeschoben.
 
 Holdout 13 (nach Regelnachbesserung, eine Messung): Sicherheits-Gate NICHT bestanden (98,01 %, Schranke 3,28 %), Secret 0, Kosten 81,2 % ok. AK-O offen, Entscheidung Hakan.
+
+## Entscheidungen Hakan 2026-11-21 ("Freigabe fuer alle")
+ADR-0027 (Passkey) angenommen, Umsetzung in Iteration 5; PRs #2-#5 (iteration-1..4, gestapelt auf #1) erstellt, Merge nur durch Hakan; AK-O bleibt offen und berichtet (Empfehlung Weg 2); H6 (echter Schluessel, Erstanker, Rotation) macht Hakan selbst, Agent liest/erzeugt keinen echten Schluessel.

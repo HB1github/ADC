@@ -1,6 +1,6 @@
 # ADR-0027: Freigabe per Passkey/WebAuthn statt Terminal-Token (Entwurf)
 
-- Status: `proposed`
+- Status: `accepted` (Hakan, 2026-11-21: "Freigabe für alle")
 - Verantwortlicher (Entscheider): Hakan
 - Datum: 2026-11-21
 - Quelle: Bedienbarkeits-Befund Iteration 4 (Token per Terminal zu kompliziert), WP1 Variante B
@@ -22,4 +22,4 @@ Option B. Design-Eckpunkte: (1) Challenge = Hash der Freigabe-Anfrage (`diff_has
 WebAuthn braucht einen sicheren Kontext (HTTPS oder `localhost`); der SSH-Tunnel auf `127.0.0.1` zaehlt als localhost, Produktivbetrieb braucht TLS. `rpId`-Bindung an den Hostnamen. Wiederherstellung bei Geraeteverlust (zweiter Passkey, Backup-Schluessel). Neue Abhaengigkeit (WebAuthn-Bibliothek) braucht Pruefung nach Abhaengigkeits-Policy.
 
 ## 5. Entscheidung
-Offen (Hakan). Umsetzung erst nach `accepted`; Aufwand 3-4 PT inkl. E2E mit Wegwerf-Passkey (virtueller Authenticator).
+Angenommen durch Hakan (2026-11-21). Umsetzung in Iteration 5 (WP Passkey), neue Abhaengigkeit (WebAuthn-/ECDSA-Bibliothek) vorab per `cargo deny` pruefen; Aufwand 3-4 PT inkl. E2E mit Wegwerf-Passkey (virtueller Authenticator).

@@ -71,5 +71,5 @@ ABSCHLUSS
 ---
 
 ## Freigabe
-Hakan: [ ] freigegeben wie geschrieben  [ ] freigegeben mit Änderungen: ______  [ ] abgelehnt
+Hakan: [x] freigegeben wie geschrieben (2026-11-21; H4 ja; Anker in Git)  [ ] freigegeben mit Änderungen: ______  [ ] abgelehnt
 Offene Punkte für Hakan vor dem Start: H4 (VM-Pakete für WP4), H7 (Push/CI für WP8), Ort des Audit-Ankers (WP2: Git oder Linear-Sandbox).

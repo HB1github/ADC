@@ -41,3 +41,6 @@ Egress vorher/nachher sauber; waehrend der Laeufe 2 unattribuierte :443-Treffer 
 
 ## WP3e Holdout 3/4 (2026-11-21)
 Holdout 3: 86,6 %, 8 nach unten -> Begriffsfamilien + Prompt; Holdout 4 (blind): 79,8 %, 7 nach unten. AK-C weiterhin offen; Hauptursache undefinierte Grenze Confidential/Restricted (Entscheidung Hakan), siehe KLASSIFIZIERUNG_ERGEBNIS.md.
+
+## WP6 Isolations-ADR-Entwurf (2026-11-21)
+`DECISIONS/ADR-0024-agent-isolation-and-credential-broker.md` (proposed): Messung in VM bwrap 2-3 ms / Docker gehaertet 124-184 ms, Netz none + read-only + uid 65534 bestaetigt; Podman/microVM nicht gemessen; Broker-Entwurf. Gestufte Isolation vorgeschlagen.

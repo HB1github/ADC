@@ -8,7 +8,7 @@ const manifest: PaperclipPluginManifestV1 = {
   description: "Nur lesende Ansicht der signierten ADC-Audit-Kette: Laeufe, Datenklasse, Tier, Modell, verify-/Anker-Status.",
   author: "ADC",
   categories: ["ui"],
-  capabilities: ["ui.page.register", "ui.dashboardWidget.register"],
+  capabilities: ["ui.page.register", "ui.dashboardWidget.register", "ui.sidebar.register"],
   instanceConfigSchema: {
     type: "object",
     properties: {
@@ -22,6 +22,7 @@ const manifest: PaperclipPluginManifestV1 = {
   ui: {
     slots: [
       { type: "page", id: "adc-audit-page", displayName: "ADC Audit", exportName: "AdcAuditPage", routePath: "adc" },
+      { type: "sidebar", id: "adc-audit-sidebar", displayName: "ADC Audit", exportName: "AdcAuditSidebarLink" },
       { type: "dashboardWidget", id: "adc-audit-widget", displayName: "ADC Sicherheit", exportName: "AdcAuditWidget" },
     ],
   },

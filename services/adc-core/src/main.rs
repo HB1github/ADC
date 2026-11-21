@@ -15,6 +15,7 @@ const USAGE: &str = "usage:
   adc-core verify --db <audit.db> (--pubkey <hex> | --pubkey-file <path>) [--anchors <anchors.jsonl>]
   adc-core anchor --db <audit.db> --key-file <seed-hex> --out <anchors.jsonl>   (haengt signierten Checkpoint an)
   adc-core audit-append --db <audit.db> --audit-key-file <seed-hex> --event-type <t> --actor <a> --payload <json>
+  adc-core classify --db <audit.db> --audit-key-file <seed-hex> --actor <a> [--run-id <id>] [--ollama <url>] [--no-model]   (Text auf stdin, JSON-Ergebnis auf stdout, Audit classify_decision)
   adc-core pubkey --key-stdin   (Public Key als Hex zum Seed auf stdin)
   adc-core sign-approval --issue <id> --diff-hash <h> --approver <id> --ttl-secs <n> --key-stdin   (Seed als Hex auf stdin)
   adc-core approve --db <audit.db> --audit-key-file <seed-hex> (--approver-pubkey <hex> | --approver-pubkey-file <p>)
@@ -115,6 +116,52 @@ fn read_stdin() -> String {
 
 fn audit_key(args: &[String]) -> Option<SigningKey> {
     seed_key(&std::fs::read_to_string(arg(args, "--audit-key-file")?).ok()?)
+}
+
+fn classify_cmd(args: &[String]) -> ExitCode {
+    use adc_core::router::classify::classify_run;
+    use adc_core::router::client::{LlmClient, OllamaClient};
+    let (Some(db), Some(key), Some(actor)) =
+        (arg(args, "--db"), audit_key(args), arg(args, "--actor"))
+    else {
+        eprintln!("{USAGE}");
+        return ExitCode::from(2);
+    };
+    let text = read_stdin();
+    let url = arg(args, "--ollama").unwrap_or_else(|| "http://10.0.2.2:11434".into());
+    let client = OllamaClient::new(&url, std::time::Duration::from_secs(120));
+    let model: Option<&dyn LlmClient> = if args.iter().any(|a| a == "--no-model") {
+        None
+    } else {
+        Some(&client)
+    };
+    let run_id = arg(args, "--run-id");
+    let res = AuditLog::open(&PathBuf::from(db))
+        .map_err(|e| e.to_string())
+        .and_then(|log| {
+            classify_run(
+                &log,
+                &Ed25519Signer::new(key),
+                model,
+                &actor,
+                &text,
+                run_id.as_deref(),
+            )
+            .map_err(|e| format!("{e:?}"))
+        });
+    match res {
+        Ok(c) => {
+            println!(
+                "{}",
+                serde_json::json!({"class": c.class.as_str(), "tier": "T0", "reason": c.reason})
+            );
+            ExitCode::SUCCESS
+        }
+        Err(e) => {
+            eprintln!("ERROR: {e}");
+            ExitCode::from(2)
+        }
+    }
 }
 
 fn audit_append(args: &[String]) -> ExitCode {
@@ -271,6 +318,7 @@ fn main() -> ExitCode {
         Some("verify") => verify(&args),
         Some("anchor") => anchor(&args),
         Some("audit-append") => audit_append(&args),
+        Some("classify") => classify_cmd(&args),
         Some("pubkey") => pubkey(),
         Some("sign-approval") => sign_approval(&args),
         Some("approve") => approve(&args),

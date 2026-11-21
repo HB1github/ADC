@@ -751,6 +751,18 @@ pub fn classify(
     actor: &str,
     text: &str,
 ) -> Result<Classification, RouterError> {
+    classify_run(log, signer, client, actor, text, None)
+}
+
+/// Wie `classify`, mit `run_id` im Audit-Eintrag `classify_decision` (Verknuepfung mit `model_call`).
+pub fn classify_run(
+    log: &AuditLog,
+    signer: &dyn AuditSigner,
+    client: Option<&dyn LlmClient>,
+    actor: &str,
+    text: &str,
+    run_id: Option<&str>,
+) -> Result<Classification, RouterError> {
     let rule = classify_rules(text);
     let mut model_class = None;
     let (class, reason) = if rule.class == DataClass::Secret {
@@ -819,6 +831,7 @@ pub fn classify(
         "class": class.as_str(), "rule_class": rule.class.as_str(),
         "model_class": model_class.map(DataClass::as_str), "tier": "T0", "reason": reason,
         "input_sha256": hex::encode(Sha256::digest(text.as_bytes())), "input_bytes": text.len(),
+        "run_id": run_id,
     });
     log.append(signer, "classify_decision", actor, &payload.to_string())
         .map_err(RouterError::Audit)?;

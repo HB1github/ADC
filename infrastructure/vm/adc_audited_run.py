@@ -55,7 +55,7 @@ def main():
                                      "stderr_sha256": sha(p.stderr.encode())})
         return p.returncode or 1
     append("model_call", actor, {"run_id": run, "model": info["model"], "endpoint": info["endpoint"],
-                                 "data_class": info["data_class"], "tier": info["tier"],
+                                 "data_class": info["data_class"], "class_reason": info.get("class_reason"), "tier": info["tier"],
                                  "prompt_sha256": info["prompt_sha256"], "response_sha256": info["response_sha256"]})
     append("run_end", actor, {"run_id": run, "exit": 0, "secs": secs, "out_sha256": sha(Path(info["out"]).read_bytes())})
     return 0

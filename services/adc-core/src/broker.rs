@@ -7,12 +7,14 @@ use crate::audit::sign::AuditSigner;
 use crate::audit::AuditLog;
 use crate::router::classes::DataClass;
 use crate::router::classify::classify_rules;
+use crate::router::client::{LlmClient, OllamaClient};
 use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
 use std::collections::HashMap;
 use std::io::{BufRead, BufReader, Read, Write};
 use std::net::{TcpStream, ToSocketAddrs};
 use std::os::unix::net::{UnixListener, UnixStream};
+use std::path::PathBuf;
 use std::time::Duration;
 
 const MAX_REQUEST: u64 = 64 * 1024;
@@ -25,9 +27,19 @@ pub struct ToolCfg {
     pub max_class: DataClass,
 }
 
+/// Second-Brain-Tools `brain.search` / `brain.read` (Iteration 5 WP3): nur lesend, Klassengrenze, Audit mit Hashes.
+pub struct BrainCfg {
+    pub index: PathBuf,
+    pub vault: PathBuf,
+    pub max_class: DataClass,
+    pub model: String,
+}
+
 pub struct Broker {
     tools: HashMap<String, ToolCfg>,
     creds: HashMap<String, String>,
+    brain: Option<BrainCfg>,
+    embedder: Option<Box<dyn LlmClient>>,
 }
 
 impl Broker {
@@ -37,11 +49,14 @@ impl Broker {
         let c: Value = serde_json::from_str(config).map_err(|e| e.to_string())?;
         let cr: HashMap<String, String> = serde_json::from_str(creds).map_err(|e| e.to_string())?;
         let mut tools = HashMap::new();
-        for (name, t) in c
-            .get("tools")
-            .and_then(Value::as_object)
-            .ok_or("tools fehlt")?
-        {
+        let brain = c.get("brain");
+        let empty = serde_json::Map::new();
+        let tool_map = match c.get("tools").and_then(Value::as_object) {
+            Some(m) => m,
+            None if brain.is_some() => &empty,
+            None => return Err("tools fehlt".into()),
+        };
+        for (name, t) in tool_map {
             let s = |k: &str| t.get(k).and_then(Value::as_str).map(str::to_string);
             tools.insert(
                 name.clone(),
@@ -61,7 +76,116 @@ impl Broker {
                 },
             );
         }
-        Ok(Self { tools, creds: cr })
+        let (brain_cfg, embedder) = match brain {
+            None => (None, None),
+            Some(b) => {
+                let s = |k: &str| b.get(k).and_then(Value::as_str).map(str::to_string);
+                let cfg = BrainCfg {
+                    index: s("index").ok_or("brain.index fehlt")?.into(),
+                    vault: s("vault").ok_or("brain.vault fehlt")?.into(),
+                    max_class: s("max_class")
+                        .and_then(|c| DataClass::parse(&c))
+                        .ok_or("brain.max_class fehlt/ungueltig")?,
+                    model: s("model").unwrap_or_else(|| "bge-m3".into()),
+                };
+                let emb: Option<Box<dyn LlmClient>> = s("ollama").map(|u| {
+                    Box::new(OllamaClient::new(&u, Duration::from_secs(60))) as Box<dyn LlmClient>
+                });
+                (Some(cfg), emb)
+            }
+        };
+        Ok(Self {
+            tools,
+            creds: cr,
+            brain: brain_cfg,
+            embedder,
+        })
+    }
+
+    /// Embedding-Client fuer `brain.search` (Standard: Ollama aus der Konfiguration; Tests setzen einen Mock).
+    pub fn set_embedder(&mut self, c: Box<dyn LlmClient>) {
+        self.embedder = Some(c);
+    }
+
+    /// `brain.search` / `brain.read`: Klasse des Aufrufers darf die Konfigurationsgrenze nicht ueberschreiten.
+    fn handle_brain(
+        &self,
+        req: &Value,
+        log: &AuditLog,
+        signer: &dyn AuditSigner,
+    ) -> Result<Value, rusqlite::Error> {
+        let h = |s: &str| hex::encode(Sha256::digest(s.as_bytes()));
+        let tool = req.get("tool").and_then(Value::as_str).unwrap_or("");
+        let run_id = req.get("run_id").and_then(Value::as_str).unwrap_or("");
+        let arg = |k: &str| req.get(k).and_then(Value::as_str).unwrap_or("");
+        let outcome: Result<Value, String> = (|| {
+            let cfg = self.brain.as_ref().ok_or("tool_not_allowed")?;
+            if !matches!(tool, "brain.search" | "brain.read") {
+                return Err("tool_not_allowed".to_string());
+            }
+            let class = req
+                .get("class")
+                .and_then(Value::as_str)
+                .and_then(DataClass::parse)
+                .ok_or("missing_or_unknown_class")?;
+            if class > cfg.max_class {
+                return Err("class_too_high".into());
+            }
+            let filter = |t: &str| {
+                if classify_rules(t).class == DataClass::Secret {
+                    ("[REDACTED: secret-like content]".to_string(), true)
+                } else {
+                    (t.to_string(), false)
+                }
+            };
+            if tool == "brain.read" {
+                let (c, text) = crate::brain::read_note(&cfg.index, &cfg.vault, arg("path"), class)
+                    .map_err(str::to_string)?;
+                let (body, filtered) = filter(&text);
+                return Ok(
+                    json!({"ok": true, "class": c.as_str(), "body": body, "filtered": filtered}),
+                );
+            }
+            let emb = self.embedder.as_ref().ok_or("embedder_unavailable")?;
+            let k = req.get("k").and_then(Value::as_u64).unwrap_or(5).min(20) as usize;
+            let hits = crate::brain::search(
+                &cfg.index,
+                emb.as_ref(),
+                &cfg.model,
+                arg("query"),
+                class,
+                k,
+                log,
+                signer,
+            )
+            .map_err(|_| "search_failed".to_string())?;
+            let out: Vec<Value> = hits
+                .iter()
+                .map(|x| {
+                    let (text, filtered) = filter(&x.text);
+                    json!({"path": x.path, "heading": x.heading, "class": x.class.as_str(), "score": x.score, "text": text, "filtered": filtered})
+                })
+                .collect();
+            Ok(json!({"ok": true, "hits": out}))
+        })();
+        let subject = if tool == "brain.search" {
+            arg("query")
+        } else {
+            arg("path")
+        };
+        let (resp, payload) = match outcome {
+            Err(reason) => (
+                json!({"ok": false, "error": format!("denied:{reason}")}),
+                json!({"run_id": run_id, "tool": tool, "subject_sha256": h(subject), "decision": "deny", "reason": reason}),
+            ),
+            Ok(v) => {
+                let n = v.get("hits").and_then(Value::as_array).map(Vec::len);
+                let p = json!({"run_id": run_id, "tool": tool, "subject_sha256": h(subject), "decision": "allow", "hits": n, "resp_sha256": h(&v.to_string())});
+                (v, p)
+            }
+        };
+        log.append(signer, "broker_call", "broker", &payload.to_string())?;
+        Ok(resp)
     }
 
     fn decide(&self, req: &Value) -> Result<(&ToolCfg, String), &'static str> {
@@ -136,6 +260,9 @@ impl Broker {
         let run_id = req.get("run_id").and_then(Value::as_str).unwrap_or("");
         let tool = req.get("tool").and_then(Value::as_str).unwrap_or("");
         let path = req.get("path").and_then(Value::as_str).unwrap_or("");
+        if tool.starts_with("brain.") || (self.brain.is_some() && tool.is_empty()) {
+            return self.handle_brain(&req, log, signer);
+        }
         let h = |s: &str| hex::encode(Sha256::digest(s.as_bytes()));
         let (resp, payload) = match self.decide(&req) {
             Err(reason) => (

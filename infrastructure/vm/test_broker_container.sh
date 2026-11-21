@@ -2,10 +2,10 @@
 # Broker-Test aus einem Podman-Container ohne Netz (Iteration 4 WP5, AK-P).
 # Aufruf: ADC_CORE_BIN=/pfad/adc-core ./test_broker_container.sh   (Wegwerf-Schluessel/-Credentials, nur Loopback-Mock)
 # Socket ist 0600 (Besitzer = Host-Nutzer): Container laeuft daher mit --userns=keep-id unter derselben unprivilegierten uid (keine Caps, kein Netz).
-# Image mit python3 noetig (BROKER_TEST_IMAGE, Default localhost/trinity-agent-base:latest; busybox-nc kennt keine Unix-Sockets).
+# Image mit python3 noetig (BROKER_TEST_IMAGE, Default docker.io/library/trinity-agent-base:latest; busybox-nc kennt keine Unix-Sockets).
 # Laden ohne Netz: docker save <image> | podman load
 set -u
-IMG=${BROKER_TEST_IMAGE:-localhost/trinity-agent-base:latest}
+IMG=${BROKER_TEST_IMAGE:-docker.io/library/trinity-agent-base:latest}
 B=${ADC_CORE_BIN:-adc-core}
 D=$(mktemp -d); trap 'kill $MOCK $BROKER 2>/dev/null; rm -rf "$D"' EXIT
 CRED="Broker-Dummy-Cred-$RANDOM-4711!"

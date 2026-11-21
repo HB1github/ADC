@@ -284,3 +284,32 @@ pub fn search(
     log.append(signer, "brain_search", "brain", &payload.to_string())?;
     Ok(hits)
 }
+
+/// Liest eine indexierte Notiz (Klasse aus dem Index, nicht aus der Datei); Fehler = Ablehnungsgrund.
+pub fn read_note(
+    index: &Path,
+    vault: &Path,
+    rel: &str,
+    max_class: DataClass,
+) -> Result<(DataClass, String), &'static str> {
+    let p = Path::new(rel);
+    if rel.is_empty()
+        || p.is_absolute()
+        || p.components()
+            .any(|c| !matches!(c, std::path::Component::Normal(_)))
+    {
+        return Err("path_invalid");
+    }
+    let conn = open_index(index).map_err(|_| "index_unavailable")?;
+    let class: String = conn
+        .query_row("SELECT class FROM notes WHERE path = ?1", [rel], |r| {
+            r.get(0)
+        })
+        .map_err(|_| "not_indexed")?;
+    let class = DataClass::parse(&class).unwrap_or(DataClass::Restricted);
+    if class > max_class {
+        return Err("class_too_high");
+    }
+    let text = std::fs::read_to_string(vault.join(p)).map_err(|_| "not_indexed")?;
+    Ok((class, text))
+}

@@ -130,3 +130,135 @@ fn broker_allowlist_filter_and_audit() {
         .all(|(_, p)| !p.contains(CRED) && !p.contains("/items\"")));
     verify_chain(&path, &Ed25519Verifier::new(key.verifying_key())).unwrap();
 }
+
+mod brain_tools {
+    use adc_core::audit::sign::{Ed25519Signer, Ed25519Verifier};
+    use adc_core::audit::verify::verify_chain;
+    use adc_core::audit::AuditLog;
+    use adc_core::brain::index_vault;
+    use adc_core::broker::Broker;
+    use adc_core::router::client::{ClientError, LlmClient};
+    use ed25519_dalek::SigningKey;
+    use std::fs;
+
+    struct Embedder;
+    impl LlmClient for Embedder {
+        fn endpoint(&self) -> &str {
+            "http://127.0.0.1:1"
+        }
+        fn generate(&self, _m: &str, _p: &str) -> Result<String, ClientError> {
+            Err(ClientError("unused".into()))
+        }
+        fn embed(&self, _m: &str, input: &str) -> Result<Vec<f32>, ClientError> {
+            let mut v = vec![0f32; 64];
+            for w in input.to_lowercase().split(|c: char| !c.is_alphanumeric()) {
+                if !w.is_empty() {
+                    let h = w
+                        .bytes()
+                        .fold(7usize, |a, b| a.wrapping_mul(31).wrapping_add(b as usize));
+                    v[h % 64] += 1.0;
+                }
+            }
+            Ok(v)
+        }
+    }
+
+    fn note(root: &std::path::Path, rel: &str, class: &str, body: &str) {
+        let p = root.join(rel);
+        fs::create_dir_all(p.parent().unwrap()).unwrap();
+        fs::write(
+            p,
+            format!("---\ndata_class: {class}\nowner: board\nsource: Test\nupdated: 2026-11-21\n---\n{body}"),
+        )
+        .unwrap();
+    }
+
+    #[test]
+    fn brain_search_and_read_respect_class_limit_and_audit_without_plaintext() {
+        let d = tempfile::tempdir().unwrap();
+        let (vault, index, audit) = (
+            d.path().join("v"),
+            d.path().join("i.db"),
+            d.path().join("a.db"),
+        );
+        note(
+            &vault,
+            "10-Operations/p.md",
+            "Internal",
+            "# Prozess\nDer Kaffee wird montags nachbestellt.\n",
+        );
+        note(
+            &vault,
+            "03-Legal/v.md",
+            "Restricted",
+            "# Vergleich\nVergleichssumme Rechtsstreit Mandant.\n",
+        );
+        let mut seed = [0u8; 32];
+        getrandom::fill(&mut seed).unwrap();
+        let key = SigningKey::from_bytes(&seed);
+        let (log, signer) = (
+            AuditLog::open(&audit).unwrap(),
+            Ed25519Signer::new(key.clone()),
+        );
+        index_vault(&vault, &index, &Embedder, "bge-m3", &log, &signer).unwrap();
+        let cfg = format!(
+            "{{\"brain\":{{\"index\":\"{}\",\"vault\":\"{}\",\"max_class\":\"Internal\",\"model\":\"bge-m3\"}}}}",
+            index.display(),
+            vault.display()
+        );
+        let mut broker = Broker::from_json(&cfg, "{}").unwrap();
+        broker.set_embedder(Box::new(Embedder));
+        let ask = |r: &str| broker.handle(r, &log, &signer).unwrap();
+
+        let s = ask(
+            r#"{"tool":"brain.search","query":"Vergleichssumme Rechtsstreit Kaffee","k":5,"class":"Internal","run_id":"r1"}"#,
+        );
+        assert_eq!(s["ok"], true);
+        let hits = s["hits"].as_array().unwrap();
+        assert!(!hits.is_empty());
+        assert!(hits.iter().all(|h| h["class"] != "Restricted"), "{s}");
+        assert!(hits.iter().all(|h| h["path"] != "03-Legal/v.md"));
+
+        let too_high =
+            ask(r#"{"tool":"brain.search","query":"x","class":"Restricted","run_id":"r1"}"#);
+        assert_eq!(too_high["error"], "denied:class_too_high");
+
+        let r = ask(
+            r#"{"tool":"brain.read","path":"10-Operations/p.md","class":"Internal","run_id":"r1"}"#,
+        );
+        assert_eq!(r["ok"], true);
+        assert!(r["body"].as_str().unwrap().contains("Kaffee"));
+        let high =
+            ask(r#"{"tool":"brain.read","path":"03-Legal/v.md","class":"Internal","run_id":"r1"}"#);
+        assert_eq!(high["error"], "denied:class_too_high");
+        for bad in [
+            "../secret.txt",
+            "/etc/passwd",
+            "10-Operations/../03-Legal/v.md",
+            "nicht/da.md",
+        ] {
+            let r = ask(&format!(
+                r#"{{"tool":"brain.read","path":"{bad}","class":"Internal","run_id":"r1"}}"#
+            ));
+            assert_eq!(r["ok"], false, "{bad}");
+        }
+        let bad_tool = ask(r#"{"tool":"brain.write","path":"x.md","class":"Internal"}"#);
+        assert_eq!(bad_tool["error"], "denied:tool_not_allowed");
+
+        let conn = rusqlite::Connection::open(&audit).unwrap();
+        let all: String = conn
+            .prepare("SELECT event_type || payload FROM audit")
+            .unwrap()
+            .query_map([], |r| r.get::<_, String>(0))
+            .unwrap()
+            .flatten()
+            .collect();
+        assert!(all.contains("broker_call"));
+        assert!(
+            !all.contains("Vergleichssumme")
+                && !all.contains("03-Legal/v.md")
+                && !all.contains("Kaffee")
+        );
+        verify_chain(&audit, &Ed25519Verifier::new(key.verifying_key())).unwrap();
+    }
+}

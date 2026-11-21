@@ -16,6 +16,7 @@ const USAGE: &str = "usage:
   adc-core anchor --db <audit.db> --key-file <seed-hex> --out <anchors.jsonl>   (haengt signierten Checkpoint an)
   adc-core audit-append --db <audit.db> --audit-key-file <seed-hex> --event-type <t> --actor <a> --payload <json>
   adc-core classify --db <audit.db> --audit-key-file <seed-hex> --actor <a> [--run-id <id>] [--ollama <url>] [--no-model]   (Text auf stdin, JSON-Ergebnis auf stdout, Audit classify_decision)
+  adc-core audit-export --db <audit.db> (--pubkey <hex> | --pubkey-file <p>) [--anchors <jsonl>] [--limit <n>]   (nur lesend: JSON mit verify-Status und letzten Eintraegen)
   adc-core pubkey --key-stdin   (Public Key als Hex zum Seed auf stdin)
   adc-core sign-approval --issue <id> --diff-hash <h> --approver <id> --ttl-secs <n> --key-stdin   (Seed als Hex auf stdin)
   adc-core approve --db <audit.db> --audit-key-file <seed-hex> (--approver-pubkey <hex> | --approver-pubkey-file <p>)
@@ -162,6 +163,67 @@ fn classify_cmd(args: &[String]) -> ExitCode {
             ExitCode::from(2)
         }
     }
+}
+
+fn audit_export(args: &[String]) -> ExitCode {
+    let Some(db) = arg(args, "--db") else {
+        eprintln!("{USAGE}");
+        return ExitCode::from(2);
+    };
+    let pk = arg(args, "--pubkey")
+        .or_else(|| arg(args, "--pubkey-file").and_then(|p| std::fs::read_to_string(p).ok()));
+    let Some(verifier) = pk.as_deref().and_then(Ed25519Verifier::from_hex) else {
+        eprintln!("invalid or missing public key\n{USAGE}");
+        return ExitCode::from(2);
+    };
+    let limit: i64 = arg(args, "--limit")
+        .and_then(|l| l.parse().ok())
+        .unwrap_or(200);
+    let dbp = PathBuf::from(&db);
+    let (ok, entries, anchors, error) = match verify_chain(&dbp, &verifier) {
+        Ok(n) => match arg(args, "--anchors") {
+            Some(a) => match verify_anchors(&dbp, &PathBuf::from(a), &verifier) {
+                Ok(k) => (true, n, Some(k), None),
+                Err(e) => (false, n, None, Some(e.to_string())),
+            },
+            None => (true, n, None, None),
+        },
+        Err(e) => (false, 0, None, Some(e.to_string())),
+    };
+    let conn = match rusqlite::Connection::open_with_flags(
+        &dbp,
+        rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY,
+    ) {
+        Ok(c) => c,
+        Err(e) => {
+            eprintln!("ERROR: {e}");
+            return ExitCode::from(2);
+        }
+    };
+    let mut events = Vec::new();
+    if let Ok(mut st) = conn.prepare(
+        "SELECT seq, ts, event_type, actor, payload, hash FROM audit ORDER BY seq DESC LIMIT ?1",
+    ) {
+        if let Ok(rows) = st.query_map([limit], |r| {
+            let payload: String = r.get(4)?;
+            Ok(serde_json::json!({
+                "seq": r.get::<_, i64>(0)?, "ts": r.get::<_, i64>(1)?,
+                "event_type": r.get::<_, String>(2)?, "actor": r.get::<_, String>(3)?,
+                "payload": serde_json::from_str::<serde_json::Value>(&payload).unwrap_or(serde_json::Value::String(payload)),
+                "hash": r.get::<_, String>(5)?,
+            }))
+        }) {
+            events.extend(rows.flatten());
+        }
+    }
+    println!(
+        "{}",
+        serde_json::json!({
+            "verify": {"ok": ok, "entries": entries, "anchors": anchors, "error": error},
+            "events": events,
+        })
+    );
+    ExitCode::SUCCESS
 }
 
 fn audit_append(args: &[String]) -> ExitCode {
@@ -319,6 +381,7 @@ fn main() -> ExitCode {
         Some("anchor") => anchor(&args),
         Some("audit-append") => audit_append(&args),
         Some("classify") => classify_cmd(&args),
+        Some("audit-export") => audit_export(&args),
         Some("pubkey") => pubkey(),
         Some("sign-approval") => sign_approval(&args),
         Some("approve") => approve(&args),

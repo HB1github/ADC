@@ -16,3 +16,4 @@ Format: `HH:MM Eintrag` (Uhrzeit lokal).
 02:36 Rollenrunde Fassung 2 ausgewertet: MODELLVERGLEICH_RUNDE2_ROLLEN.md (second_brain: kein Modell erfuellt Quellen-Kriterium; qwen3.5:9b halluziniert 40 %). Nachtarbeit abgeschlossen.
 09:54 Auf Hakans Frage: Zusatzdatensaetze v7 (cls, 60 Familien, Seed 11) und v8 (det objects, 640 px, Seed 21) gestartet (night_build2.sh, Log ~/adc-nacht2.log).
 10:25 v7 (5.938 Bilder, Terminal-/Editor-Klassen im Training halbiert: editor_ohne 63, terminal_ohne 126, terminal_mit 189 - Befund) und v8 (3.000 Bilder, OK) fertig, Anleitung ergaenzt. Nautilus-Einstellungen auf Hakans Wunsch: Listenansicht, Vorschaubilder aus.
+10:51 Lauf 3 (v3, yolo11m-cls) ausgewertet: Top-1 98,6 % (best), 98,0 % final, EVREN_ERGEBNIS_LAUF3.md. imgsz war 640 (nicht 320).

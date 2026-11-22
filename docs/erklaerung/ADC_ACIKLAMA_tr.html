@@ -1,0 +1,244 @@
+<title>ADC Açıklaması</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* Düzen: sakin okuma sütunu, diyagram şekilleri, renk merdiveni olarak veri sınıfları */
+:root{--bg:#f6f7f9;--fg:#1b2230;--mute:#5b6577;--card:#ffffff;--line:#d9dee7;--accent:#1f5fbf;--ok:#1e7d4f;--warn:#b26a00;--bad:#b3261e;
+--c-pub:#2e8b57;--c-int:#2f6fbf;--c-con:#b26a00;--c-res:#b3261e;--c-sec:#5b2a86;
+--font:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;--head:"Space Grotesk",Inter,system-ui,sans-serif}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#11151c;--fg:#e6e9ef;--mute:#9aa4b5;--card:#1a202a;--line:#2b3442;--accent:#6aa3ff;--ok:#4cc38a;--warn:#f0a53a;--bad:#ff7b72;--c-pub:#4cc38a;--c-int:#6aa3ff;--c-con:#f0a53a;--c-res:#ff7b72;--c-sec:#b58cf0;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#11151c;--fg:#e6e9ef;--mute:#9aa4b5;--card:#1a202a;--line:#2b3442;--accent:#6aa3ff;--ok:#4cc38a;--warn:#f0a53a;--bad:#ff7b72;--c-pub:#4cc38a;--c-int:#6aa3ff;--c-con:#f0a53a;--c-res:#ff7b72;--c-sec:#b58cf0;color-scheme:dark}
+body{background:var(--bg);color:var(--fg);font-family:var(--font);font-size:16px;line-height:1.6;padding-block:24px 64px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+main{max-width:860px;margin:0 auto}
+h1,h2,h3{font-family:var(--head);line-height:1.2;text-wrap:balance}
+h1{font-size:2.2rem;margin:.2em 0}
+h2{font-size:1.5rem;margin:2.4em 0 .5em;padding-top:.6em;border-top:1px solid var(--line)}
+h3{font-size:1.1rem;margin:1.4em 0 .3em}
+p,li{max-width:68ch}
+.lead{font-size:1.15rem;color:var(--mute)}
+.eyebrow{font-size:.75rem;letter-spacing:.12em;text-transform:uppercase;color:var(--accent);font-weight:600}
+nav{display:flex;flex-wrap:wrap;gap:.4rem .9rem;margin:1.2rem 0;font-size:.9rem}
+nav a{color:var(--accent)}
+.lang{float:right;font-size:.85rem}
+.lang a{color:var(--accent);margin-left:.6rem}
+.upd{font-size:.8rem;color:var(--mute)}
+figure{margin:1.2rem 0;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px;overflow-x:auto}
+figcaption{font-size:.85rem;color:var(--mute);margin-top:.6rem}
+svg{max-width:100%;height:auto;display:block;margin:0 auto}
+svg text{fill:currentColor;font-family:var(--font);font-size:12.5px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px}
+.box{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;min-width:0}
+.box b{display:block;margin-bottom:.2rem}
+table{border-collapse:collapse;width:100%;font-size:.92rem;min-width:520px}
+th,td{border-bottom:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}
+th{font-size:.78rem;letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}
+.tw{overflow-x:auto}
+.ok{color:var(--ok)}.warn{color:var(--warn)}.bad{color:var(--bad)}
+.note{border-left:3px solid var(--warn);padding:.2rem .9rem;background:var(--card);border-radius:0 8px 8px 0}
+pre.mermaid{margin:0;text-align:center}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+</style>
+
+<main>
+<div class="lang" aria-label="Dil">Dil: <a href="https://claude.ai/artifact/XjdRAZDdE3YDAMFWxT9nAZ">Deutsch</a><a href="https://claude.ai/artifact/LUdq995RqUxgwfZVjiUQw7">English</a><a href="https://claude.ai/artifact/Bz89fb4wGxVdkUmLZrT3gy"><b>Türkçe</b></a></div>
+<div class="eyebrow">Agentic Driven Company</div>
+<h1>ADC, dışarıdan bakanlar için</h1>
+<p class="lead">Yapay zekâ ajanlarının ofis işlerini yaptığı, riskli her kararı ise bir insanın kendisinin onayladığı bir platform. Açıkça başka bir izin verilmediği sürece veriler sahibinin kendi bilgisayarında kalır.</p>
+<div class="upd">Son güncelleme: 22.11.2026 (yeni modeller test edildi) · 7. iterasyon sürüyor</div>
+<nav aria-label="İçindekiler"><a href="#fikir">Fikir</a><a href="#yapi">Yapı</a><a href="#veri">Veri sınıfları</a><a href="#onay">Onay</a><a href="#roller">Roller</a><a href="#modeller">Modeller</a><a href="#bulut">Bulut yedeği</a><a href="#barinma">Bulut sunucu</a><a href="#durum">Durum</a><a href="#sozluk">Sözlük</a></nav>
+
+<h2 id="fikir">1. Fikir tek bir resimde</h2>
+<p>Araştırma, geliştirme, finans ve kalite güvencesi gibi bölümlerinin yapay zekâ ajanlarıyla çalıştığı küçük bir şirket düşünün. Bir insan, yani sahip (owner), patron olarak kalır. Ajanlar hazırlar, kontrol eder ve öneride bulunur. Para harcamak, e-posta göndermek ya da kod yayınlamak gibi sonuçları ağır işleri kendi başlarına yapamazlar.</p>
+<figure>
+<svg viewBox="0 0 760 250" role="img" aria-label="Sahip güvenlik katmanının üstünde durur, altında ajanlar yerel modellerle çalışır">
+<defs><marker id="a1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><polygon points="0,0 10,5 0,10" fill="currentColor"/></marker></defs>
+<rect x="290" y="10" width="180" height="48" rx="8" fill="none" stroke="currentColor" stroke-width="2"/><text x="380" y="30" text-anchor="middle" font-weight="700">Sahip (insan)</text><text x="380" y="47" text-anchor="middle">karar verir ve imzalar</text>
+<rect x="150" y="100" width="460" height="50" rx="8" fill="none" stroke="var(--accent)" stroke-width="2.5"/><text x="380" y="120" text-anchor="middle" font-weight="700" fill="var(--accent)">adc-core: güvenlik katmanı</text><text x="380" y="138" text-anchor="middle">kuralları denetler, sahibe sorar, her şeyi kaydeder</text>
+<g fill="none" stroke="currentColor" stroke-width="1.5"><rect x="20" y="190" width="130" height="44" rx="8"/><rect x="170" y="190" width="130" height="44" rx="8"/><rect x="320" y="190" width="130" height="44" rx="8"/><rect x="470" y="190" width="130" height="44" rx="8"/><rect x="620" y="190" width="120" height="44" rx="8"/></g>
+<text x="85" y="216" text-anchor="middle">Araştırma</text><text x="235" y="216" text-anchor="middle">Geliştirme</text><text x="385" y="216" text-anchor="middle">Finans</text><text x="535" y="216" text-anchor="middle">Kalite</text><text x="680" y="216" text-anchor="middle">Bilgi</text>
+<g stroke="currentColor" stroke-width="1.5" marker-end="url(#a1)" fill="none"><line x1="380" y1="100" x2="380" y2="60" marker-start="url(#a1)"/><line x1="85" y1="190" x2="260" y2="152"/><line x1="235" y1="190" x2="310" y2="152"/><line x1="385" y1="190" x2="385" y2="152"/><line x1="535" y1="190" x2="460" y2="152"/><line x1="680" y1="190" x2="540" y2="152"/></g>
+<text x="392" y="82">onay / talep</text><text x="150" y="176">Ajan işleri her zaman bu katmandan geçer</text>
+</svg>
+<figcaption>Ajanlar dış dünyayla asla doğrudan konuşmaz. Her şey adc-core üzerinden geçer, riskli adımlar sahibin onayını bekler.</figcaption></figure>
+
+<div class="grid">
+<div class="box"><b>Neden?</b>Yapay zekâ iş tasarrufu sağlar ama hata yapar ve manipüle edilebilir. ADC, sabit kurallarla zararı sınırlar.</div>
+<div class="box"><b>Modelden bağımsız</b>Sabit bir yapay zekâ modeli yoktur. Yerel ve kiralık modeller birbirinin yerine kullanılabilir.</div>
+<div class="box"><b>İzlenebilir</b>Her eylem, değiştirilmesi fark edilen bir kayıt defterine yazılır.</div>
+</div>
+
+<h2 id="yapi">2. Platform nasıl kurulu?</h2>
+<p>Platform yalıtılmış bir sanal makinede (VM) çalışır. Yapay zekâ modelleri ise ekran kartı olan ana bilgisayarda (host) çalışır. VM'den dışarıya açık tek yol budur.</p>
+<figure><pre class="mermaid">
+flowchart TB
+  H["Sahip Hakan"]
+  subgraph VM["Yalıtılmış VM (internet yok)"]
+    PC["Paperclip: arayüz, organizasyon şeması, zamanlayıcı"]
+    subgraph CORE["adc-core, Rust: güvenlik sınırı"]
+      PDP["Kural denetimi: izin verilmeyen her şey yasak"]
+      RT["Model yönlendirici"]
+      BR["Araç aracısı"]
+      HI["Onay geçidi"]
+      AU["Hash zincirli ve imzalı kayıt"]
+    end
+    SB["Ajan başına sandbox: rootless Podman"]
+    MEM["Second Brain: Git'te Markdown notlar"]
+  end
+  subgraph HOST["Host: RTX 3080"]
+    OL["Ollama: yerel yapay zekâ modelleri"]
+  end
+  LIN["Linear: onay gelen kutusu"]
+  H --> PC
+  H --> LIN
+  PC --> SB
+  SB --> BR
+  BR --> PDP
+  PDP --> RT
+  PDP --> HI
+  RT --> OL
+  BR --> MEM
+  HI --> LIN
+  PDP --> AU
+</pre><figcaption>Paperclip yönetir, adc-core uygulatır. Modeller VM'in dışında, host üzerinde çalışır.</figcaption></figure>
+<div class="tw"><table><tr><th>Bileşen</th><th>Görevi</th><th>Benzetme</th></tr>
+<tr><td>Paperclip</td><td>Ajan organizasyon şeması ve zamanlama içeren hazır kontrol merkezi</td><td>Ofis</td></tr>
+<tr><td>adc-core</td><td>Kuralları uygulatan ve kayıt tutan, Rust ile yazılmış kendi servisimiz</td><td>Kapıcı ve denetçi</td></tr>
+<tr><td>Ollama</td><td>Yapay zekâ modellerini yerelde ekran kartında çalıştırır</td><td>Beyin, evin içinde</td></tr>
+<tr><td>Second Brain</td><td>Git ile sürümlenen Markdown notlardan bilgi birikimi</td><td>Şirket arşivi</td></tr>
+<tr><td>Linear</td><td>Sahibin onay gelen kutusu olarak kullanılan harici bilet sistemi</td><td>Sahibin posta kutusu</td></tr></table></div>
+
+<h2 id="veri">3. Veri sınıfı, verinin nereye gidebileceğini belirler</h2>
+<p>Her metin beş sınıftan birini alır. Sınıf, metnin bir bulut modeline gidip gidemeyeceğini belirler. Şüphede yüksek olan sınıf geçerlidir, karışık metinler içerdikleri en yüksek sınıfı alır.</p>
+<figure>
+<svg viewBox="0 0 760 270" role="img" aria-label="Herkese açıktan gizliye beş veri sınıfı ve izin verilen hedef">
+<g font-weight="700"><rect x="10" y="10" width="740" height="40" rx="6" fill="var(--c-pub)" opacity=".18"/><rect x="10" y="10" width="6" height="40" fill="var(--c-pub)"/><text x="30" y="35">Public</text>
+<rect x="10" y="60" width="740" height="40" rx="6" fill="var(--c-int)" opacity=".18"/><rect x="10" y="60" width="6" height="40" fill="var(--c-int)"/><text x="30" y="85">Internal</text>
+<rect x="10" y="110" width="740" height="40" rx="6" fill="var(--c-con)" opacity=".18"/><rect x="10" y="110" width="6" height="40" fill="var(--c-con)"/><text x="30" y="135">Confidential</text>
+<rect x="10" y="160" width="740" height="40" rx="6" fill="var(--c-res)" opacity=".18"/><rect x="10" y="160" width="6" height="40" fill="var(--c-res)"/><text x="30" y="185">Restricted</text>
+<rect x="10" y="210" width="740" height="40" rx="6" fill="var(--c-sec)" opacity=".18"/><rect x="10" y="210" width="6" height="40" fill="var(--c-sec)"/><text x="30" y="235">Secret</text></g>
+<text x="130" y="35">Basın bülteni, web sitesi metni</text><text x="130" y="85">Süreç belgeleri, rakamsız yol haritası</text><text x="130" y="135">Fiyatlar, sözleşmeler, teklifler</text><text x="130" y="185">Kişisel veri, sağlık, özlük dosyaları</text><text x="130" y="235">Parolalar, API anahtarları, özel anahtarlar</text>
+<g font-weight="700" text-anchor="end"><text x="735" y="30" fill="var(--c-pub)">yerel, bulut yalnızca onayla</text><text x="735" y="80">yalnızca yerel</text><text x="735" y="130">yalnızca yerel</text><text x="735" y="180">yalnızca yerel</text><text x="735" y="230">hiçbir modele gitmez</text></g>
+</svg>
+<figcaption>Geçerli kurala göre yalnızca "Public" buluta gidebilir, o da yalnızca onaydan sonra. Şu anki MVP'de bulut teknik olarak tamamen kapalıdır.</figcaption></figure>
+<figure><pre class="mermaid">
+flowchart TD
+  R["Modele istek"] --> C{"Veri sınıfı belirlenmiş mi?"}
+  C -- hayır --> D["Reddet ve kaydet"]
+  C -- evet --> T{"İstenen katman"}
+  T -- "yerel (T0)" --> OK["İzinli, kendi GPU'sunda çalışır"]
+  T -- "bulut, sınıf Public" --> H["Sahibin onayını bekler"]
+  T -- "bulut, başka sınıf" --> D
+  H -- "MVP'de kapalı" --> D
+</pre><figcaption>Yönlendirici "bir şey eksikse reddet" ilkesiyle çalışır. Yerel model çökerse iş bekler. Sessizce buluta gönderilmez.</figcaption></figure>
+
+<h2 id="onay">4. Bir onay nasıl işler?</h2>
+<p>Riskli eylemler ancak sahip kendi anahtarıyla imzaladıktan sonra etkili olur. Bir ajan kendi kendini asla onaylayamaz.</p>
+<figure><pre class="mermaid">
+sequenceDiagram
+  participant A as Ajan
+  participant K as adc-core
+  participant L as Linear
+  participant O as Sahip
+  A->>K: X eylemini yapmak istiyor
+  K->>K: kuralı denetle, riski değerlendir
+  K->>L: risk, maliyet, geri dönüş içeren bilet
+  L->>O: bildirim
+  O->>O: inceler ve passkey ile imzalar
+  O->>K: imzalı token
+  K->>K: imzayı ve içeriği doğrula
+  K->>A: eyleme izin verildi
+  K->>K: kayıt girdisi yaz
+</pre><figcaption>Sunucu yalnızca genel anahtarı bilir. Sahibin özel anahtarı olmadan hiçbir onay taklit edilemez.</figcaption></figure>
+<div class="grid">
+<div class="box"><b class="ok">Token olmadan serbest</b>Duraklat, devre dışı bırak, talebi reddet, kill switch. Bunların hepsi riski azaltır.</div>
+<div class="box"><b class="warn">Token gerekli</b>Onaylamak, bir ajanı etkinleştirmek veya sürdürmek. Bunlar riski artırır.</div>
+<div class="box"><b>Kayıt</b>Her girdi bir öncekinin hash değerini içerir. Sonradan yapılan değişiklik zinciri bozar ve fark edilir.</div>
+</div>
+
+<h2 id="roller">5. Kim ne yapabilir?</h2>
+<h3>İnsanlar</h3>
+<div class="tw"><table><tr><th>Rol</th><th>Yapabilir</th></tr>
+<tr><td>Viewer</td><td>her şeyi görür, hiçbir şeyi değiştirmez</td></tr>
+<tr><td>Operator</td><td>ek olarak ajanları duraklatır, talepleri reddeder, kill switch kullanır</td></tr>
+<tr><td>Admin (sahip)</td><td>ek olarak onaylar, etkinleştirir, passkey ve yapılandırmayı ayarlar</td></tr></table></div>
+<h3>Ajanlar (her rol bir YAML dosyasında tanımlı)</h3>
+<p>CEO, geliştirme, finans/kontrol, operasyon, proje yönetimi, kalite güvencesi, araştırma/inovasyon, yönetim/güvenlik, Second Brain bilgi ve test/simülasyon. Her rol hangi araçları kullanacağını, hangi veri sınıfını görebileceğini ve hangi bütçenin geçerli olduğunu belirler. Aracı (broker) bunu her çağrıda uygular, ajan bunu kendisi değiştiremez.</p>
+
+<h2 id="modeller">6. Hangi yapay zekâ modelleri çalışıyor?</h2>
+<p>Varsayılan, 10 GB'lık bir RTX 3080 üzerinde çalışan yerel modeldir, şu an <b>qwen3.5:9b</b>. Ölçülen değerler: saniyede 98 token ve %96,9 doğru araç çağrısı. Adaylar, ölçümlerden önce belirlenmiş sabit ölçütlerle karşılaştırılır. Üç yeni aday (qwen3:8b, phi4-mini, Fin-R1) test edildi ve favorileri geçemedi: kod okumada qwen3:8b %85, phi4-mini %62,5 ve Fin-R1 %27,5 alırken qwen3.5:9b %87,5 aldı. Fin-R1 bir finans modelidir ve diğer görevlerde zayıftır. Phi4-mini araç çağırmada başarısız olur (32'de 5). Sabit ölçütlerle yapılan değerlendirmeden sonra her rol kendi modelini alır: geliştirme ve testler qwen3.5:4b, finans gemma4:12b, kalite ve güvenlik gemma4:e4b. Bilgi rolü (Second Brain) için henüz hiçbir model kaynak gösterme ölçütünü karşılamıyor.</p>
+<figure><pre class="mermaid">
+flowchart LR
+  subgraph T0["T0: yerel, ücretsiz, Secret hariç tüm veri sınıfları"]
+    M1["qwen3.5:9b varsayılan"]
+    M2["Adaylar: gemma4, granite4.2, ministral-3, qwen3:8b, phi4-mini, Fin-R1"]
+    M3["bge-m3 arama ve embedding"]
+  end
+  subgraph T1["T1/T2: bulut, yalnızca Public, şu an KAPALI"]
+    C1["OpenRouter ve sağlayıcı API'leri"]
+  end
+  AG["Ajan"] --> RT["Yönlendirici"]
+  RT --> T0
+  RT -. "yalnızca onayla" .-> T1
+</pre><figcaption>Kesik çizgi henüz etkin değildir. Sınıflandırma yeterince güvenilir olunca açılır.</figcaption></figure>
+
+<h3>Görüntü sınıflandırma: eğitim mi, zero-shot mı?</h3>
+<p>Bir alt proje ekran görüntülerini tanır, örneğin "kimlik bilgisi içeriyor mu evet/hayır". Zero-shot (eğitimsiz model) basit sınıflarda %90–99'a ulaşır, daha zor ayrımda yalnızca %76–80. Bu yüzden "gizli bilgi var/yok" için özel eğitim denenir. Eğitim, EVREN'in harici GPU'larında ve yalnızca sentetik verilerle yapılır. %98,6'lık en iyi değer sentetik verilerden gelir ve gerçek ekran görüntüleri için henüz bir şey kanıtlamaz.</p>
+
+<h2 id="bulut">7. Yerel modeller yetmezse: bulut yedeği</h2>
+<p>Kararlar var, teknik uygulama henüz yok. T0/T1 katmanlı bir yönlendirici ve kurallar mevcut, ancak bulut sağlayıcıları için istemci ve anahtar deposu yok. Tüm sağlayıcılar OpenAI uyumlu bir arayüz konuşur, bu yüzden tek bir küçük istemci yeter.</p>
+<div class="tw"><table><tr><th>Yol</th><th>Maliyet</th><th>Kullanım</th><th>Veri kuralı</th></tr>
+<tr><td>DeepSeek V4 Flash veya Gemini Flash ile OpenRouter</td><td>milyon token başına yaklaşık 0,09 – 1,5 USD, anahtar başına limit</td><td>toplu işleme, akıl yürütme</td><td>yalnızca Public, sıfır veri saklama</td></tr>
+<tr><td>Kendi API'si üzerinden Claude, Gemini, Codex</td><td>yüksek, kullanıma göre</td><td>zor görevler, kod incelemesi</td><td>yalnızca Public, onay gerekli</td></tr>
+<tr><td>OpenCode üzerinden EVREN</td><td>ücretsiz, çok yavaş</td><td>karşılaştırmalar, eğitim, büyük referans modeller</td><td>yalnızca Public veya sentetik</td></tr>
+<tr><td>Claude Code, claude.ai</td><td>abonelik veya kullanım</td><td>sahibin gözetiminde geliştirme</td><td>onaysız şirket verisi yok</td></tr></table></div>
+<p class="note">Anahtarlar asla depoda tutulmaz. Sahip bunları kendisi kaydeder. Bütçe sınırı üç düzeyde geçerlidir: API anahtarındaki limit, yönlendiricide ajan başına bütçe ve kill switch'li genel aylık limit.</p>
+
+<h2 id="barinma">8. Daha sonra: bulut sunucuya taşınma</h2>
+<p>Bugün her şey sahibin bilgisayarında, bir VM içinde çalışıyor. Platform tam çalışır duruma gelip kabul edildikten sonra, örneğin Hostinger gibi bir sağlayıcının VPS'i veya benzeri kiralık bir sunucuya taşınacak. Bu sonraki bir adımdır ve henüz karara bağlanmamıştır.</p>
+<figure><pre class="mermaid">
+flowchart LR
+  subgraph NOW["Bugün: kendi bilgisayarı"]
+    V1["Paperclip ve adc-core ile VM"]
+    G1["Ollama'lı host GPU"]
+    V1 --> G1
+  end
+  subgraph LATER["Daha sonra: kiralık sunucu (VPS)"]
+    V2["Konteynerlerde Paperclip ve adc-core"]
+    API["API üzerinden modeller veya kendi GPU sunucusu"]
+    V2 --> API
+  end
+  NOW -- "kabulden sonra taşınma, dışa aktarma ve geri alma testi" --> LATER
+</pre><figcaption>Mimari aynı kalır. Yalnızca konum ve model bağlantısı değişir.</figcaption></figure>
+<div class="tw"><table><tr><th>Konu</th><th>Ne değişir</th><th>Önce netleştirilecekler</th></tr>
+<tr><td>Modeller</td><td>Normal bir VPS'te genellikle GPU yoktur [varsayım, sağlayıcıdan kontrol edilmeli]. Modeller o zaman API üzerinden veya ayrı bir GPU sunucusundan gelir.</td><td>Hangi veriler internete çıkabilir (veri sınıfları), maliyet, AB konumu</td></tr>
+<tr><td>Güvenlik</td><td>Sunucuya internetten erişilebilir. Gerekli: güvenlik duvarı, yalnızca anahtarla giriş, güncellemeler, yedekler ve VPN veya SSH tüneliyle erişim.</td><td>Sertleştirme, bugünkü VM'deki gibi çıkış kuralları</td></tr>
+<tr><td>Veri</td><td>Notlar, kayıt ve yapılandırma sağlayıcıda durur.</td><td>Veri işleme sözleşmesi, şifreleme, yedekleme ve geri yükleme testi</td></tr>
+<tr><td>Onay</td><td>Sahibin özel anahtarı yerelde kalır. Sunucu yalnızca genel anahtarı bilir.</td><td>değişiklik yok</td></tr>
+<tr><td>Bulut modelleri</td><td>Taşınmayla birlikte 7. bölümdeki bulut yedeği fiilen gerekli olur.</td><td>yalnızca sınıflandırma testi geçildikten sonra açılır</td></tr></table></div>
+
+<h2 id="durum">9. Proje ne kadar ilerledi?</h2>
+<figure>
+<svg viewBox="0 0 760 150" role="img" aria-label="0'dan 7'ye iterasyonlar ve 2027'ye kadar çeyrekler zaman çizelgesi">
+<line x1="30" y1="60" x2="730" y2="60" stroke="currentColor" stroke-width="2"/>
+<g fill="var(--accent)"><circle cx="50" cy="60" r="7"/><circle cx="130" cy="60" r="7"/><circle cx="210" cy="60" r="7"/><circle cx="290" cy="60" r="7"/><circle cx="370" cy="60" r="7"/><circle cx="450" cy="60" r="7"/><circle cx="530" cy="60" r="7"/></g>
+<circle cx="610" cy="60" r="7" fill="var(--warn)"/><circle cx="690" cy="60" r="7" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="3 2"/>
+<g text-anchor="middle"><text x="50" y="44">İt. 0</text><text x="130" y="44">İt. 1</text><text x="210" y="44">İt. 2–3</text><text x="290" y="44">İt. 4</text><text x="370" y="44">İt. 5</text><text x="450" y="44">İt. 6</text><text x="530" y="44">İt. 6+</text><text x="610" y="44" fill="var(--warn)">İt. 7 sürüyor</text><text x="690" y="44">Ç1/27</text>
+<text x="50" y="90">Araştırma</text><text x="130" y="90">Spike'lar</text><text x="210" y="90">Yönlendirici,</text><text x="210" y="104">sınıflandırma</text><text x="290" y="90">Aracı,</text><text x="290" y="104">yalıtım</text><text x="370" y="90">Passkey</text><text x="370" y="104">onayı</text><text x="450" y="90">Roller</text><text x="450" y="104">zorunlu</text><text x="530" y="90">Second</text><text x="530" y="104">Brain</text><text x="610" y="90">Model seçimi,</text><text x="610" y="104">görüntü</text><text x="690" y="90">Sertleştirme,</text><text x="690" y="104">yalıtım</text></g>
+</svg>
+<figcaption>Dolu noktalar tamamlandı, turuncu nokta sürüyor, kesikli olan planlandı. Etiketler depodaki iterasyon klasörlerini izler ve basitleştirilmiştir.</figcaption></figure>
+<ul>
+<li><b>Çalışıyor:</b> VM'de platform, denetim zinciri, passkey onayı, zorunlu roller, yerel modeller için yönlendirici, Second Brain.</li>
+<li><b>Şu an:</b> model karşılaştırması, görüntü sınıflandırma (zero-shot ve eğitim), üç yeni modelin testi.</li>
+<li><b>Hâlâ açık:</b> bulut yedeği (istemci, anahtar deposu, bütçe sınırı), sentetik yerine gerçek verilerle test, rolleri denemek için ikinci hesap.</li>
+</ul>
+
+<h2 id="sozluk">10. Sözlük</h2>
+<div class="tw"><table><tr><th>Terim</th><th>Anlamı</th></tr>
+<tr><td>Ajan</td><td>Rolü ve sınırlı araçları olan yapay zekâ</td></tr>
+<tr><td>HITL</td><td>Human in the Loop: riskli adımları bir insan onaylar</td></tr>
+<tr><td>Katman (T0, T1, T2)</td><td>Modelin çalıştığı yer: yerel veya bulut</td></tr>
+<tr><td>ADR</td><td>Architecture Decision Record, kısa yazılı mimari karar</td></tr>
+<tr><td>Passkey</td><td>Parola olmadan, donanım anahtarıyla giriş ve imza</td></tr>
+<tr><td>Hash zinciri</td><td>Her kayıt girdisi bir öncekinin parmak izini içerir</td></tr>
+<tr><td>Zero-shot</td><td>Modelin görevi kendi eğitimi olmadan çözmesi</td></tr>
+<tr><td>Sandbox</td><td>Bir ajanın içinde çalıştığı yalıtılmış konteyner</td></tr></table></div>
+</main>

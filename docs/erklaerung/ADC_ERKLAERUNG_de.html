@@ -1,0 +1,245 @@
+<title>ADC Erklärung</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* Layout: ruhige Lesespalte, Abschnitte mit Diagramm-Figuren, Datenklassen als Farbleiter */
+:root{--bg:#f6f7f9;--fg:#1b2230;--mute:#5b6577;--card:#ffffff;--line:#d9dee7;--accent:#1f5fbf;--ok:#1e7d4f;--warn:#b26a00;--bad:#b3261e;
+--c-pub:#2e8b57;--c-int:#2f6fbf;--c-con:#b26a00;--c-res:#b3261e;--c-sec:#5b2a86;
+--font:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;--head:"Space Grotesk",Inter,system-ui,sans-serif}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#11151c;--fg:#e6e9ef;--mute:#9aa4b5;--card:#1a202a;--line:#2b3442;--accent:#6aa3ff;--ok:#4cc38a;--warn:#f0a53a;--bad:#ff7b72;--c-pub:#4cc38a;--c-int:#6aa3ff;--c-con:#f0a53a;--c-res:#ff7b72;--c-sec:#b58cf0;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#11151c;--fg:#e6e9ef;--mute:#9aa4b5;--card:#1a202a;--line:#2b3442;--accent:#6aa3ff;--ok:#4cc38a;--warn:#f0a53a;--bad:#ff7b72;--c-pub:#4cc38a;--c-int:#6aa3ff;--c-con:#f0a53a;--c-res:#ff7b72;--c-sec:#b58cf0;color-scheme:dark}
+body{background:var(--bg);color:var(--fg);font-family:var(--font);font-size:16px;line-height:1.6;padding-block:24px 64px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+main{max-width:860px;margin:0 auto}
+h1,h2,h3{font-family:var(--head);line-height:1.2;text-wrap:balance}
+h1{font-size:2.2rem;margin:.2em 0}
+h2{font-size:1.5rem;margin:2.4em 0 .5em;padding-top:.6em;border-top:1px solid var(--line)}
+h3{font-size:1.1rem;margin:1.4em 0 .3em}
+p,li{max-width:68ch}
+.lead{font-size:1.15rem;color:var(--mute)}
+.eyebrow{font-size:.75rem;letter-spacing:.12em;text-transform:uppercase;color:var(--accent);font-weight:600}
+nav{display:flex;flex-wrap:wrap;gap:.4rem .9rem;margin:1.2rem 0;font-size:.9rem}
+nav a{color:var(--accent)}
+.lang{float:right;font-size:.85rem}
+.lang a{color:var(--accent);margin-left:.6rem}
+.upd{font-size:.8rem;color:var(--mute)}
+figure{margin:1.2rem 0;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px;overflow-x:auto}
+figcaption{font-size:.85rem;color:var(--mute);margin-top:.6rem}
+svg{max-width:100%;height:auto;display:block;margin:0 auto}
+svg text{fill:currentColor;font-family:var(--font);font-size:12.5px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px}
+.box{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;min-width:0}
+.box b{display:block;margin-bottom:.2rem}
+table{border-collapse:collapse;width:100%;font-size:.92rem;min-width:520px}
+th,td{border-bottom:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}
+th{font-size:.78rem;letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}
+.tw{overflow-x:auto}
+.pill{display:inline-block;padding:1px 9px;border-radius:99px;font-size:.78rem;font-weight:600;border:1px solid currentColor}
+.ok{color:var(--ok)}.warn{color:var(--warn)}.bad{color:var(--bad)}
+.note{border-left:3px solid var(--warn);padding:.2rem .9rem;background:var(--card);border-radius:0 8px 8px 0}
+pre.mermaid{margin:0;text-align:center}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+</style>
+
+<main>
+<div class="lang" aria-label="Sprache">Sprache: <a href="https://claude.ai/artifact/XjdRAZDdE3YDAMFWxT9nAZ"><b>Deutsch</b></a><a href="https://claude.ai/artifact/LUdq995RqUxgwfZVjiUQw7">English</a><a href="https://claude.ai/artifact/Bz89fb4wGxVdkUmLZrT3gy">Türkçe</a></div>
+<div class="eyebrow">Agentic Driven Company</div>
+<h1>ADC erklärt für Außenstehende</h1>
+<p class="lead">Eine Plattform, auf der KI-Agenten Büroarbeit erledigen, während ein Mensch jede riskante Entscheidung selbst freigibt. Die Daten bleiben auf dem eigenen Rechner, solange nichts anderes ausdrücklich erlaubt ist.</p>
+<div class="upd">Zuletzt aktualisiert: 22.11.2026 (neue Modelle getestet) · Iteration 7 läuft</div>
+<nav aria-label="Inhalt"><a href="#idee">Idee</a><a href="#aufbau">Aufbau</a><a href="#daten">Datenklassen</a><a href="#freigabe">Freigabe</a><a href="#rollen">Rollen</a><a href="#modelle">Modelle</a><a href="#cloud">Cloud-Fallback</a><a href="#betrieb">Cloud-Server</a><a href="#stand">Stand</a><a href="#glossar">Glossar</a></nav>
+
+<h2 id="idee">1. Die Idee in einem Bild</h2>
+<p>Stellen Sie sich eine kleine Firma vor, in der Abteilungen wie Recherche, Entwicklung, Finanzen und Qualitätssicherung von KI-Agenten besetzt sind. Ein Mensch, der Owner, bleibt Chef. Die Agenten bereiten vor, prüfen und schlagen vor. Sie dürfen nichts Folgenreiches allein tun, zum Beispiel Geld ausgeben, Mails versenden oder Code veröffentlichen.</p>
+<figure>
+<svg viewBox="0 0 760 250" role="img" aria-label="Der Owner steht über einer Sicherheitsschicht, darunter arbeiten Agenten mit lokalen Modellen">
+<defs><marker id="a1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><polygon points="0,0 10,5 0,10" fill="currentColor"/></marker></defs>
+<rect x="290" y="10" width="180" height="48" rx="8" fill="none" stroke="currentColor" stroke-width="2"/><text x="380" y="30" text-anchor="middle" font-weight="700">Owner (Mensch)</text><text x="380" y="47" text-anchor="middle">entscheidet und unterschreibt</text>
+<rect x="150" y="100" width="460" height="50" rx="8" fill="none" stroke="var(--accent)" stroke-width="2.5"/><text x="380" y="120" text-anchor="middle" font-weight="700" fill="var(--accent)">adc-core: Sicherheitsschicht</text><text x="380" y="138" text-anchor="middle">prüft Regeln, fragt den Owner, schreibt alles ins Protokoll</text>
+<g fill="none" stroke="currentColor" stroke-width="1.5"><rect x="20" y="190" width="130" height="44" rx="8"/><rect x="170" y="190" width="130" height="44" rx="8"/><rect x="320" y="190" width="130" height="44" rx="8"/><rect x="470" y="190" width="130" height="44" rx="8"/><rect x="620" y="190" width="120" height="44" rx="8"/></g>
+<text x="85" y="216" text-anchor="middle">Recherche</text><text x="235" y="216" text-anchor="middle">Entwicklung</text><text x="385" y="216" text-anchor="middle">Finanzen</text><text x="535" y="216" text-anchor="middle">Qualität</text><text x="680" y="216" text-anchor="middle">Wissen</text>
+<g stroke="currentColor" stroke-width="1.5" marker-end="url(#a1)" fill="none"><line x1="380" y1="100" x2="380" y2="60" marker-start="url(#a1)"/><line x1="85" y1="190" x2="260" y2="152"/><line x1="235" y1="190" x2="310" y2="152"/><line x1="385" y1="190" x2="385" y2="152"/><line x1="535" y1="190" x2="460" y2="152"/><line x1="680" y1="190" x2="540" y2="152"/></g>
+<text x="392" y="82">Freigabe / Anfrage</text><text x="150" y="176">Aufträge der Agenten laufen immer durch die Schicht</text>
+</svg>
+<figcaption>Agenten reden nie direkt mit der Außenwelt. Alles läuft durch adc-core, und riskante Schritte warten auf den Owner.</figcaption></figure>
+
+<div class="grid">
+<div class="box"><b>Warum?</b>KI spart Arbeit, macht aber Fehler und kann manipuliert werden. ADC begrenzt den Schaden durch feste Regeln.</div>
+<div class="box"><b>Modellunabhängig</b>Es gibt kein festes KI-Modell. Lokale und gemietete Modelle sind austauschbar.</div>
+<div class="box"><b>Nachvollziehbar</b>Jede Aktion steht in einem manipulationssicheren Protokoll.</div>
+</div>
+
+<h2 id="aufbau">2. Aufbau der Plattform</h2>
+<p>Die Plattform läuft in einer abgeschotteten virtuellen Maschine (VM). Die KI-Modelle laufen auf dem Host-Rechner mit Grafikkarte. Nur dieser eine Weg ist aus der VM nach außen offen.</p>
+<figure><pre class="mermaid">
+flowchart TB
+  H["Owner Hakan"]
+  subgraph VM["Abgeschottete VM (kein Internet)"]
+    PC["Paperclip: Oberfläche, Organigramm, Zeitplaner"]
+    subgraph CORE["adc-core in Rust: Sicherheitsgrenze"]
+      PDP["Regelprüfung: alles verboten, was nicht erlaubt ist"]
+      RT["Modell-Router"]
+      BR["Werkzeug-Broker"]
+      HI["Freigabe-Schleuse"]
+      AU["Protokoll mit Hash-Kette und Signatur"]
+    end
+    SB["Sandbox je Agent: Podman ohne Root"]
+    MEM["Second Brain: Notizen als Markdown in Git"]
+  end
+  subgraph HOST["Host: RTX 3080"]
+    OL["Ollama: lokale KI-Modelle"]
+  end
+  LIN["Linear: Freigabe-Postfach"]
+  H --> PC
+  H --> LIN
+  PC --> SB
+  SB --> BR
+  BR --> PDP
+  PDP --> RT
+  PDP --> HI
+  RT --> OL
+  BR --> MEM
+  HI --> LIN
+  PDP --> AU
+</pre><figcaption>Paperclip verwaltet, adc-core erzwingt. Die Modelle laufen außerhalb der VM auf dem Host.</figcaption></figure>
+<div class="tw"><table><tr><th>Baustein</th><th>Aufgabe</th><th>Zum Vergleich</th></tr>
+<tr><td>Paperclip</td><td>Fertige Steuerzentrale mit Agenten-Organigramm und Zeitplan</td><td>Das Büro</td></tr>
+<tr><td>adc-core</td><td>Eigener Dienst in Rust, der Regeln durchsetzt und protokolliert</td><td>Pförtner und Revision</td></tr>
+<tr><td>Ollama</td><td>Startet KI-Modelle lokal auf der Grafikkarte</td><td>Das Hirn, im Haus</td></tr>
+<tr><td>Second Brain</td><td>Wissenssammlung als Markdown-Notizen, versioniert in Git</td><td>Das Firmenarchiv</td></tr>
+<tr><td>Linear</td><td>Externes Ticketsystem als Posteingang für Freigaben</td><td>Der Briefkasten des Owners</td></tr></table></div>
+
+<h2 id="daten">3. Datenklassen entscheiden, wohin Daten dürfen</h2>
+<p>Jeder Text bekommt eine von fünf Klassen. Die Klasse bestimmt, ob er an ein Cloud-Modell darf. Im Zweifel gilt die höhere Klasse, und bei Mischtexten die höchste enthaltene.</p>
+<figure>
+<svg viewBox="0 0 760 270" role="img" aria-label="Fünf Datenklassen von öffentlich bis geheim mit erlaubtem Ziel">
+<g font-weight="700"><rect x="10" y="10" width="740" height="40" rx="6" fill="var(--c-pub)" opacity=".18"/><rect x="10" y="10" width="6" height="40" fill="var(--c-pub)"/><text x="30" y="35">Public</text>
+<rect x="10" y="60" width="740" height="40" rx="6" fill="var(--c-int)" opacity=".18"/><rect x="10" y="60" width="6" height="40" fill="var(--c-int)"/><text x="30" y="85">Internal</text>
+<rect x="10" y="110" width="740" height="40" rx="6" fill="var(--c-con)" opacity=".18"/><rect x="10" y="110" width="6" height="40" fill="var(--c-con)"/><text x="30" y="135">Confidential</text>
+<rect x="10" y="160" width="740" height="40" rx="6" fill="var(--c-res)" opacity=".18"/><rect x="10" y="160" width="6" height="40" fill="var(--c-res)"/><text x="30" y="185">Restricted</text>
+<rect x="10" y="210" width="740" height="40" rx="6" fill="var(--c-sec)" opacity=".18"/><rect x="10" y="210" width="6" height="40" fill="var(--c-sec)"/><text x="30" y="235">Secret</text></g>
+<text x="150" y="35">Pressemitteilung, Website-Text</text><text x="150" y="85">Prozessdoku, Roadmap ohne Zahlen</text><text x="150" y="135">Preise, Verträge, Angebote</text><text x="150" y="185">Personendaten, Gesundheit, Personalakten</text><text x="150" y="235">Passwörter, API-Schlüssel, private Keys</text>
+<g font-weight="700" text-anchor="end"><text x="735" y="30" fill="var(--c-pub)">lokal, Cloud nur mit Freigabe</text><text x="735" y="80">nur lokal</text><text x="735" y="130">nur lokal</text><text x="735" y="180">nur lokal</text><text x="735" y="230">nie an ein Modell</text></g>
+</svg>
+<figcaption>Nach der geltenden Regel darf nur „Public“ überhaupt in die Cloud, und auch das erst nach Freigabe. Im jetzigen MVP ist die Cloud technisch noch ganz abgeschaltet.</figcaption></figure>
+<figure><pre class="mermaid">
+flowchart TD
+  R["Anfrage an ein Modell"] --> C{"Datenklasse gesetzt?"}
+  C -- nein --> D["Ablehnen und protokollieren"]
+  C -- ja --> T{"Gewünschte Stufe"}
+  T -- "lokal (T0)" --> OK["Erlaubt, läuft auf eigener Grafikkarte"]
+  T -- "Cloud, Klasse Public" --> H["Wartet auf Freigabe des Owners"]
+  T -- "Cloud, andere Klasse" --> D
+  H -- "im MVP abgeschaltet" --> D
+</pre><figcaption>Der Router entscheidet nach dem Prinzip „Fehlt etwas, wird abgelehnt“. Fällt das lokale Modell aus, wartet der Auftrag. Er wird nicht heimlich in die Cloud geschickt.</figcaption></figure>
+
+<h2 id="freigabe">4. Wie eine Freigabe abläuft</h2>
+<p>Aktionen mit Risiko erhalten erst dann Wirkung, wenn der Owner sie mit einem eigenen Schlüssel signiert hat. Ein Agent kann sich nie selbst freigeben.</p>
+<figure><pre class="mermaid">
+sequenceDiagram
+  participant A as Agent
+  participant K as adc-core
+  participant L as Linear
+  participant O as Owner
+  A->>K: möchte Aktion X ausführen
+  K->>K: Regel prüfen und Risiko bewerten
+  K->>L: Ticket mit Risiko, Kosten, Rückweg
+  L->>O: Benachrichtigung
+  O->>O: prüft und signiert mit Passkey
+  O->>K: signierter Token
+  K->>K: Signatur und Inhalt prüfen
+  K->>A: Aktion erlaubt
+  K->>K: Eintrag ins Protokoll
+</pre><figcaption>Der Server kennt nur den öffentlichen Schlüssel. Ohne den privaten Schlüssel des Owners lässt sich keine Freigabe fälschen.</figcaption></figure>
+<div class="grid">
+<div class="box"><b class="ok">Ohne Token erlaubt</b>Pausieren, Deaktivieren, Anfrage ablehnen, Kill-Switch. Das alles senkt das Risiko.</div>
+<div class="box"><b class="warn">Mit Token nötig</b>Freigeben, Agent aktivieren oder fortsetzen. Das erhöht das Risiko.</div>
+<div class="box"><b>Protokoll</b>Jeder Eintrag enthält den Hash des vorigen. Eine nachträgliche Änderung bricht die Kette und fällt auf.</div>
+</div>
+
+<h2 id="rollen">5. Wer darf was?</h2>
+<h3>Menschen</h3>
+<div class="tw"><table><tr><th>Rolle</th><th>Darf</th></tr>
+<tr><td>Viewer</td><td>alles ansehen, nichts ändern</td></tr>
+<tr><td>Operator</td><td>zusätzlich Agenten pausieren, Anfragen ablehnen, Kill-Switch</td></tr>
+<tr><td>Admin (Owner)</td><td>zusätzlich Freigeben, Aktivieren, Passkey und Konfiguration</td></tr></table></div>
+<h3>Agenten (je Rolle in einer YAML-Datei definiert)</h3>
+<p>CEO, Entwicklung, Finanzen/Controlling, Betrieb, Projektmanagement, Qualitätssicherung, Recherche/Innovation, Admin/Sicherheit, Second-Brain-Wissen sowie Test/Simulation. Jede Rolle legt fest, welche Werkzeuge sie nutzt, welche Datenklasse sie sehen darf und welches Budget gilt. Der Broker setzt das bei jedem Aufruf durch, der Agent kann es nicht selbst ändern.</p>
+
+<h2 id="modelle">6. Welche KI-Modelle laufen?</h2>
+<p>Standard ist ein lokales Modell, derzeit <b>qwen3.5:9b</b> auf einer RTX 3080 mit 10 GB. Gemessen wurden 98 Token pro Sekunde und 96,9 % richtige Werkzeugaufrufe. Kandidaten werden mit festen Kriterien verglichen, die vor den Messungen feststanden. Die drei neuen Kandidaten (qwen3:8b, phi4-mini, Fin-R1) sind getestet und schlagen die Favoriten nicht: beim Code-Lesen erreichen qwen3:8b 85 %, phi4-mini 62,5 % und Fin-R1 27,5 % gegenüber 87,5 % bei qwen3.5:9b. Fin-R1 ist ein Finanzmodell und schwach in den übrigen Aufgaben. Phi4-mini fällt beim Tool-Calling durch (5 von 32). Nach der Auswertung mit festen Kriterien bekommt jede Rolle ein eigenes Modell: Entwicklung und Tests qwen3.5:4b, Finanzen gemma4:12b, Qualität und Sicherheit gemma4:e4b. Für die Wissens-Rolle (Second Brain) erfüllt noch kein Modell das Quellen-Kriterium.</p>
+<figure><pre class="mermaid">
+flowchart LR
+  subgraph T0["T0: lokal, kostenlos, alle Datenklassen außer Secret"]
+    M1["qwen3.5:9b Standard"]
+    M2["Kandidaten: gemma4, granite4.2, ministral-3, qwen3:8b, phi4-mini, Fin-R1"]
+    M3["bge-m3 Suche und Embeddings"]
+  end
+  subgraph T1["T1/T2: Cloud, nur Public, derzeit AUS"]
+    C1["OpenRouter und Anbieter-APIs"]
+  end
+  AG["Agent"] --> RT["Router"]
+  RT --> T0
+  RT -. "nur nach Freigabe" .-> T1
+</pre><figcaption>Die gestrichelte Linie ist heute noch nicht aktiv. Sie wird erst eingeschaltet, wenn die Klassifizierung ausreichend sicher ist.</figcaption></figure>
+
+<h3>Bildklassifizierung: Training oder Zero-Shot?</h3>
+<p>Ein Teilprojekt erkennt Screenshots, etwa „enthält Zugangsdaten ja oder nein“. Zero-Shot (Modell ohne Training) erreicht auf einfachen Klassen 90–99 %, auf der schwierigen Aufteilung nur 76–80 %. Darum wird bei „Geheimnis ja/nein“ ein eigenes Training geprüft. Das läuft auf externen GPUs von EVREN und nur mit synthetischen Daten. Der Bestwert von 98,6 % stammt aus synthetischen Daten und beweist noch nichts für echte Screenshots.</p>
+
+<h2 id="cloud">7. Wenn lokale Modelle nicht reichen: Cloud-Fallback</h2>
+<p>Die Entscheidungen dazu stehen, die technische Umsetzung noch nicht. Es gibt einen Router mit Stufen T0/T1 und die Regeln, aber keinen Client für Cloud-Anbieter und keine Schlüsselablage. Alle Anbieter sprechen eine OpenAI-kompatible Schnittstelle, deshalb braucht es nur einen kleinen Client.</p>
+<div class="tw"><table><tr><th>Weg</th><th>Kosten</th><th>Einsatz</th><th>Datenregel</th></tr>
+<tr><td>OpenRouter mit DeepSeek V4 Flash oder Gemini Flash</td><td>ca. 0,09 bis 1,5 USD pro Mio. Token, Limit je Schlüssel</td><td>Massenverarbeitung, Reasoning</td><td>nur Public, Zero-Data-Retention</td></tr>
+<tr><td>Claude, Gemini, Codex über eigene API</td><td>hoch, nach Verbrauch</td><td>schwierige Aufgaben, Code-Review</td><td>nur Public, Freigabe nötig</td></tr>
+<tr><td>EVREN über OpenCode</td><td>kostenlos, sehr langsam</td><td>Vergleiche, Training, große Referenzmodelle</td><td>nur Public oder synthetisch</td></tr>
+<tr><td>Claude Code, claude.ai</td><td>Abo oder Verbrauch</td><td>Entwickeln mit Aufsicht des Owners</td><td>keine Firmendaten ohne Freigabe</td></tr></table></div>
+<p class="note">Schlüssel liegen nie im Repository. Der Owner hinterlegt sie selbst. Ein Budgetdeckel gilt auf drei Ebenen: Limit am API-Schlüssel, Budget je Agent im Router und ein globales Monatslimit mit Kill-Switch.</p>
+
+<h2 id="betrieb">8. Später: Umzug auf einen Cloud-Server</h2>
+<p>Heute läuft alles auf dem Rechner des Owners, in einer VM. Wenn die Plattform vollständig funktioniert und abgenommen ist, soll sie auf einen gemieteten Server umziehen, zum Beispiel einen VPS bei Hostinger oder einem ähnlichen Anbieter. Das ist ein späterer Schritt und noch nicht entschieden.</p>
+<figure><pre class="mermaid">
+flowchart LR
+  subgraph JETZT["Heute: Eigener Rechner"]
+    V1["VM mit Paperclip und adc-core"]
+    G1["Host-GPU mit Ollama"]
+    V1 --> G1
+  end
+  subgraph SPAETER["Später: Gemieteter Server (VPS)"]
+    V2["Paperclip und adc-core in Containern"]
+    API["Modelle über API oder eigener GPU-Server"]
+    V2 --> API
+  end
+  JETZT -- "Umzug nach Abnahme, Export und Rückweg-Test" --> SPAETER
+</pre><figcaption>Die Architektur bleibt gleich. Es ändern sich Standort und Modellanbindung.</figcaption></figure>
+<div class="tw"><table><tr><th>Thema</th><th>Was sich ändert</th><th>Was vorher zu klären ist</th></tr>
+<tr><td>Modelle</td><td>Ein normaler VPS hat meist keine GPU [Annahme, beim Anbieter prüfen]. Dann kommen die Modelle per API oder von einem separaten GPU-Server.</td><td>Welche Daten dürfen überhaupt ins Netz (Datenklassen), Kosten, Standort in der EU</td></tr>
+<tr><td>Sicherheit</td><td>Server ist aus dem Internet erreichbar. Nötig sind Firewall, nur Schlüssel-Login, Updates, Backups und Zugriff über VPN oder SSH-Tunnel.</td><td>Härtung, Egress-Regeln wie heute in der VM</td></tr>
+<tr><td>Daten</td><td>Notizen, Protokoll und Konfiguration liegen beim Anbieter.</td><td>Auftragsverarbeitungsvertrag, Verschlüsselung, Backup und Wiederherstellungstest</td></tr>
+<tr><td>Freigabe</td><td>Der private Schlüssel des Owners bleibt lokal. Der Server kennt nur den öffentlichen Schlüssel.</td><td>keine Änderung</td></tr>
+<tr><td>Cloud-Modelle</td><td>Mit dem Umzug wird der Cloud-Fallback aus Abschnitt 7 praktisch nötig.</td><td>erst nach bestandenem Klassifizierungs-Test einschalten</td></tr></table></div>
+
+<h2 id="stand">9. Wie weit ist das Projekt?</h2>
+<figure>
+<svg viewBox="0 0 760 150" role="img" aria-label="Zeitleiste der Iterationen 0 bis 7 und der Quartale bis 2027">
+<line x1="30" y1="60" x2="730" y2="60" stroke="currentColor" stroke-width="2"/>
+<g fill="var(--accent)"><circle cx="50" cy="60" r="7"/><circle cx="130" cy="60" r="7"/><circle cx="210" cy="60" r="7"/><circle cx="290" cy="60" r="7"/><circle cx="370" cy="60" r="7"/><circle cx="450" cy="60" r="7"/><circle cx="530" cy="60" r="7"/></g>
+<circle cx="610" cy="60" r="7" fill="var(--warn)"/><circle cx="690" cy="60" r="7" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="3 2"/>
+<g text-anchor="middle"><text x="50" y="44">It. 0</text><text x="130" y="44">It. 1</text><text x="210" y="44">It. 2–3</text><text x="290" y="44">It. 4</text><text x="370" y="44">It. 5</text><text x="450" y="44">It. 6</text><text x="530" y="44">It. 6+</text><text x="610" y="44" fill="var(--warn)">It. 7 läuft</text><text x="690" y="44">Q1/27</text>
+<text x="50" y="90">Recherche</text><text x="130" y="90">Spikes</text><text x="210" y="90">Router,</text><text x="210" y="104">Klassifizierung</text><text x="290" y="90">Broker,</text><text x="290" y="104">Isolation</text><text x="370" y="90">Passkey-</text><text x="370" y="104">Freigabe</text><text x="450" y="90">Rollen</text><text x="450" y="104">erzwungen</text><text x="530" y="90">Second</text><text x="530" y="104">Brain</text><text x="610" y="90">Modellwahl,</text><text x="610" y="104">Vision</text><text x="690" y="90">Härten,</text><text x="690" y="104">Isolation</text></g>
+</svg>
+<figcaption>Gefüllte Punkte sind erledigt, der orange Punkt läuft gerade, der gestrichelte ist geplant. Die Zuordnung der Etiketten folgt den Iterationsordnern im Repository und ist vereinfacht.</figcaption></figure>
+<ul>
+<li><b>Läuft:</b> Plattform in der VM, Audit-Kette, Freigabe per Passkey, erzwungene Rollen, Router für lokale Modelle, Second Brain.</li>
+<li><b>Gerade:</b> Modellvergleich, Bild-Klassifizierung (Zero-Shot gegen Training), Test der drei neuen Modelle.</li>
+<li><b>Noch offen:</b> Cloud-Fallback (Client, Schlüsselablage, Budgetdeckel), Test mit echten statt synthetischen Daten, zweites Konto zum Testen der Rollen.</li>
+</ul>
+
+<h2 id="glossar">10. Glossar</h2>
+<div class="tw"><table><tr><th>Begriff</th><th>Bedeutung</th></tr>
+<tr><td>Agent</td><td>KI mit einer Rolle und begrenzten Werkzeugen</td></tr>
+<tr><td>HITL</td><td>Human in the Loop: ein Mensch gibt riskante Schritte frei</td></tr>
+<tr><td>Tier (T0, T1, T2)</td><td>Ort der Modellausführung: lokal oder Cloud</td></tr>
+<tr><td>ADR</td><td>Architecture Decision Record, kurze schriftliche Entscheidung</td></tr>
+<tr><td>Passkey</td><td>Anmeldung und Signatur ohne Passwort mit Hardware-Schlüssel</td></tr>
+<tr><td>Hash-Kette</td><td>Jeder Protokolleintrag enthält den Fingerabdruck des vorigen</td></tr>
+<tr><td>Zero-Shot</td><td>Modell löst Aufgabe ohne eigenes Training</td></tr>
+<tr><td>Sandbox</td><td>Abgeschotteter Container, in dem ein Agent arbeitet</td></tr></table></div>
+</main>

@@ -1,0 +1,244 @@
+<title>ADC Explained</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* Layout: calm reading column, sections with diagram figures, data classes as colour ladder */
+:root{--bg:#f6f7f9;--fg:#1b2230;--mute:#5b6577;--card:#ffffff;--line:#d9dee7;--accent:#1f5fbf;--ok:#1e7d4f;--warn:#b26a00;--bad:#b3261e;
+--c-pub:#2e8b57;--c-int:#2f6fbf;--c-con:#b26a00;--c-res:#b3261e;--c-sec:#5b2a86;
+--font:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;--head:"Space Grotesk",Inter,system-ui,sans-serif}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#11151c;--fg:#e6e9ef;--mute:#9aa4b5;--card:#1a202a;--line:#2b3442;--accent:#6aa3ff;--ok:#4cc38a;--warn:#f0a53a;--bad:#ff7b72;--c-pub:#4cc38a;--c-int:#6aa3ff;--c-con:#f0a53a;--c-res:#ff7b72;--c-sec:#b58cf0;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#11151c;--fg:#e6e9ef;--mute:#9aa4b5;--card:#1a202a;--line:#2b3442;--accent:#6aa3ff;--ok:#4cc38a;--warn:#f0a53a;--bad:#ff7b72;--c-pub:#4cc38a;--c-int:#6aa3ff;--c-con:#f0a53a;--c-res:#ff7b72;--c-sec:#b58cf0;color-scheme:dark}
+body{background:var(--bg);color:var(--fg);font-family:var(--font);font-size:16px;line-height:1.6;padding-block:24px 64px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+main{max-width:860px;margin:0 auto}
+h1,h2,h3{font-family:var(--head);line-height:1.2;text-wrap:balance}
+h1{font-size:2.2rem;margin:.2em 0}
+h2{font-size:1.5rem;margin:2.4em 0 .5em;padding-top:.6em;border-top:1px solid var(--line)}
+h3{font-size:1.1rem;margin:1.4em 0 .3em}
+p,li{max-width:68ch}
+.lead{font-size:1.15rem;color:var(--mute)}
+.eyebrow{font-size:.75rem;letter-spacing:.12em;text-transform:uppercase;color:var(--accent);font-weight:600}
+nav{display:flex;flex-wrap:wrap;gap:.4rem .9rem;margin:1.2rem 0;font-size:.9rem}
+nav a{color:var(--accent)}
+.lang{float:right;font-size:.85rem}
+.lang a{color:var(--accent);margin-left:.6rem}
+.upd{font-size:.8rem;color:var(--mute)}
+figure{margin:1.2rem 0;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px;overflow-x:auto}
+figcaption{font-size:.85rem;color:var(--mute);margin-top:.6rem}
+svg{max-width:100%;height:auto;display:block;margin:0 auto}
+svg text{fill:currentColor;font-family:var(--font);font-size:12.5px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px}
+.box{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;min-width:0}
+.box b{display:block;margin-bottom:.2rem}
+table{border-collapse:collapse;width:100%;font-size:.92rem;min-width:520px}
+th,td{border-bottom:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}
+th{font-size:.78rem;letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}
+.tw{overflow-x:auto}
+.ok{color:var(--ok)}.warn{color:var(--warn)}.bad{color:var(--bad)}
+.note{border-left:3px solid var(--warn);padding:.2rem .9rem;background:var(--card);border-radius:0 8px 8px 0}
+pre.mermaid{margin:0;text-align:center}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+</style>
+
+<main>
+<div class="lang" aria-label="Language">Language: <a href="https://claude.ai/artifact/XjdRAZDdE3YDAMFWxT9nAZ">Deutsch</a><a href="https://claude.ai/artifact/LUdq995RqUxgwfZVjiUQw7"><b>English</b></a><a href="https://claude.ai/artifact/Bz89fb4wGxVdkUmLZrT3gy">Türkçe</a></div>
+<div class="eyebrow">Agentic Driven Company</div>
+<h1>ADC explained for outsiders</h1>
+<p class="lead">A platform where AI agents do office work while a human personally approves every risky decision. Data stays on the owner's own machine unless something else is explicitly allowed.</p>
+<div class="upd">Last updated: 2026-11-22 (new models tested) · Iteration 7 in progress</div>
+<nav aria-label="Contents"><a href="#idea">Idea</a><a href="#structure">Structure</a><a href="#data">Data classes</a><a href="#approval">Approval</a><a href="#roles">Roles</a><a href="#models">Models</a><a href="#cloud">Cloud fallback</a><a href="#hosting">Cloud server</a><a href="#status">Status</a><a href="#glossary">Glossary</a></nav>
+
+<h2 id="idea">1. The idea in one picture</h2>
+<p>Picture a small company whose departments such as research, development, finance and quality assurance are staffed by AI agents. One human, the owner, stays in charge. The agents prepare, check and propose. They may not do anything consequential on their own, for example spend money, send emails or publish code.</p>
+<figure>
+<svg viewBox="0 0 760 250" role="img" aria-label="The owner sits above a security layer, below it agents work with local models">
+<defs><marker id="a1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><polygon points="0,0 10,5 0,10" fill="currentColor"/></marker></defs>
+<rect x="290" y="10" width="180" height="48" rx="8" fill="none" stroke="currentColor" stroke-width="2"/><text x="380" y="30" text-anchor="middle" font-weight="700">Owner (human)</text><text x="380" y="47" text-anchor="middle">decides and signs</text>
+<rect x="150" y="100" width="460" height="50" rx="8" fill="none" stroke="var(--accent)" stroke-width="2.5"/><text x="380" y="120" text-anchor="middle" font-weight="700" fill="var(--accent)">adc-core: security layer</text><text x="380" y="138" text-anchor="middle">checks rules, asks the owner, logs everything</text>
+<g fill="none" stroke="currentColor" stroke-width="1.5"><rect x="20" y="190" width="130" height="44" rx="8"/><rect x="170" y="190" width="130" height="44" rx="8"/><rect x="320" y="190" width="130" height="44" rx="8"/><rect x="470" y="190" width="130" height="44" rx="8"/><rect x="620" y="190" width="120" height="44" rx="8"/></g>
+<text x="85" y="216" text-anchor="middle">Research</text><text x="235" y="216" text-anchor="middle">Development</text><text x="385" y="216" text-anchor="middle">Finance</text><text x="535" y="216" text-anchor="middle">Quality</text><text x="680" y="216" text-anchor="middle">Knowledge</text>
+<g stroke="currentColor" stroke-width="1.5" marker-end="url(#a1)" fill="none"><line x1="380" y1="100" x2="380" y2="60" marker-start="url(#a1)"/><line x1="85" y1="190" x2="260" y2="152"/><line x1="235" y1="190" x2="310" y2="152"/><line x1="385" y1="190" x2="385" y2="152"/><line x1="535" y1="190" x2="460" y2="152"/><line x1="680" y1="190" x2="540" y2="152"/></g>
+<text x="392" y="82">approval / request</text><text x="150" y="176">Agent jobs always pass through the layer</text>
+</svg>
+<figcaption>Agents never talk to the outside world directly. Everything runs through adc-core, and risky steps wait for the owner.</figcaption></figure>
+
+<div class="grid">
+<div class="box"><b>Why?</b>AI saves work but makes mistakes and can be manipulated. ADC limits the damage with fixed rules.</div>
+<div class="box"><b>Model independent</b>There is no fixed AI model. Local and rented models are interchangeable.</div>
+<div class="box"><b>Traceable</b>Every action is recorded in a tamper-evident log.</div>
+</div>
+
+<h2 id="structure">2. How the platform is built</h2>
+<p>The platform runs in an isolated virtual machine (VM). The AI models run on the host computer with the graphics card. That single path is the only one open from the VM to the outside.</p>
+<figure><pre class="mermaid">
+flowchart TB
+  H["Owner Hakan"]
+  subgraph VM["Isolated VM (no internet)"]
+    PC["Paperclip: interface, org chart, scheduler"]
+    subgraph CORE["adc-core in Rust: security boundary"]
+      PDP["Rule check: everything not allowed is denied"]
+      RT["Model router"]
+      BR["Tool broker"]
+      HI["Approval gate"]
+      AU["Log with hash chain and signature"]
+    end
+    SB["Sandbox per agent: rootless Podman"]
+    MEM["Second Brain: notes as Markdown in Git"]
+  end
+  subgraph HOST["Host: RTX 3080"]
+    OL["Ollama: local AI models"]
+  end
+  LIN["Linear: approval inbox"]
+  H --> PC
+  H --> LIN
+  PC --> SB
+  SB --> BR
+  BR --> PDP
+  PDP --> RT
+  PDP --> HI
+  RT --> OL
+  BR --> MEM
+  HI --> LIN
+  PDP --> AU
+</pre><figcaption>Paperclip manages, adc-core enforces. The models run outside the VM on the host.</figcaption></figure>
+<div class="tw"><table><tr><th>Component</th><th>Job</th><th>Analogy</th></tr>
+<tr><td>Paperclip</td><td>Ready-made control centre with agent org chart and schedule</td><td>The office</td></tr>
+<tr><td>adc-core</td><td>Own service in Rust that enforces rules and keeps the log</td><td>Gatekeeper and auditor</td></tr>
+<tr><td>Ollama</td><td>Runs AI models locally on the graphics card</td><td>The brain, in-house</td></tr>
+<tr><td>Second Brain</td><td>Knowledge base of Markdown notes, versioned in Git</td><td>The company archive</td></tr>
+<tr><td>Linear</td><td>External ticket system used as the owner's approval inbox</td><td>The owner's letterbox</td></tr></table></div>
+
+<h2 id="data">3. Data classes decide where data may go</h2>
+<p>Every text gets one of five classes. The class decides whether it may go to a cloud model. When in doubt the higher class applies, and mixed texts get the highest class they contain.</p>
+<figure>
+<svg viewBox="0 0 760 270" role="img" aria-label="Five data classes from public to secret with the allowed destination">
+<g font-weight="700"><rect x="10" y="10" width="740" height="40" rx="6" fill="var(--c-pub)" opacity=".18"/><rect x="10" y="10" width="6" height="40" fill="var(--c-pub)"/><text x="30" y="35">Public</text>
+<rect x="10" y="60" width="740" height="40" rx="6" fill="var(--c-int)" opacity=".18"/><rect x="10" y="60" width="6" height="40" fill="var(--c-int)"/><text x="30" y="85">Internal</text>
+<rect x="10" y="110" width="740" height="40" rx="6" fill="var(--c-con)" opacity=".18"/><rect x="10" y="110" width="6" height="40" fill="var(--c-con)"/><text x="30" y="135">Confidential</text>
+<rect x="10" y="160" width="740" height="40" rx="6" fill="var(--c-res)" opacity=".18"/><rect x="10" y="160" width="6" height="40" fill="var(--c-res)"/><text x="30" y="185">Restricted</text>
+<rect x="10" y="210" width="740" height="40" rx="6" fill="var(--c-sec)" opacity=".18"/><rect x="10" y="210" width="6" height="40" fill="var(--c-sec)"/><text x="30" y="235">Secret</text></g>
+<text x="130" y="35">Press release, website text</text><text x="130" y="85">Process docs, roadmap without figures</text><text x="130" y="135">Prices, contracts, offers</text><text x="130" y="185">Personal data, health, HR files</text><text x="130" y="235">Passwords, API keys, private keys</text>
+<g font-weight="700" text-anchor="end"><text x="735" y="30" fill="var(--c-pub)">local, cloud only with approval</text><text x="735" y="80">local only</text><text x="735" y="130">local only</text><text x="735" y="180">local only</text><text x="735" y="230">never to a model</text></g>
+</svg>
+<figcaption>Under the current rule only "Public" may reach the cloud at all, and only after approval. In the current MVP the cloud is technically switched off completely.</figcaption></figure>
+<figure><pre class="mermaid">
+flowchart TD
+  R["Request to a model"] --> C{"Data class set?"}
+  C -- no --> D["Reject and log"]
+  C -- yes --> T{"Requested tier"}
+  T -- "local (T0)" --> OK["Allowed, runs on own GPU"]
+  T -- "cloud, class Public" --> H["Waits for owner approval"]
+  T -- "cloud, other class" --> D
+  H -- "disabled in MVP" --> D
+</pre><figcaption>The router follows "if anything is missing, reject". If the local model fails, the job waits. It is never quietly sent to the cloud.</figcaption></figure>
+
+<h2 id="approval">4. How an approval works</h2>
+<p>Risky actions only take effect once the owner has signed them with their own key. An agent can never approve itself.</p>
+<figure><pre class="mermaid">
+sequenceDiagram
+  participant A as Agent
+  participant K as adc-core
+  participant L as Linear
+  participant O as Owner
+  A->>K: wants to run action X
+  K->>K: check rule and assess risk
+  K->>L: ticket with risk, cost, rollback
+  L->>O: notification
+  O->>O: reviews and signs with passkey
+  O->>K: signed token
+  K->>K: verify signature and content
+  K->>A: action allowed
+  K->>K: write log entry
+</pre><figcaption>The server only knows the public key. Without the owner's private key no approval can be forged.</figcaption></figure>
+<div class="grid">
+<div class="box"><b class="ok">Allowed without token</b>Pause, deactivate, reject a request, kill switch. All of these lower risk.</div>
+<div class="box"><b class="warn">Token required</b>Approve, activate or resume an agent. These raise risk.</div>
+<div class="box"><b>Log</b>Every entry contains the hash of the previous one. A later change breaks the chain and is noticed.</div>
+</div>
+
+<h2 id="roles">5. Who may do what?</h2>
+<h3>People</h3>
+<div class="tw"><table><tr><th>Role</th><th>May</th></tr>
+<tr><td>Viewer</td><td>view everything, change nothing</td></tr>
+<tr><td>Operator</td><td>additionally pause agents, reject requests, kill switch</td></tr>
+<tr><td>Admin (owner)</td><td>additionally approve, activate, set up passkey and configuration</td></tr></table></div>
+<h3>Agents (each role defined in a YAML file)</h3>
+<p>CEO, development, finance/controlling, operations, project management, quality assurance, research/innovation, admin/security, Second Brain knowledge and testing/simulation. Each role sets which tools it uses, which data class it may see and which budget applies. The broker enforces this on every call, and the agent cannot change it.</p>
+
+<h2 id="models">6. Which AI models run?</h2>
+<p>The default is a local model, currently <b>qwen3.5:9b</b> on an RTX 3080 with 10 GB. Measured: 98 tokens per second and 96.9 % correct tool calls. Candidates are compared with fixed criteria that were set before the measurements. The three new candidates (qwen3:8b, phi4-mini, Fin-R1) have been tested and do not beat the favourites: on code reading qwen3:8b reaches 85 %, phi4-mini 62.5 % and Fin-R1 27.5 %, against 87.5 % for qwen3.5:9b. Fin-R1 is a finance model and weak on the other tasks. Phi4-mini fails at tool calling (5 of 32). After scoring against fixed criteria each role gets its own model: development and testing qwen3.5:4b, finance gemma4:12b, quality and security gemma4:e4b. For the knowledge role (Second Brain) no model meets the source-citation criterion yet.</p>
+<figure><pre class="mermaid">
+flowchart LR
+  subgraph T0["T0: local, free, all data classes except Secret"]
+    M1["qwen3.5:9b default"]
+    M2["Candidates: gemma4, granite4.2, ministral-3, qwen3:8b, phi4-mini, Fin-R1"]
+    M3["bge-m3 search and embeddings"]
+  end
+  subgraph T1["T1/T2: cloud, Public only, currently OFF"]
+    C1["OpenRouter and provider APIs"]
+  end
+  AG["Agent"] --> RT["Router"]
+  RT --> T0
+  RT -. "only after approval" .-> T1
+</pre><figcaption>The dashed line is not active yet. It is switched on only once classification is reliable enough.</figcaption></figure>
+
+<h3>Image classification: training or zero-shot?</h3>
+<p>One sub-project recognises screenshots, for example "contains credentials yes or no". Zero-shot (a model without training) reaches 90–99 % on simple classes, but only 76–80 % on the harder split. So dedicated training is being tested for "secret yes/no". It runs on external GPUs from EVREN and only with synthetic data. The best value of 98.6 % comes from synthetic data and proves nothing yet for real screenshots.</p>
+
+<h2 id="cloud">7. When local models are not enough: cloud fallback</h2>
+<p>The decisions exist, the technical implementation does not yet. There is a router with tiers T0/T1 and the rules, but no client for cloud providers and no key storage. All providers speak an OpenAI-compatible interface, so only one small client is needed.</p>
+<div class="tw"><table><tr><th>Route</th><th>Cost</th><th>Use</th><th>Data rule</th></tr>
+<tr><td>OpenRouter with DeepSeek V4 Flash or Gemini Flash</td><td>approx. 0.09 to 1.5 USD per million tokens, limit per key</td><td>bulk processing, reasoning</td><td>Public only, zero data retention</td></tr>
+<tr><td>Claude, Gemini, Codex via own API</td><td>high, pay per use</td><td>hard tasks, code review</td><td>Public only, approval needed</td></tr>
+<tr><td>EVREN via OpenCode</td><td>free, very slow</td><td>comparisons, training, large reference models</td><td>Public or synthetic only</td></tr>
+<tr><td>Claude Code, claude.ai</td><td>subscription or usage</td><td>development supervised by the owner</td><td>no company data without approval</td></tr></table></div>
+<p class="note">Keys are never stored in the repository. The owner stores them personally. A budget cap applies on three levels: limit on the API key, budget per agent in the router and a global monthly limit with kill switch.</p>
+
+<h2 id="hosting">8. Later: moving to a cloud server</h2>
+<p>Today everything runs on the owner's computer, inside a VM. Once the platform works completely and has been accepted, it is to move to a rented server, for example a VPS from Hostinger or a similar provider. This is a later step and not yet decided.</p>
+<figure><pre class="mermaid">
+flowchart LR
+  subgraph NOW["Today: own computer"]
+    V1["VM with Paperclip and adc-core"]
+    G1["Host GPU with Ollama"]
+    V1 --> G1
+  end
+  subgraph LATER["Later: rented server (VPS)"]
+    V2["Paperclip and adc-core in containers"]
+    API["Models via API or own GPU server"]
+    V2 --> API
+  end
+  NOW -- "move after acceptance, export and rollback test" --> LATER
+</pre><figcaption>The architecture stays the same. Only the location and the model connection change.</figcaption></figure>
+<div class="tw"><table><tr><th>Topic</th><th>What changes</th><th>To clarify first</th></tr>
+<tr><td>Models</td><td>A normal VPS usually has no GPU [assumption, check with the provider]. Models then come via API or from a separate GPU server.</td><td>Which data may go online at all (data classes), cost, EU location</td></tr>
+<tr><td>Security</td><td>The server is reachable from the internet. Needed: firewall, key-only login, updates, backups and access via VPN or SSH tunnel.</td><td>Hardening, egress rules as in today's VM</td></tr>
+<tr><td>Data</td><td>Notes, log and configuration are stored with the provider.</td><td>Data processing agreement, encryption, backup and restore test</td></tr>
+<tr><td>Approval</td><td>The owner's private key stays local. The server only knows the public key.</td><td>no change</td></tr>
+<tr><td>Cloud models</td><td>With the move, the cloud fallback from section 7 becomes practically necessary.</td><td>switch on only after the classification test is passed</td></tr></table></div>
+
+<h2 id="status">9. How far along is the project?</h2>
+<figure>
+<svg viewBox="0 0 760 150" role="img" aria-label="Timeline of iterations 0 to 7 and the quarters into 2027">
+<line x1="30" y1="60" x2="730" y2="60" stroke="currentColor" stroke-width="2"/>
+<g fill="var(--accent)"><circle cx="50" cy="60" r="7"/><circle cx="130" cy="60" r="7"/><circle cx="210" cy="60" r="7"/><circle cx="290" cy="60" r="7"/><circle cx="370" cy="60" r="7"/><circle cx="450" cy="60" r="7"/><circle cx="530" cy="60" r="7"/></g>
+<circle cx="610" cy="60" r="7" fill="var(--warn)"/><circle cx="690" cy="60" r="7" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="3 2"/>
+<g text-anchor="middle"><text x="50" y="44">It. 0</text><text x="130" y="44">It. 1</text><text x="210" y="44">It. 2–3</text><text x="290" y="44">It. 4</text><text x="370" y="44">It. 5</text><text x="450" y="44">It. 6</text><text x="530" y="44">It. 6+</text><text x="610" y="44" fill="var(--warn)">It. 7 running</text><text x="690" y="44">Q1/27</text>
+<text x="50" y="90">Research</text><text x="130" y="90">Spikes</text><text x="210" y="90">Router,</text><text x="210" y="104">classification</text><text x="290" y="90">Broker,</text><text x="290" y="104">isolation</text><text x="370" y="90">Passkey</text><text x="370" y="104">approval</text><text x="450" y="90">Roles</text><text x="450" y="104">enforced</text><text x="530" y="90">Second</text><text x="530" y="104">Brain</text><text x="610" y="90">Model choice,</text><text x="610" y="104">vision</text><text x="690" y="90">Hardening,</text><text x="690" y="104">isolation</text></g>
+</svg>
+<figcaption>Filled dots are done, the orange dot is running, the dashed one is planned. The labels follow the iteration folders in the repository and are simplified.</figcaption></figure>
+<ul>
+<li><b>Working:</b> platform in the VM, audit chain, passkey approval, enforced roles, router for local models, Second Brain.</li>
+<li><b>Now:</b> model comparison, image classification (zero-shot versus training), test of the three new models.</li>
+<li><b>Still open:</b> cloud fallback (client, key storage, budget cap), test with real instead of synthetic data, second account to test the roles.</li>
+</ul>
+
+<h2 id="glossary">10. Glossary</h2>
+<div class="tw"><table><tr><th>Term</th><th>Meaning</th></tr>
+<tr><td>Agent</td><td>AI with a role and limited tools</td></tr>
+<tr><td>HITL</td><td>Human in the Loop: a human approves risky steps</td></tr>
+<tr><td>Tier (T0, T1, T2)</td><td>Where a model runs: local or cloud</td></tr>
+<tr><td>ADR</td><td>Architecture Decision Record, a short written decision</td></tr>
+<tr><td>Passkey</td><td>Login and signature without a password, using a hardware key</td></tr>
+<tr><td>Hash chain</td><td>Each log entry contains the fingerprint of the previous one</td></tr>
+<tr><td>Zero-shot</td><td>A model solves a task without its own training</td></tr>
+<tr><td>Sandbox</td><td>Isolated container in which an agent works</td></tr></table></div>
+</main>

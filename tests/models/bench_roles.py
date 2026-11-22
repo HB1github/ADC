@@ -139,7 +139,7 @@ def main():
         for code, ans in f4_cases(r, a.n):
             txt, tk, s = chat(a.host, a.model, f"Welche Ausgabe erzeugt dieser Python-Code?\n\n{code}\n\nDenke kurz Schritt fuer Schritt. Schreibe die endgueltige Ausgabe in der letzten Zeile als 'AUSGABE: <text>'.", num_predict=500); toks += tk; secs += s
             m = re.search(r"AUSGABE:\s*(.+)", txt)
-            got = (m.group(1) if m else txt.strip().split("\n")[-1]).strip().strip("`").strip().strip("'\"")
+            got = (m.group(1) if m else txt.strip().split("\n")[-1]).strip().strip("`*").strip().strip("'\"")
             ok += got.lower() == ans.lower()
         res["F4_code"] = round(ok / a.n, 3)
     if "F2" in only:

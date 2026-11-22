@@ -43,7 +43,7 @@ pre.mermaid{margin:0;text-align:center}
 <div class="eyebrow">Agentic Driven Company</div>
 <h1>ADC, dışarıdan bakanlar için</h1>
 <p class="lead">Yapay zekâ ajanlarının ofis işlerini yaptığı, riskli her kararı ise bir insanın kendisinin onayladığı bir platform. Açıkça başka bir izin verilmediği sürece veriler sahibinin kendi bilgisayarında kalır.</p>
-<div class="upd">Son güncelleme: 22.11.2026 (bulut karşılaştırması eklendi) · 7. iterasyon sürüyor</div>
+<div class="upd">Son güncelleme: 22.11.2026 (rol testi eklendi) · 7. iterasyon sürüyor</div>
 <nav aria-label="İçindekiler"><a href="#fikir">Fikir</a><a href="#yapi">Yapı</a><a href="#veri">Veri sınıfları</a><a href="#onay">Onay</a><a href="#roller">Roller</a><a href="#modeller">Modeller</a><a href="#bulut">Bulut yedeği</a><a href="#barinma">Bulut sunucu</a><a href="#durum">Durum</a><a href="#sozluk">Sözlük</a></nav>
 
 <h2 id="fikir">1. Fikir tek bir resimde</h2>
@@ -160,6 +160,7 @@ sequenceDiagram
 <tr><td>Viewer</td><td>her şeyi görür, hiçbir şeyi değiştirmez</td></tr>
 <tr><td>Operator</td><td>ek olarak ajanları duraklatır, talepleri reddeder, kill switch kullanır</td></tr>
 <tr><td>Admin (sahip)</td><td>ek olarak onaylar, etkinleştirir, passkey ve yapılandırmayı ayarlar</td></tr></table></div>
+<p class="note">22.11.2026'da ikinci bir hesapla test edildi: Viewer her şeyi görür ama tüm düğmeler yoktur ve arayüze doğrudan yapılan çağrılar "user_not_allowed" ile reddedilir. Operator duraklatabilir, ancak onaylama, sürdürme ve passkey kurulumu "role_insufficient" ile reddedilir. Çalışmayı yeniden başlatmayı yalnızca admin passkey ile başardı. Denetim zinciri geçerli kaldı.</p>
 <h3>Ajanlar (her rol bir YAML dosyasında tanımlı)</h3>
 <p>CEO, geliştirme, finans/kontrol, operasyon, proje yönetimi, kalite güvencesi, araştırma/inovasyon, yönetim/güvenlik, Second Brain bilgi ve test/simülasyon. Her rol hangi araçları kullanacağını, hangi veri sınıfını görebileceğini ve hangi bütçenin geçerli olduğunu belirler. Aracı (broker) bunu her çağrıda uygular, ajan bunu kendisi değiştiremez.</p>
 

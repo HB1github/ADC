@@ -44,7 +44,7 @@ pre.mermaid{margin:0;text-align:center}
 <div class="eyebrow">Agentic Driven Company</div>
 <h1>ADC erklärt für Außenstehende</h1>
 <p class="lead">Eine Plattform, auf der KI-Agenten Büroarbeit erledigen, während ein Mensch jede riskante Entscheidung selbst freigibt. Die Daten bleiben auf dem eigenen Rechner, solange nichts anderes ausdrücklich erlaubt ist.</p>
-<div class="upd">Zuletzt aktualisiert: 22.11.2026 (Cloud-Vergleich ergänzt) · Iteration 7 läuft</div>
+<div class="upd">Zuletzt aktualisiert: 22.11.2026 (Rollentest ergänzt) · Iteration 7 läuft</div>
 <nav aria-label="Inhalt"><a href="#idee">Idee</a><a href="#aufbau">Aufbau</a><a href="#daten">Datenklassen</a><a href="#freigabe">Freigabe</a><a href="#rollen">Rollen</a><a href="#modelle">Modelle</a><a href="#cloud">Cloud-Fallback</a><a href="#betrieb">Cloud-Server</a><a href="#stand">Stand</a><a href="#glossar">Glossar</a></nav>
 
 <h2 id="idee">1. Die Idee in einem Bild</h2>
@@ -161,6 +161,7 @@ sequenceDiagram
 <tr><td>Viewer</td><td>alles ansehen, nichts ändern</td></tr>
 <tr><td>Operator</td><td>zusätzlich Agenten pausieren, Anfragen ablehnen, Kill-Switch</td></tr>
 <tr><td>Admin (Owner)</td><td>zusätzlich Freigeben, Aktivieren, Passkey und Konfiguration</td></tr></table></div>
+<p class="note">Getestet am 22.11.2026 mit einem zweiten Konto: Der Viewer sieht alles, aber alle Knöpfe fehlen, und direkte Aufrufe der Schnittstelle werden mit „user_not_allowed“ abgelehnt. Der Operator darf pausieren, aber Freigeben, Fortsetzen und Passkey-Einrichtung werden mit „role_insufficient“ abgelehnt. Die Wiederinbetriebnahme gelang nur dem Admin per Passkey. Die Audit-Kette blieb gültig.</p>
 <h3>Agenten (je Rolle in einer YAML-Datei definiert)</h3>
 <p>CEO, Entwicklung, Finanzen/Controlling, Betrieb, Projektmanagement, Qualitätssicherung, Recherche/Innovation, Admin/Sicherheit, Second-Brain-Wissen sowie Test/Simulation. Jede Rolle legt fest, welche Werkzeuge sie nutzt, welche Datenklasse sie sehen darf und welches Budget gilt. Der Broker setzt das bei jedem Aufruf durch, der Agent kann es nicht selbst ändern.</p>
 

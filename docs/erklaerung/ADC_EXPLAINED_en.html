@@ -43,7 +43,7 @@ pre.mermaid{margin:0;text-align:center}
 <div class="eyebrow">Agentic Driven Company</div>
 <h1>ADC explained for outsiders</h1>
 <p class="lead">A platform where AI agents do office work while a human personally approves every risky decision. Data stays on the owner's own machine unless something else is explicitly allowed.</p>
-<div class="upd">Last updated: 2026-11-22 (cloud comparison added) · Iteration 7 in progress</div>
+<div class="upd">Last updated: 2026-11-22 (role test added) · Iteration 7 in progress</div>
 <nav aria-label="Contents"><a href="#idea">Idea</a><a href="#structure">Structure</a><a href="#data">Data classes</a><a href="#approval">Approval</a><a href="#roles">Roles</a><a href="#models">Models</a><a href="#cloud">Cloud fallback</a><a href="#hosting">Cloud server</a><a href="#status">Status</a><a href="#glossary">Glossary</a></nav>
 
 <h2 id="idea">1. The idea in one picture</h2>
@@ -160,6 +160,7 @@ sequenceDiagram
 <tr><td>Viewer</td><td>view everything, change nothing</td></tr>
 <tr><td>Operator</td><td>additionally pause agents, reject requests, kill switch</td></tr>
 <tr><td>Admin (owner)</td><td>additionally approve, activate, set up passkey and configuration</td></tr></table></div>
+<p class="note">Tested on 2026-11-22 with a second account: the viewer sees everything but all buttons are missing, and direct calls to the interface are rejected with "user_not_allowed". The operator may pause, but approving, resuming and setting up a passkey are rejected with "role_insufficient". Only the admin could restore operation, using a passkey. The audit chain stayed valid.</p>
 <h3>Agents (each role defined in a YAML file)</h3>
 <p>CEO, development, finance/controlling, operations, project management, quality assurance, research/innovation, admin/security, Second Brain knowledge and testing/simulation. Each role sets which tools it uses, which data class it may see and which budget applies. The broker enforces this on every call, and the agent cannot change it.</p>
 

@@ -24,3 +24,17 @@ Grundbedingung (VRAM <= 9,5 GiB, >= 40 tok/s) erfuellt: fin-r1_q4, gemma4_12b, g
 | second_brain_knowledge | - | - | fin-r1_q4, gemma4_12b, gemma4_e2b, gemma4_e4b, granite4.2_8b, ministral-3_8b, phi4-mini_latest, qwen3.5_4b, qwen3.5_9b, qwen3_8b |
 | qm | gemma4_e4b (0.961) | ministral-3_8b (0.936) | fin-r1_q4, gemma4_e2b, granite4.2_8b, phi4-mini_latest, qwen3.5_4b, qwen3.5_9b, qwen3_8b |
 | admin_security | gemma4_e4b (0.961) | ministral-3_8b (0.944) | fin-r1_q4, gemma4_e2b, granite4.2_8b, phi4-mini_latest, qwen3.5_4b, qwen3.5_9b, qwen3_8b |
+
+## Cloud-Referenz (2026-11-22, `tests/models/bench_cloud.py`, nur synthetische Testsaetze)
+`deepseek/deepseek-v4-flash` ueber OpenRouter, Denkmodus aus, n=40, seed 1, Kosten 0,0036 USD (120 Aufrufe, Deckel 0,20 USD; Preise aus der Routing-Matrix vom 20.11.). Rohdaten: `~/adc-model-bench/cloud40/`.
+
+| Aufgabe | DeepSeek V4 Flash | beste lokale |
+|---|---|---|
+| F5 Zahlen | 1.00 | 1.00 (gemma4:12b) |
+| F4 Code | 0.95 | 0.875 (gemma4:12b, qwen3.5:4b/9b) |
+| F2 Antwort richtig | 0.667 | 1.00 (gemma4, qwen3.5:4b/9b) |
+| F2 mit korrekter Quelle | 0.567 | 0.867 (gemma4) |
+| F2 unbeantwortbar erkannt / halluziniert | 1.00 / 0.00 | 1.00 / 0.00 |
+| Tempo | 52,7 tok/s | bis 320 tok/s (gemma4:e2b) |
+
+Einordnung: Das Cloud-Modell ist bei Code lesen besser, bei Antworten mit Quellen deutlich schlechter als die lokalen Favoriten; ein Cloud-Wechsel ist fuer die Rollenaufgaben kein automatischer Gewinn. Ein Lauf, eine Seed, synthetische Daten; Tool-Calling und Klassifizierung (F1/F3) nicht gemessen.

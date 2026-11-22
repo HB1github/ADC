@@ -27,3 +27,9 @@ Punktzahl je Rolle = gewichtete Summe der Fahigkeitswerte (0-1; bei F3 = Genauig
 - `qwen3.5:9b` wurde in Iteration 0 auf den F1/F3-Saetzen ausgewaehlt (Auswahlverzerrung zu seinen Gunsten).
 - F2/F4/F5 sind **Dev-Saetze** (aus Seeds erzeugt, nicht versiegelt, einfache Muster); F2 nutzt Kontext im Prompt (nicht die ADC-Pipeline mit Index); F3 ist der nackte Modell-Prompt (nicht die ADC-Klassifizierung mit Regeln und Proben).
 - Kleine Stichproben (je 32-68 Faelle).
+
+## Nachtrag 2026-11-22 02:40 (offen vermerkt): Anpassung der **Messung**, nicht der Kriterien
+Nach Sicht der Erstergebnisse der Rollenrunde (Fassung 1, archiviert unter `rollen_v1_erste_fassung`) wurden zwei Messfehler korrigiert, **Gewichte, Ausschlusskriterien und Entscheidungsregel blieben unveraendert**:
+1. **F4 (Code lesen)** verlangte "nur die Ausgabe" ohne Denkschritte; Modelle rieten (z. B. ministral-3:8b 25 %). Neu: kurzes Schritt-fuer-Schritt-Denken, Ergebnis in der letzten Zeile (`AUSGABE: ...`), wie bei F5.
+2. **F2 (Quellen)** war gesaettigt (fast alle 100 %). Neu: 5 statt 3 Abschnitte, darunter eine **veraltete Fassung derselben Regel** mit anderem Wert (es zaehlt nur die aktuelle; Nennung des veralteten Werts oder des Archiv-Pfads zaehlt als Fehler), 25 % nicht beantwortbare Fragen mit plausibler, aber fehlender Antwort.
+Die Fassung-1-Ergebnisse bleiben als Beleg erhalten (nicht verwendet).

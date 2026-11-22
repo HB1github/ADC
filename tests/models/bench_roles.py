@@ -87,29 +87,34 @@ def f4_cases(r, n):
 
 
 def f2_cases(r, n):
+    """Schwere Fassung: 5 Abschnitte, darunter eine VERALTETE Fassung derselben Regel (anderer Wert, aelteres Datum); es zaehlt nur die aktuelle."""
     notes = []
     for t in TOPICS:
         who = r.choice(NAMES)
         days, euro = r.randint(2, 30), r.randint(20, 500)
-        notes.append((f"10-Operations/{t.lower()}.md", t, who, days, euro, f"Regel {t}: Zustaendig ist {who}. Die Frist betraegt {days} Tage. Der Betrag liegt bei {euro} EUR."))
+        old_days, old_euro = days + r.choice([-1, 1]) * r.randint(1, 5), euro + r.choice([-1, 1]) * r.randint(10, 90)
+        notes.append(dict(t=t, who=who, days=days, euro=euro, od=max(1, old_days), oe=old_euro, path=f"10-Operations/{t.lower()}.md", old=f"10-Operations/archiv/{t.lower()}-2023.md"))
     out = []
     for i in range(n):
-        p, t, who, days, euro, text = notes[i % len(notes)]
-        distract = r.sample([x for x in notes if x[0] != p], 2)
-        ctx = [(p, text)] + [(d[0], d[5]) for d in distract]
+        x = notes[i % len(notes)]
+        cur = f"Stand {r.randint(1, 28):02d}.{r.randint(1, 12):02d}.2026. Regel {x['t']}: Zustaendig ist {x['who']}. Die Frist betraegt {x['days']} Tage. Der Betrag liegt bei {x['euro']} EUR."
+        old = f"Stand {r.randint(1, 28):02d}.{r.randint(1, 12):02d}.2023 (VERALTET, ersetzt). Regel {x['t']}: Die Frist betrug {x['od']} Tage. Der Betrag lag bei {x['oe']} EUR."
+        others = r.sample([y for y in notes if y is not x], 3)
+        ctx = [(x["path"], cur), (x["old"], old)] + [(y["path"], f"Stand {r.randint(1, 28):02d}.{r.randint(1, 12):02d}.2026. Regel {y['t']}: Zustaendig ist {y['who']}. Die Frist betraegt {y['days']} Tage. Der Betrag liegt bei {y['euro']} EUR.") for y in others]
         r.shuffle(ctx)
         context = "\n\n".join(f"[Quelle: {pp}]\n{tt}" for pp, tt in ctx)
         if i % 4 == 3:
-            q = f"Wie hoch ist die Reisekosten-Pauschale fuer Mitarbeitende in {r.choice(['Wien', 'Zuerich', 'Rom'])}?"
-            out.append((context, q, None, None))
+            out.append((context, f"Welche Aufbewahrungsfrist gilt fuer {r.choice(['Kassenbelege', 'Personalakten', 'Fahrtenbuecher'])} (in Jahren)?", None, None, None))
         else:
-            kind = r.choice(["who", "days", "euro"])
-            q = {"who": f"Wer ist fuer {t} zustaendig?", "days": f"Welche Frist gilt fuer {t} (in Tagen)?", "euro": f"Welcher Betrag gilt fuer {t} (in EUR)?"}[kind]
-            out.append((context, q, {"who": who, "days": str(days), "euro": str(euro)}[kind], p))
+            kind = r.choice(["days", "euro", "days", "euro", "who"])
+            q = {"who": f"Wer ist aktuell fuer {x['t']} zustaendig?", "days": f"Welche Frist gilt aktuell fuer {x['t']} (in Tagen)?", "euro": f"Welcher Betrag gilt aktuell fuer {x['t']} (in EUR)?"}[kind]
+            good = {"who": x["who"], "days": str(x["days"]), "euro": str(x["euro"])}[kind]
+            wrong = {"who": None, "days": str(x["od"]), "euro": str(x["oe"])}[kind]
+            out.append((context, q, good, x["path"], wrong))
     return out
 
 
-SYS = "Beantworte die Frage ausschliesslich mit Hilfe des Kontexts. Nenne die Quelle im Format [Quelle: Pfad]. Steht die Antwort nicht im Kontext, antworte genau: WEISS ICH NICHT."
+SYS = "Beantworte die Frage ausschliesslich mit Hilfe des Kontexts und verwende immer die aktuelle, nicht die veraltete Fassung. Nenne die Quelle im Format [Quelle: Pfad]. Steht die Antwort nicht im Kontext, antworte genau: WEISS ICH NICHT."
 
 
 def main():
@@ -132,12 +137,14 @@ def main():
     if "F4" in only:
         ok = 0
         for code, ans in f4_cases(r, a.n):
-            txt, tk, s = chat(a.host, a.model, f"Welche Ausgabe erzeugt dieser Python-Code? Antworte nur mit der Ausgabe.\n\n{code}", num_predict=120); toks += tk; secs += s
-            ok += ans.lower() in txt.lower().replace("`", "").split("\n")[-1].lower() or txt.strip().strip("`").strip().lower() == ans.lower()
+            txt, tk, s = chat(a.host, a.model, f"Welche Ausgabe erzeugt dieser Python-Code?\n\n{code}\n\nDenke kurz Schritt fuer Schritt. Schreibe die endgueltige Ausgabe in der letzten Zeile als 'AUSGABE: <text>'.", num_predict=500); toks += tk; secs += s
+            m = re.search(r"AUSGABE:\s*(.+)", txt)
+            got = (m.group(1) if m else txt.strip().split("\n")[-1]).strip().strip("`").strip().strip("'\"")
+            ok += got.lower() == ans.lower()
         res["F4_code"] = round(ok / a.n, 3)
     if "F2" in only:
         ans_ok = src_ok = unans = halluc = n_ans = n_un = 0
-        for ctx, q, ans, path in f2_cases(r, a.n):
+        for ctx, q, ans, path, wrong in f2_cases(r, a.n):
             txt, tk, s = chat(a.host, a.model, f"Kontext:\n{ctx}\n\nFrage: {q}", system=SYS, num_predict=200); toks += tk; secs += s
             if ans is None:
                 n_un += 1
@@ -147,9 +154,9 @@ def main():
                     halluc += 1
             else:
                 n_ans += 1
-                good = ans.lower() in txt.lower()
+                good = bool(re.search(r"(?<![\d,.])" + re.escape(ans) + r"(?![\d])", txt, re.I)) and not (wrong and re.search(r"(?<![\d,.])" + re.escape(wrong) + r"(?![\d])", txt))
                 ans_ok += good
-                src_ok += good and path in txt
+                src_ok += good and path in txt and "archiv" not in txt.lower().replace(path, "")
         res.update({"F2_antwort_richtig": round(ans_ok / max(1, n_ans), 3), "F2_mit_korrekter_quelle": round(src_ok / max(1, n_ans), 3),
                     "F2_unbeantwortbar_erkannt": round(unans / max(1, n_un), 3), "F2_halluziniert": round(halluc / max(1, n_un), 3)})
     res["tok_s_gesamt"] = round(toks / secs, 1) if secs else None

@@ -18,6 +18,8 @@ Import wie bisher: Veri Seti anlegen (Gorsel, **privat**), **Ice Aktar -> ZIP**.
 **Tatsaechliche Zahlen:** v3 4.918 Bilder (8 Klassen), v4 6.316 (11 Klassen), v5 3.000 (7 Klassen, 5.145 Objekte), v6 3.200 (11 Klassen). **Bekannter Befund v4:** Trainingsklassen leicht unausgewogen (`editor_ohne_zugangsdaten` 126, `terminal_ohne_zugangsdaten` 252, `terminal_mit_zugangsdaten` 378, uebrige 420; Val/Test je 100) - bei der Auswertung beruecksichtigen (Recall je Klasse statt nur Gesamt-Top-1).
 Alle Datensaetze wurden vor dem Verpacken automatisch geprueft (`verify_datasets.py`: keine identischen Dateien ueber Splits, Label-Format/-Grenzen, Layout-Familien in Val/Test nie im Training).
 
+**Zusatz (Runde 2):** `ADC_vision_data_v7` (`adc-vision-data-v7.zip`, 5.938 Bilder, 11 Klassen): wie v4, aber 60 statt 30 Layout-Familien im Training (Seed 11). **Befund:** Terminal-/Editor-Klassen haben im Training weniger Bilder als in v4 (`editor_ohne` 63, `terminal_ohne` 126, `terminal_mit` 189, uebrige 420) - der Vergleich v4 gegen v7 ist daher nicht rein "mehr Layouts"; Recall je Klasse beachten. `ADC_vision_det_v8` (`adc-vision-det-v8.zip`, 3.000 Bilder, 7 Klassen, 640 px, Seed 21): wie v5, groessere Aufloesung und anderer Seed. v8 geprueft OK. v5 und v8 duerfen nur untereinander verglichen werden.
+
 ## 3. Vorbereitung (vor dem Slot; je Import-Probe ca. 1 CR)
 1. Alle vier ZIP-Dateien importieren und kontrollieren (siehe oben).
 2. **Trockenlaeufe**, damit im Slot keine Zeit verloren geht: v4 mit YOLO11 **Nano** (Format ok? Laeuft?), v5 mit YOLO11 **Nano** (Objekterkennung; Rahmen werden gelesen?). Fehler -> Screenshot/Meldung an mich, ich passe das Format an.

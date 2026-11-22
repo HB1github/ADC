@@ -18,3 +18,4 @@ Format: `HH:MM Eintrag` (Uhrzeit lokal).
 10:25 v7 (5.938 Bilder, Terminal-/Editor-Klassen im Training halbiert: editor_ohne 63, terminal_ohne 126, terminal_mit 189 - Befund) und v8 (3.000 Bilder, OK) fertig, Anleitung ergaenzt. Nautilus-Einstellungen auf Hakans Wunsch: Listenansicht, Vorschaubilder aus.
 10:51 Lauf 3 (v3, yolo11m-cls) ausgewertet: Top-1 98,6 % (best), 98,0 % final, EVREN_ERGEBNIS_LAUF3.md. imgsz war 640 (nicht 320).
 11:14 Auf Hakans 'naechste Punkte': Zero-Shot-Bildbasis mit lokalen Vision-Modellen (6 Modelle mit Capability vision) auf v3 (50/Klasse) und v4 (36/Klasse) Split test gestartet; Skript tests/models/bench_vision.py.
+11:28 Zero-Shot-Vision-Basis fertig: v3 90-99 % (qwen3.5:4b 99), v4 76-80 %; ZEROSHOT_VISION_BASIS.md.

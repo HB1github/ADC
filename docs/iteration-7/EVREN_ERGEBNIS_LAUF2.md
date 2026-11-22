@@ -1,12 +1,28 @@
 # Ergebnis EVREN-Lauf 2: YOLO11 Medium auf Datensatz v2 (neue Layouts in Validierung/Test)
 
-Stand 2026-11-22. Quelle: Trainingsprotokoll `training-01a20091-...log` (Hakan, `~/adc-vision-models/yolo11m-cls-adc-dokumenttyp-v2/`, nicht im Repo) und Gewichtsdatei `yolo11m-cls_best.pt`. Screenshots mit Klassenleistung/Konfusionsmatrix liegen noch nicht vor [OFFEN].
+Stand 2026-11-22. Quelle: Trainingsprotokoll `training-01a20091-...log` (Hakan, `~/adc-vision-models/yolo11m-cls-adc-dokumenttyp-v2/`, nicht im Repo) und Gewichtsdatei `yolo11m-cls_best.pt`. Screenshots der Ergebnisseite (Metriken, F1/Precision/Recall je Klasse) liegen vor; die **Konfusionsmatrix (Reiter "Sonuclar") fehlt noch** [OFFEN].
 
 ## Fakten
 - **Aufbau:** 1 GPU, YOLO11 Medium (`yolo11m-cls`), 100 Epochen, Batch 67/GPU; Datensatz v2: **train 3.200 / valid 800 / test 800** (5 Layouts je Klasse; Training Layouts 0-2, **Validierung Layout 3 und Test Layout 4 nie im Training**). Dauer ca. 17 min (Training ca. 15,5 min), Status `COMPLETED`. imgsz im Protokoll nicht genannt (Formular zeigte 640).
 - **Validierung (Top-1, neue Layouts): am Ende 69,25 %, bestes 72,38 % (Epoche 75)**; Streuung in den letzten 30 Epochen 64,4-72,4 % (Mittel 67,5 %). Im Verlauf: 43,6 % (E1), 66,9 % (E10), danach schwankend zwischen 53 und 72 %.
 - **Training-Loss:** 1,84 (E1) -> 0,05 (E10) -> 0,0008 (E100): das Modell hat die Trainingslayouts **bereits nach 10 Epochen praktisch auswendig gelernt**; `val_loss` bleibt bei ca. 1,6 (Zufall wuerde ln 8 = 2,08 ergeben).
 - Test (Layout 4, noch haerter) vom Protokoll nicht berichtet; Konfusionsmatrix/Precision/Recall je Klasse fehlen noch.
+
+## Ergebnisseite (Screenshots 01:23-01:24)
+Kosten **2,9 CR**, 17 min (Training 15 min 14 s), GPU-Saat 0,29 h, Spitzen-VRAM 41,7 GB, 356 Bilder/s (Lauf 1 mit imgsz 224: ca. 3.500 Bilder/s -> der Unterschied kommt vom hoeheren imgsz). **Top-1 69,3 % (Plattform-Bestwert 72,4 % in Epoche 79), Top-5 99,5 %**; macro F1 68,3 %, Precision 72,0 %, Recall 69,2 %.
+
+| Klasse (Datenklasse) | F1 | Precision | Recall |
+|---|---|---|---|
+| lohnabrechnung (Restricted) | 86,2 | 88,4 | 84,0 |
+| ausweis (Restricted) | 84,4 | 73,0 | **100,0** |
+| terminal_mit_zugangsdaten (Secret) | 84,1 | 81,3 | **87,0** |
+| kreditkarte (Confidential) | 75,4 | 94,0 | 63,0 |
+| praesentationsfolie (Public) | 75,4 | 94,0 | 63,0 |
+| rechnung (Confidential) | 65,3 | 66,7 | 64,0 |
+| vertrag (Confidential) | 53,5 | 41,0 | 77,0 |
+| besprechungsnotiz (Internal) | **22,4** | 37,2 | **16,0** |
+
+Lesehilfe: Recall = Anteil der Bilder der Klasse, die richtig erkannt werden. Fuer ADC sicherheitskritisch: terminal_mit_zugangsdaten (Secret) wird zu **13 %** nicht erkannt; Ausweis wird vollstaendig erkannt (Recall 100 %, dafuer Precision 73 %: andere Klassen werden oft als Ausweis eingestuft = vorsichtige Richtung). Am schwaechsten ist besprechungsnotiz (Recall 16 %). Ob die Fehler **nach oben oder nach unten** gehen, zeigt erst die Konfusionsmatrix.
 
 ## Bewertung
 **Der 100-%-Wert aus Lauf 1 war ein Artefakt der Vorlagenwelt.** Sobald die Layouts der Validierung nicht im Training vorkommen, faellt die Genauigkeit auf ca. 70 %. Das Modell lernt **Layouts, nicht Dokumenttypen**; mit drei Layouts je Klasse im Training kann es auf ein neues Layout nicht verallgemeinern. Die Schwankung der Validierung von Epoche zu Epoche (+-8 Punkte) zeigt zusaetzlich: wenige, sehr unterschiedliche Layouts in der Validierung -> hohe Streuung; der "beste" Wert (E75, auf der Validierung ausgewaehlt) ist optimistisch.

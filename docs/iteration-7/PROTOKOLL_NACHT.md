@@ -5,3 +5,6 @@ Grenzen (aus Memory/Arbeitsregeln): Commits/Push nur auf `iteration-*`-Branches 
 
 Format: `HH:MM Eintrag` (Uhrzeit lokal).
 01:36 Memory gelesen (MEMORY.md, adc-working-rules, adc-project-state, adc-environment). Befund: Memory ist veraltet (Iteration 6 Rollenmodell als 'PR offen' obwohl gemergt; Iteration 7 fehlt). Wird aktualisiert.
+01:38 verify_datasets.py gebaut; v2 und det-v1: OK (keine Datenlecks, Labels gueltig). Start v3-Generator (prozedurale Layout-Familien, neue Optionen in val/test, family_sig).
+01:39 v3-Generator fertig (11 Klassen-Builder, prozedurale Familien, val/test nur mit neuen Optionen), Sichtkontrolle per Kontaktbogen ok; Terminal-Klassen mit halber Stoerstaerke. Starte v4-Erzeugung (11 Klassen, ~6800 Bilder), v3 wird daraus abgeleitet.
+01:42 Detektions-Generator v2 (Modi objects=v5, scene=v6) gebaut und per Rahmen-Ueberlagerung geprueft (Rahmen stimmen; Taeuschungen ohne Label ok). Nachtlauf night_build.sh gestartet: wartet auf v4, leitet v3 ab, erzeugt v5 (512px) und v6 (640px), prueft alles (Log: ~/adc-nacht.log).

@@ -38,3 +38,18 @@ Grundbedingung (VRAM <= 9,5 GiB, >= 40 tok/s) erfuellt: fin-r1_q4, gemma4_12b, g
 | Tempo | 52,7 tok/s | bis 320 tok/s (gemma4:e2b) |
 
 Einordnung: Das Cloud-Modell ist bei Code lesen besser, bei Antworten mit Quellen deutlich schlechter als die lokalen Favoriten; ein Cloud-Wechsel ist fuer die Rollenaufgaben kein automatischer Gewinn. Ein Lauf, eine Seed, synthetische Daten; Tool-Calling und Klassifizierung (F1/F3) nicht gemessen.
+
+### Zweite Cloud-Referenz: Gemini 3.8 Flash (2026-11-22)
+`google/gemini-3.8-flash` ueber OpenRouter, n=40, seed 1, Kosten 0,1162 USD (120 Aufrufe, Preise 0,825/4,125 USD je Mio. Token). **Abweichung:** Denkmodus `reasoning.effort=low` (ganz aus liess der Anbieter nicht zu, HTTP 400), DeepSeek lief mit Denkmodus aus; die Werte sind daher nicht streng gleichartig. Rohdaten: `~/adc-model-bench/cloud40_gemini/`.
+
+| Aufgabe | Gemini 3.8 Flash | DeepSeek V4 Flash | beste lokale |
+|---|---|---|---|
+| F5 Zahlen | 1.00 | 1.00 | 1.00 |
+| F4 Code | 0.95 | 0.95 | 0.875 |
+| F2 Antwort richtig | 1.00 | 0.667 | 1.00 |
+| F2 mit korrekter Quelle | 0.867 | 0.567 | 0.867 |
+| F2 unbeantwortbar erkannt / halluziniert | 1.00 / 0.00 | 1.00 / 0.00 | 1.00 / 0.00 |
+| Tempo (tok/s) | 72,4 | 52,7 | bis 320 |
+| Kosten je 120 Aufrufe | 0,1162 USD | 0,0036 USD | 0 (Strom) |
+
+Einordnung: Gemini 3.8 Flash erreicht bei F2 und F5 das Niveau der besten lokalen Modelle und liegt bei F4 darueber (0,95 gegen 0,875); der Vorsprung ist bei n=40 klein (3 Fragen). Es ist ~30-mal teurer als DeepSeek und langsamer als die lokalen Modelle. Fuer die Rollenaufgaben ist es als Cloud-Reserve fuer `Public`-Daten geeignet, ein klarer Qualitaetssprung gegenueber den lokalen Favoriten ist es nicht.

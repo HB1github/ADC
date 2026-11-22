@@ -1,47 +1,48 @@
-# EVREN Montag (2026-11-23): 8 GPUs sinnvoll nutzen - Anleitung
+# EVREN Montag (2026-11-23): 8 GPUs sinnvoll nutzen - Anleitung (Fassung 2, Nacht 22.11.)
 
-Stand 2026-11-22. Reservierung 12:00-14:00 (vermutlich tuerkische Zeit = 10:00-12:00 MEZ). Kosten sind fuer Hakan unkritisch. Alle Daten **synthetisch**, Datensaetze **privat**. Grundregeln und Formular: `EVREN_TRAINING_ANLEITUNG.md`; Lauf 1: `EVREN_ERGEBNIS_LAUF1.md`.
+Stand 2026-11-22 (nach Lauf 1 und 2). Reservierung 12:00-14:00 (vermutlich tuerkische Zeit = 10:00-12:00 MEZ). Kosten unkritisch. Alle Daten **synthetisch**, Datensaetze **privat**, "Topluluk Katkisi" aus. Formular/Preise: `EVREN_TRAINING_ANLEITUNG.md`; bisherige Ergebnisse: `EVREN_ERGEBNIS_LAUF1.md`, `EVREN_ERGEBNIS_LAUF2.md`; Nachtprotokoll: `PROTOKOLL_NACHT.md`.
 
-## 1. Idee: 8 gleichzeitige Einzel-Jobs
-Bei unseren kleinen Datensaetzen beschleunigen mehr GPUs einen einzelnen Lauf nicht (Nano-Medium dauern 4-20 min). Die 8 GPUs nutzen wir als **bis zu 8 Jobs gleichzeitig, je Tek GPU (1 GPU)**. Ob die Plattform parallele Jobs erlaubt, zeigt der zweite Start; sonst nacheinander (die Laufzeiten sind kurz).
+## 1. Was wir gelernt haben (und was sich aendert)
+- **Lauf 1 (v1):** 100 % = Artefakt (Vorlagenwelt). **Lauf 2 (v2):** 69 % auf neuen Layouts, **8,5 % der Bilder ab Confidential zu niedrig eingestuft** -> Hebel sind **Daten** (Layout-Vielfalt), nicht Modellgroesse.
+- **Einstellungen der Plattform (Manifest):** jede GPU = **H200 (140 GB)**; Standard-Augmentation hat **horizontales Spiegeln AN** (`fliplr 0,5`), imgsz bei Klassifizierung zuletzt 640; Test-Split geht weder in Training noch Validierung ein (wird **nicht** ausgewertet).
+- **8 GPUs = 8 gleichzeitige Einzel-Jobs** (ein Lauf profitiert nicht von mehr GPUs; mehr GPUs je Lauf verschlechtern bei so kleinen Daten eher die Konvergenz). Ein Job kostet ca. 1-3 CR und dauert 4-17 min.
 
-## 2. Zwei Aufgaben, zwei Datensaetze
-| | Datensatz | Aufgabe im Formular | Frage |
+## 2. Datensaetze (liegen in `/home/hb/`, nicht im Repo; erzeugt in der Nacht, Zahlen siehe `PROTOKOLL_NACHT.md`)
+| Name bei EVREN | Datei | Aufgabe | Inhalt / Frage |
 |---|---|---|---|
-| **A Klassifizierung** | `ADC_vision_data_v2` (`/home/hb/adc-vision-data-v2.zip`, 4.800 Bilder: 3.200/800/800, 8 Klassen, **Val/Test = nie gesehene Layouts**) | Siniflandirma | Wie gut erkennt ein Modell den Dokumenttyp auf **neuen Layouts**? (v1 hatte 100 %, zu leicht) |
-| **B Objekterkennung** | `ADC_vision_det_v1` (`/home/hb/adc-vision-det-v1.zip`, 2.800 Bilder: 2.000/400/400, **7 Objektklassen**: foto, kartennummer, iban, unterschrift, zugangsdaten, qr_code, stempel; Val/Test = neue Layouts) | Nesne Tespiti | Findet das Modell sensible Bereiche und wo (Rahmen)? Grundlage zum spaeteren Schwaerzen |
+| `ADC_vision_data_v3` | `adc-vision-data-v3.zip` | Goruntu Siniflandirma, Train: Siniflandirma | 8 Klassen (wie v2), **30 prozedurale Layout-Familien je Klasse im Training, 5 neue in Val, 5 neue in Test**; Val/Test nutzen Optionen, die im Training nie vorkommen. Frage: Lernt ein Modell Dokumenttypen statt Layouts? |
+| `ADC_vision_data_v4` | `adc-vision-data-v4.zip` | wie v3 | v3 + **3 Gegenbeispiel-Klassen**: `terminal_ohne_zugangsdaten`, `editor_ohne_zugangsdaten` (gleiches Aussehen wie die Secret-Klasse, aber ohne Geheimnis oder nur Platzhalter wie `YOUR_KEY_HERE`), `plakat_oeffentlich`. Frage: Erkennt das Modell das **Geheimnis**, nicht nur "Terminal"? |
+| `ADC_vision_det_v5` | `adc-vision-det-v5.zip` | Goruntu/Nesne Tespiti (object-detection), Train: Nesne Tespiti | **Sensible Bereiche** in Dokumentseiten: foto, kartennummer, iban, unterschrift, zugangsdaten, qr_code, stempel; **Taeuschungen ohne Label** (Platzhalter-Schluessel, Bestell-/Telefonnummern, Strichcodes, Kritzeln, maskierte IBAN, Aufkleber). Frage: Findet es die Bereiche und nur diese? |
+| `ADC_vision_det_v6` | `adc-vision-det-v6.zip` | wie v5 | **1-3 Dokumente auf einem Tisch**, Rahmen je Dokument, Klasse = Dokumenttyp (11 Klassen). Frage: Findet es Dokumente und ihren Typ im Foto? |
+Import wie bisher: Veri Seti anlegen (Gorsel, **privat**), **Ice Aktar -> ZIP**. v3/v4: Klassenordner (`train|val|test/<klasse>/`), Pruefen: Klassenzahl (8 bzw. 11) und Aufteilung (Zahlen im Nachtprotokoll). v5/v6: **YOLO-Format** (`images/`, `labels/`, `data.yaml`), Galerie: **Rahmen auf den Objekten** (Stichprobe!).
+Alle Datensaetze wurden vor dem Verpacken automatisch geprueft (`verify_datasets.py`: keine identischen Dateien ueber Splits, Label-Format/-Grenzen, Layout-Familien in Val/Test nie im Training).
 
-Neu erzeugen/aendern: `bash tools/vision_dataset/build_all.sh ~/` (Generatoren `make_dataset_v2.py`, `make_detection_dataset.py`).
+## 3. Vorbereitung (vor dem Slot; je Import-Probe ca. 1 CR)
+1. Alle vier ZIP-Dateien importieren und kontrollieren (siehe oben).
+2. **Trockenlaeufe**, damit im Slot keine Zeit verloren geht: v4 mit YOLO11 **Nano** (Format ok? Laeuft?), v5 mit YOLO11 **Nano** (Objekterkennung; Rahmen werden gelesen?). Fehler -> Screenshot/Meldung an mich, ich passe das Format an.
+3. Projekte/Experimente: `adc-dokumenttyp-vergleich` (Klassifizierung), `adc-sensible-bereiche` (Objekterkennung); in "Tarif Seç" nachsehen, ob ein Tarif **ohne Spiegeln** oder eine **kleinere Bildgroesse** (224/320) existiert; falls ja, fuer Klassifizierung verwenden und notieren.
 
-## 3. Vorbereitung (SONNTAG/vor dem Slot, kostet je ca. 1 CR)
-1. **Datensatz A importieren:** Veri Seti `ADC_vision_data_v2`, Tip **Gorsel**, Aufgabe **Goruntu Siniflandirma (`image-classification`)**, **Ozel** (privat), Topluluk Katkisi aus -> Ice Aktar -> ZIP. Pruefen: **4.800 Elemente, 8 Klassen, 3.200/800/800**.
-2. **Datensatz B importieren:** Veri Seti `ADC_vision_det_v1`, Tip **Gorsel**, Aufgabe **Nesne Tespiti (`object-detection`)**, privat -> Ice Aktar -> ZIP (**YOLO-Format**: `images/` + `labels/` + `data.yaml`). Pruefen: **2.800 Bilder, 7 Klassen** (`foto, kartennummer, iban, unterschrift, zugangsdaten, qr_code, stempel`), Aufteilung **2.000/400/400**. Die Plattform soll Rahmen in der Galerie zeigen (Stichprobe ansehen: sitzen die Rahmen auf den Objekten?). ca. 12 % der Bilder haben bewusst keine Objekte (Negative).
-3. **Trockenlauf B** (Format-Test): Projekt `adc-sensible-bereiche`, YOLO11 **Nano**, Tek GPU, Name `adc-det-yolo11n-test` - sollte in wenigen Minuten laufen. Schlaegt der Import/Lauf fehl: Fehlermeldung/Screenshot an mich, ich passe das Format an (so geht im Slot keine Zeit verloren).
-4. **Experimente anlegen:** `adc-dokumenttyp-vergleich` (A) und `adc-sensible-bereiche` (B).
-
-## 4. Jobs im Slot (Runde 1: 8 Jobs gleichzeitig, jeweils Tek GPU, Tarif Standart, Oncelikli aus)
+## 4. Jobs (Runde 1: 8 gleichzeitig, je Tek GPU, Tarif Standart, Oncelikli aus, "Mevcut veri ile" an, alle Klassen)
 | Nr | Name | Aufgabe | Familie / Groesse | Datensatz |
 |---|---|---|---|---|
-| C1 | `adc-cls-yolo11s-v2` | Siniflandirma | YOLO11 / Small | A |
-| C2 | `adc-cls-yolo11m-v2` | Siniflandirma | YOLO11 / Medium (Vergleich zu Lauf 1) | A |
-| C3 | `adc-cls-yolo26m-v2` | Siniflandirma | YOLO26 / Medium | A |
-| C4 | `adc-cls-yolov8m-v2` | Siniflandirma | YOLOv8 / Medium | A |
-| D1 | `adc-det-yolo11n-v1` | Nesne Tespiti | YOLO11 / Nano | B |
-| D2 | `adc-det-yolo11s-v1` | Nesne Tespiti | YOLO11 / Small | B |
-| D3 | `adc-det-yolo11m-v1` | Nesne Tespiti | YOLO11 / Medium | B |
-| D4 | `adc-det-yolo26s-v1` | Nesne Tespiti | YOLO26 / Small | B |
+| C1 | `adc-cls-v4-yolo11m` | Siniflandirma | YOLO11 / Medium | v4 |
+| C2 | `adc-cls-v4-yolo11s` | Siniflandirma | YOLO11 / Small | v4 |
+| C3 | `adc-cls-v4-yolo26m` | Siniflandirma | YOLO26 / Medium | v4 |
+| C4 | `adc-cls-v3-yolo11m` | Siniflandirma | YOLO11 / Medium | v3 (ohne Gegenbeispiele, Vergleich zu v4 und v2) |
+| D1 | `adc-det-v5-yolo11s` | Nesne Tespiti | YOLO11 / Small | v5 |
+| D2 | `adc-det-v5-yolo11m` | Nesne Tespiti | YOLO11 / Medium | v5 |
+| D3 | `adc-det-v6-yolo11s` | Nesne Tespiti | YOLO11 / Small | v6 |
+| D4 | `adc-det-v6-yolo11m` | Nesne Tespiti | YOLO11 / Medium | v6 |
 
-**Runde 2 (wenn Zeit bleibt, ebenfalls parallel):** C5 `adc-cls-yolo11l-v2` (YOLO11 Large), C6 `adc-cls-yolo26s-v2`, C7 `adc-cls-yolo11m-v2-s2` (zweiter Durchlauf zur Streuung, falls Startwert einstellbar), C8 `adc-cls-yolov8s-v2`; D5 `adc-det-rtdetr-v1` (RT-DETR, kleinste Groesse), D6 `adc-det-rfdetr-v1` (RF-DETR), D7 `adc-det-yolov10s-v1` (YOLOv10 Small), D8 `adc-det-dfine-v1` (D-FINE). Reihenfolge und Zahl nach Verfuegbarkeit; bei Objekterkennung ggf. die Groessenliste der Plattform nehmen.
+**Runde 2 (wenn Zeit bleibt, ebenfalls parallel):** C5 `adc-cls-v4-yolov8m`, C6 `adc-cls-v4-yolo11l`, C7 `adc-cls-v4-yolo26s`, C8 `adc-cls-v4-yolo11m-s2` (zweiter Durchlauf, wenn der Startwert einstellbar ist, sonst Wiederholung zur Streuung); D5 `adc-det-v5-yolo26s`, D6 `adc-det-v5-rtdetr` (RT-DETR, kleinste Groesse), D7 `adc-det-v6-yolo26s`, D8 `adc-det-v6-rfdetr` (RF-DETR). Bei Objekterkennung die Groessenliste der Plattform nehmen. Wenn parallele Jobs nicht erlaubt sind: Reihenfolge C1, D1, C2, D3, ..., nacheinander (je 5-15 min).
 
-Formularwerte wie in `EVREN_TRAINING_ANLEITUNG.md` Abschnitt 3 (Mevcut veri ile an, alle Klassen waehlen, Batch/Dogrulama Otomatik). Bei Objekterkennung zeigt das Formular andere Standardwerte (z. B. imgsz 640): **Standard lassen** und die Werte notieren.
-
-## 5. Auswertung (je Lauf notieren/fotografieren, ich werte aus)
-**A Klassifizierung:** Top-1 auf **Validierung (neue Layouts)**, Konfusionsmatrix, Precision/Recall je Klasse, Dauer, CR; falls getrennt angezeigt: **Test**. **Kritisch:** Einstufung nach unten bei Klassen mit hoeherer Datenklasse (terminal_mit_zugangsdaten = Secret, ausweis/lohnabrechnung = Restricted, kreditkarte/rechnung/vertrag = Confidential). Entscheidung: bestes Modell nach Val-Top-1, bei Gleichstand das mit weniger kritischen Verwechslungen und kleinerer Groesse.
-**B Objekterkennung:** **mAP50**, **mAP50-95**, **AP/Precision/Recall je Klasse**, PR-Kurve, Beispielbilder der Vorhersagen (Galerie), Dauer, CR. **Kritisch ist Recall** bei `zugangsdaten`, `kartennummer`, `iban`: ein uebersehenes Objekt ist ein Leck (Anspruch: Recall >= 0,9 bei sinnvoller Schwelle; Precision nachrangig, weil zu viel Schwaerzen unkritisch ist). Entscheidung: bestes mAP50 bei hohem Recall der drei kritischen Klassen; Geschwindigkeit/Groesse beachten.
-Tabelle (bitte ausfuellen oder Screenshot): `Lauf | Val Top-1 / mAP50 | kritische Verwechslungen / Recall kritische Klassen | Dauer | CR`.
+## 5. Auswertung (je Lauf notieren/fotografieren; ich werte aus)
+**Klassifizierung (v3/v4):** Top-1/Top-5 auf der Validierung (neue Layout-Familien), Konfusionsmatrix (Reiter "Sonuclar"), Precision/Recall je Klasse, Dauer, CR, Manifest (`run_manifest_*.json`) und Protokoll herunterladen. **Kritisch:** Einstufung **nach unten** (Datenklassen: Public < Internal < Confidential < Restricted < Secret) und bei v4 die Paare `terminal_mit` <-> `terminal_ohne`/`editor_ohne` (Secret-Recall = wie viele Geheimnis-Bilder werden erkannt; Fehlalarm = Gegenbeispiele als Secret). Ziel im Vergleich: deutlich ueber den 69 % von Lauf 2 und kein Anstieg der Einstufungen nach unten.
+**Objekterkennung (v5/v6):** mAP50, mAP50-95, AP/Precision/Recall je Klasse, PR-Kurve, Beispielvorhersagen aus der Galerie, Dauer, CR. **Kritisch ist Recall** bei zugangsdaten, kartennummer, iban (uebersehen = Leck); **Fehlalarme** auf den Taeuschungen (Platzhalter-Schluessel, Bestellnummern) sind die Gegenprobe. Bei v6: Klassenverwechslungen zwischen Dokumenttypen, besonders nach unten.
+Tabelle je Lauf: `Lauf | Val Top-1 / mAP50 | kritische Fehler (nach unten / Recall) | Dauer | CR`.
 
 ## 6. Nach dem Slot
-Beste Gewichte je Aufgabe herunterladen nach `~/adc-vision-models/<lauf>/` (nicht ins Repo; `.pt` ist ein Pickle, nicht lokal mit PyTorch laden; Hash notieren, siehe `EVREN_TRAINING_ANLEITUNG.md`). Protokolle und Screenshots in denselben Ordner. Danach Auswertung, Bericht `EVREN_ERGEBNIS_*`, Empfehlung. Ein Einsatz in ADC braucht echte (freigegebene) Testbilder, eine Bild-Laufzeit (ADR, neue Abhaengigkeit) und die Kopplung an die Datenklassen-Durchsetzung (Hakans Wort).
+Beste Gewichte je Aufgabe nach `~/adc-vision-models/<lauf>/` (nicht ins Repo; `.pt` ist ein Pickle, nicht lokal mit PyTorch laden; Hash notieren). Protokolle, Manifeste und Screenshots in denselben Ordner. Dann Auswertung, Bericht `EVREN_ERGEBNIS_*`, Empfehlung. Ein Einsatz in ADC braucht echte (freigegebene) Testbilder, eine Bild-Laufzeit (ADR, neue Abhaengigkeit) und die Kopplung an die Datenklassen-Durchsetzung (Hakans Wort). Bis dahin: Machbarkeitsstudie.
 
-## 7. Zeitplan (2 h)
-0:00 Runde 1 starten (8 Jobs) - 0:30 Ergebnisse sichten, Screenshots - 0:35 Runde 2 starten - 1:10 sichten - 1:15 Gewichte herunterladen, Protokolle sichern - Rest: Wiederholung/Korrektur (z. B. Lauf mit anderer Groesse). Alles ausserhalb des Slots laeuft auch, die Credits reichen (Lauf je ca. 1-3 CR).
+## 7. Zeitplan (2 h) und Regeln
+0:00 Runde 1 starten - 0:20 sichten, Screenshots, Gewichte sichern - 0:25 Runde 2 starten - 0:50 sichten - 1:00 Wiederholungen/Korrekturen (z. B. bester Lauf mit zweiter Groesse) - Rest Puffer. Nur synthetische Daten, Datensaetze privat, keine Zugangsdaten in Chat/Repo/Screenshots.

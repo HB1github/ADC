@@ -39,11 +39,35 @@ def cloud_chat(host, model, prompt, system=None, num_predict=300):
         with urllib.request.urlopen(req, timeout=300) as r:
             d = json.load(r)
     except urllib.error.HTTPError as e:
+        if e.code == 402:
+            raise SystemExit("HTTP 402: Guthaben oder Key-Limit beim Anbieter aufgebraucht. Bitte Credits aufladen bzw. Limit des Keys erhoehen.")
         raise SystemExit(f"HTTP {e.code} vom Endpunkt (Antworttext wird nicht ausgegeben)")
     u = d.get("usage", {})
     state["usd"] += (u.get("prompt_tokens", 0) * state["pin"] + u.get("completion_tokens", 0) * state["pout"]) / 1e6
     state["calls"] += 1
     return d["choices"][0]["message"]["content"] or "", u.get("completion_tokens", 0), time.time() - t
+
+
+def check_balance(base_url, min_balance):
+    """Warnt (stderr), wenn das Restguthaben unter min_balance liegt. Gibt nie den Schluessel aus; schlaegt die Abfrage fehl, laeuft der Test trotzdem."""
+    key = os.environ.get(state["key_env"])
+    if not key or "openrouter.ai" not in base_url:
+        return
+    def get(path):
+        req = urllib.request.Request(base_url.rstrip("/") + path, headers={"Authorization": f"Bearer {key}"})
+        with urllib.request.urlopen(req, timeout=20) as r:
+            return json.load(r).get("data", {})
+    try:
+        k = get("/auth/key")
+        rest = k.get("limit_remaining")
+        if rest is None:
+            c = get("/credits")
+            rest = c.get("total_credits", 0) - c.get("total_usage", 0)
+        print(f"Restguthaben: {rest:.2f} USD", file=sys.stderr)
+        if rest < min_balance:
+            print(f"WARNUNG: Restguthaben {rest:.2f} USD liegt unter {min_balance:.2f} USD. Bald aufladen, sonst folgt HTTP 402.", file=sys.stderr)
+    except Exception:
+        print("Hinweis: Guthaben konnte nicht abgefragt werden (Test laeuft weiter).", file=sys.stderr)
 
 
 def main():
@@ -54,6 +78,7 @@ def main():
     ap.add_argument("--price-in", type=float, default=0.0)
     ap.add_argument("--price-out", type=float, default=0.0)
     ap.add_argument("--extra-json", default="{}", help='anbieterspezifische Felder, z. B. {"reasoning_effort":"none"} (Denkmodus aus) oder {"reasoning":{"enabled":false}} bei OpenRouter')
+    ap.add_argument("--min-balance", type=float, default=5.0, help="Warnschwelle fuer das Restguthaben in USD (Standard 5)")
     ap.add_argument("--max-usd", type=float, required=True)
     ap.add_argument("--out", default=".")
     ap.add_argument("--n", type=int, default=40)
@@ -61,6 +86,7 @@ def main():
     ap.add_argument("--only", default="F2,F4,F5")
     a = ap.parse_args()
     state.update(max_usd=a.max_usd, pin=a.price_in, pout=a.price_out, key_env=a.key_env, extra=json.loads(a.extra_json))
+    check_balance(a.base_url, a.min_balance)
     b.chat = cloud_chat
     sys.argv = [sys.argv[0], a.model, "--host", a.base_url, "--out", a.out, "--n", str(a.n), "--seed", str(a.seed), "--only", a.only]
     try:

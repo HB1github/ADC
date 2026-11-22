@@ -22,3 +22,30 @@ Voraussetzung: VM laeuft, Paperclip antwortet (`curl http://127.0.0.1:3100/api/h
 | Passkey einrichten, Konfiguration aendern | nein | nein | ja |
 
 Zusatzprobe: Aufruf einer verbotenen Aktion direkt ueber die Plugin-API ohne Knopf (z. B. Freigeben als operator) muss serverseitig mit `role_insufficient` oder `user_not_allowed` abgelehnt werden; jede Aktion, auch die abgelehnte, soll im Audit-Log stehen (`adc-core audit verify` bleibt gruen).
+
+## Ergebnis viewer (2026-11-22, Konto `viewer@adc.invalid`, Firefox, getrennt vom Board-Konto)
+| Pruefung | Ergebnis |
+|---|---|
+| Steuerung `/ADC/adc-control`: Rolle, Knoepfe | ok: "Betrachter (nur lesen)", keine Knoepfe Pausieren/Kill-Switch, Daten sichtbar |
+| Entscheidungen `/ADC/adc-decisions` | ok: bei beiden Anfragen "Nur lesen", kein Freigeben/Ablehnen |
+| Direktaufruf Plugin-API als viewer: `deny`, `approve`, `agent-pause` (Scheinwerte) | ok: alle `user_not_allowed`, keine Wirkung |
+| Kill-Switch per API | nicht aufgerufen (haette bei Fehler alle Agenten pausiert) |
+
+**Befund (Konfiguration, nicht Code):** Die Paperclip-Mitgliedsrolle `viewer` sperrt jede Nicht-GET-Anfrage (`authz.ts`: "Viewer access is read-only"). Das ADC-Plugin liest seine Seiten per POST (`/plugins/<id>/data/...`); ein Konto mit Paperclip-Rolle `viewer` bekommt dort 403 und sieht keine ADC-Seiten. Weitere Menschen brauchen in Paperclip deshalb die Mitgliedsrolle `operator`; die ADC-Rolle (viewer/operator/admin) kommt allein aus der Plugin-Konfiguration (`allowedUserIds`, `operatorUserIds`). Ein Konto ohne Eintrag dort ist ADC-viewer.
+
+Aufbau der Messung: Sign-up wurde fuer das Anlegen des Kontos kurz geoeffnet (`PAPERCLIP_AUTH_DISABLE_SIGN_UP=false`) und danach wieder geschlossen (Probe: `EMAIL_PASSWORD_SIGN_UP_DISABLED`). 
+## Ergebnis operator (2026-11-22, gleiches Konto, `operatorUserIds` gesetzt)
+| Pruefung | Ergebnis |
+|---|---|
+| Anzeige "Deine Rolle: Operator (pausieren, ablehnen, Kill-Switch)" | ok |
+| Pausieren `research` und `qm` ohne Token | ok (beide pausiert, `control_action pause`, Akteur das operator-Konto, Grund "Rollentest operator"; urspruenglich war nur `qm` geplant) |
+| Freigeben, Fortsetzen, Passkey einrichten per Plugin-API (Scheinwerte) | ok: `role_insufficient`, keine Wirkung |
+| Entscheidungen: kein neues `hitl_approved` durch den operator | ok |
+| Wiederinbetriebnahme durch Admin per Passkey (Seite "ADC Agenten", "Aktivieren ...", "Mit Passkey bestaetigen") | ok: `hitl_approved` method passkey + `control_action resume`, Kette `OK: 83 entries verified` |
+
+**Weitere Befunde:**
+1. Die Seite "ADC Steuerung" bietet beim Fortsetzen nur den Terminal-Token; der Passkey-Weg steht nur auf "ADC Agenten" ("Aktivieren ..."). Uneinheitlich, kein Sicherheitsproblem. Vorschlag: Passkey-Knopf auch auf der Steuerungsseite (Plugin-Aenderung, nur mit Hakans Wort).
+2. Paperclip-Einstellung "AI feedback sharing" hat noch keinen Wert; fuer ADC "Don't allow" setzen (Board-Konto, Hakan).
+3. Die Plugin-Konfiguration heisst im Formular nicht beschriftet; Felder stehen ueber ihrer Beschreibung (operatorUserIds = leeres Feld ueber "Operatoren duerfen ..."). Plugin-ID und Plugin-Einstellungen: `/<KUERZEL>/company/settings/instance/plugins` -> "Configure".
+
+Aufraeumen: operator-ID wieder aus `operatorUserIds` entfernen oder Konto sperren; Sign-up ist geschlossen (geprueft). Das Testkonto `viewer@adc.invalid` und `~/adc-secrets/paperclip-viewer.pw` bleiben nur, solange sie gebraucht werden.

@@ -1,5 +1,12 @@
 # Changelog
 
+## Iteration 8 (gemergt, PR #9-#25)
+- ADR-0031 Modellwahl je Rolle (`accepted`, Option B); Dauerlast `gemma4:e4b` 60 min (0 Fehler).
+- Broker im Paperclip-Betrieb mit Rollenpruefung; neues `adc-core` und Index in der VM; Agenten research, qm, ceo, project_management.
+- Host-Worker (`adc-worker`): Paperclip-Aufgaben im Browser, freie Sprache (lokaler Intent-Router), Nachrichten, Recherche-Bericht mit qm-Pruefung, Bitcoin/Gold (rechnerisch, Szenario-Bandbreite statt Vorhersage), Wetter, eigene Links, Anhaenge und Projektpfade, Folge- und Rueckfragen. Terminal: `adc-task`, `adc-research`, `adc-report`, `adc-news`.
+- Klassifizierer: drei Fehlalarme von `rule_secret` ohne Schwaechung behoben (Regression 1.070 Faelle, Sweep 506 Zeilen).
+- Erstanker gesetzt, Key-Rotation, Paperclip-Aufraeumen; PRs #7-#25.
+
 ## Iteration 7 (gemergt, PR #7/#8)
 - Modellwahl je Rolle: Auswahlkriterien vorab festgelegt (`docs/iteration-7/AUSWAHLKRITERIEN.md`), Rollenrunden 1-3 (F2 Quellen, F4 Code, F5 Zahlen), 10 lokale Modelle, Cloud-Referenz (DeepSeek V4 Flash, Gemini 3.8 Flash, Kostendeckel).
 - Bild-Pilot auf EVREN: synthetische Datensaetze v3-v8 (`tools/vision_dataset/`), Zero-Shot-Vision-Basis, Detektions- und Klassifizierungslaeufe, Test-Split lokal per ONNX, Gegenprobe mit realen frei lizenzierten Bildern. Ergebnis: Secret 1-7 % zu niedrig, keine Uebertragung auf reale Bilder; **ADR-0030: kein Bildmodell im Produkt**.

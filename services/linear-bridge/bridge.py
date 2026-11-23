@@ -14,9 +14,11 @@ import re
 import sqlite3
 import subprocess
 import sys
+import tempfile
 import time
 import urllib.error
 import urllib.request
+from pathlib import Path
 
 API_URL = "https://api.linear.app/graphql"
 POLL_SECONDS = 60
@@ -189,6 +191,35 @@ class Audit:
         raise AuditError(f"adc-core approve failed ({r.returncode})")
 
 
+class RemoteAudit(Audit):
+    """Audit in der VM (Host-Betrieb): Schreiben und Pruefen ueber `adc-core` per SSH-Wrapper, Lesen ueber `audit-export` statt direktem Dateizugriff."""
+
+    def __init__(self, core_bin, db, key_file, pubkey_file):
+        super().__init__(core_bin, db, key_file)
+        self.pubkey_file = pubkey_file
+
+    def events(self, event_type):
+        try:
+            r = subprocess.run(
+                [self.core_bin, "audit-export", "--db", self.db,
+                 "--pubkey-file", self.pubkey_file, "--limit", "-1"],
+                capture_output=True, text=True, check=False, timeout=55,
+            )
+        except (OSError, subprocess.TimeoutExpired) as exc:
+            raise AuditError("audit-export unavailable") from exc
+        if r.returncode != 0:
+            raise AuditError(f"audit-export failed ({r.returncode})")
+        try:
+            export = json.loads(r.stdout)
+            verified = export["verify"]
+            events = export["events"]
+            if verified["ok"] is not True or verified["entries"] != len(events):
+                raise AuditError("audit-export unverified or incomplete")
+            return [e["payload"] for e in events if e["event_type"] == event_type]
+        except (ValueError, KeyError, TypeError) as exc:
+            raise AuditError("invalid audit-export response") from exc
+
+
 class Gateway:
     """Einziger Schreibpfad nach Linear (Allowlist: comment, Status, HITL-Labels, approve)."""
 
@@ -267,7 +298,7 @@ class Gateway:
                      f"(Diff-Hash `{sub['diff_hash']}`).")
 
 
-def poll_once(linear, audit, gateway=None, alerted=None):
+def poll_once(linear, audit, gateway=None, alerted=None, state=None):
     """Liest Awaiting-HITL-/Approved-Issues; manuelle Approved-Setzung ohne Audit = Alert."""
     alerted = alerted if alerted is not None else set()
     approved_ok = {e["issue_id"] for e in audit.events("hitl_approved")}
@@ -280,18 +311,34 @@ def poll_once(linear, audit, gateway=None, alerted=None):
         elif i["identifier"] not in approved_ok:
             anomalies.append(i["identifier"])
             if gateway and i["identifier"] not in alerted:
-                alerted.add(i["identifier"])
                 audit.append("reconcile_alert", "bridge",
                              {"issue": i["identifier"], "reason": "approved_without_signed_token"})
                 gateway.comment(i["identifier"], "ALERT: Status Approved ohne signierte Freigabe "
                                 "im Audit-Log; manuelle Statusaenderung gilt nicht als Freigabe.",
                                 role="bridge")
+                alerted.add(i["identifier"])
+                if state:
+                    save_alerts(state, alerted)
     return inbox, anomalies
+
+
+def save_alerts(state, alerted):
+    path = Path(state)
+    with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", dir=path.parent, delete=False) as tmp:
+        json.dump(sorted(alerted), tmp)
+        name = tmp.name
+    try:
+        os.replace(name, path)
+    finally:
+        Path(name).unlink(missing_ok=True)
 
 
 def build(env=os.environ):
     linear = Linear(load_key(env["LINEAR_KEY_FILE"]), env.get("LINEAR_TEAM_KEY", "HAK"))
-    audit = Audit(env.get("ADC_CORE_BIN", "adc-core"), env["ADC_AUDIT_DB"], env["ADC_AUDIT_KEY_FILE"])
+    if env.get("ADC_AUDIT_REMOTE") == "1":  # Host-Betrieb: Audit-Datenbank liegt in der VM
+        audit = RemoteAudit(env.get("ADC_CORE_BIN", "adc-core"), env["ADC_AUDIT_DB"], env["ADC_AUDIT_KEY_FILE"], env["ADC_AUDIT_PUBKEY_FILE"])
+    else:
+        audit = Audit(env.get("ADC_CORE_BIN", "adc-core"), env["ADC_AUDIT_DB"], env["ADC_AUDIT_KEY_FILE"])
     gw = Gateway(linear, audit, env.get("ADC_APPROVER_PUBKEY_FILE"),
                  env.get("ADC_APPROVER_ID", "hakan"))
     return linear, audit, gw
@@ -315,9 +362,12 @@ def main(argv=None):
     linear, audit, gw = build()
     try:
         if args.cmd == "poll":
+            state = os.environ.get("ADC_BRIDGE_STATE")  # gemeldete Alarme dauerhaft merken (kein erneuter Kommentar nach Neustart)
             alerted = set()
+            if state and os.path.exists(state):
+                alerted = set(json.loads(Path(state).read_text()))
             while True:
-                inbox, anomalies = poll_once(linear, audit, gw, alerted)
+                inbox, anomalies = poll_once(linear, audit, gw, alerted, state)
                 print(json.dumps({"awaiting_hitl": inbox, "anomalies": anomalies}), flush=True)
                 if args.once:
                     return 0

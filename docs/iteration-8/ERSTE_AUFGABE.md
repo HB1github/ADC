@@ -10,6 +10,7 @@ Kurzanleitung fuer den Einstieg. Alle Agenten laufen lokal (T0, Ollama), mit Rol
 | Aufgabe anlegen als | Was passiert |
 |---|---|
 | Rolle `research`, Titel mit "Bitcoin"/"BTC" und "Preis/Kurs/Diagramm" (z. B. `Bitcoin Preis Diagramm 2020-2026`) | Jahrestabelle (Beginn, Ende, Aenderung, Tief, Hoch) und Quartals-Textdiagramm im Kommentar, SVG-Diagramm als Datei auf dem Host (`~/Projekte/adc-research/marktdaten/`). **Rechnerisch aus Blockchain.com-Daten, ohne Sprachmodell**, keine Anlageberatung |
+| Rolle `research`, "Ethereum Kursverlauf seit 2022", "Solana Preis", "Silberpreis Entwicklung" (auch andere der unterstuetzten Coins, siehe `WEBRECHERCHE.md`) | Wie Bitcoin (Binance-Tageskerzen, Gegenprobe CoinGecko); **Silber nur 12 Monate als Naeherung** (silbergedeckter Token, plus Spotpreis) |
 | Rolle `research`, "Gold Preis seit 2020" oder "Gold Vorhersage bis Ende 2026" | Gold wie Bitcoin (Tabelle, Diagramm, Spotpreis mit Gegenprobe). Bei "Vorhersage" **keine Prognose**, sondern eine Szenario-Bandbreite aus der bisherigen Schwankung |
 | Rolle `research`, "Wettervorhersage ..." (Ort im Titel, sonst Rueckfrage) | Tabelle fuer heute/morgen/uebermorgen/Woche (Open-Meteo, rechnerisch ohne Modell, Modellvorhersage ohne Gewaehr) |
 | Rolle `research`, Titel mit "Nachrichten" | Schlagzeilen (Tagesschau, DW, BBC) und Zusammenfassung wie `adc-news` |
@@ -23,6 +24,7 @@ Ein weiterer Kommentar auf einer erledigten Aufgabe wird vom Worker beantwortet,
 
 ### Anhaenge und Projektordner
 In Paperclip bei der Aufgabe eine Datei anhaengen (Bild, PDF, Text/Markdown) und/oder einen Pfad im Text nennen (`/home/hb/Projekte/<Projekt>` oder eine Datei darin), dazu die Frage, z. B. `Kann es fuer unser Projekt /home/hb/Projekte/MARKETS-git funktionieren?` mit dem Prompt als Bild-Anhang. Der Worker liest das Material **lokal**: Bilder per Vision-Modell (Text wird abgeschrieben), PDF per `pdftotext`, Text direkt, bei einem Projektordner Uebersicht, README, AGENTS, Projektstand. Der Agent bekommt gesagt, was Anhang ("es") und was Projekt ("unser Projekt") ist, und beantwortet die Frage mit dem staerksten lokalen Modell (`gemma4:12b`): zuerst ja/teilweise/nein, dann Belege und **ausdruecklich das Fehlende**.
+**Folgefragen:** Ein weiterer Kommentar in derselben Aufgabe (z. B. `Erstelle daraus einen Umsetzungsplan mit Phasen, Aufwand und Risiken`) wird als neue Frage zum selben Material beantwortet. So entstand z. B. der Umsetzungsplan fuer das 7-Gate-Lab in MARKETS (5 Phasen, 40 Tage Gesamtaufwand, Risiken) aus `ADC-23`. Lange Antworten sind auf 2.000 Token begrenzt.
 Freigegeben sind nur Pfade unter `~/Projekte`, `~/Dokumente`, `~/Downloads`; nie Schluessel, `.env`, Datenbanken, `.git`, `.venv`, `~/adc-secrets`, `~/.ssh`. Nur Textdateien bis 2 MB, nur lesend. Pro Aufgabe bis 3 Anhaenge und 2 Pfade, insgesamt maximal 9 Abschnitte a 3.600 Zeichen (der Rest wird als "nicht gelesen" vermerkt). Die Klassifizierung (Secret wird blockiert) und das Audit laufen wie immer.
 
 ### Eigene Links (kostenlos, ohne Limit, ohne Schluessel)
@@ -30,6 +32,12 @@ Suche im Browser (Chrome, Google ...) so oft du willst, kopiere 1-6 Links in die
 
 ## Hinweis zum Chat in Paperclip
 Ein Chat mit einem Agenten in Paperclip (z. B. "Chat with research") startet keinen Lauf mit deinem Text. Auftraege bitte ueber `adc-task`, `adc-research` oder `adc-report`.
+
+## Worker als Dauerdienst (systemd)
+`bash infrastructure/vm/adc-install-service.sh install` installiert den Worker als **systemd-Benutzerdienst** (`~/.config/systemd/user/adc-worker.service`): Er startet nach der Anmeldung, **startet nach einem Absturz selbst neu** (nach ca. 10 s, getestet mit `kill -9`) und mit `loginctl enable-linger $USER` (einmalig, ohne sudo) auch beim Systemstart ohne Anmeldung. Steuerung wie gewohnt mit `adc-worker start|stop|status|log` (nutzt systemd, wenn installiert). Ist die VM aus, meldet der Worker das einmal im Log und versucht es weiter. Optional startet `adc-install-service.sh install-stack` beim Systemstart den ganzen Stack (`adc-up.sh`: VM, Paperclip, Broker, Worker); das braucht Ollama beim Booten (`sudo systemctl enable ollama`, bisher aus) und belegt dauerhaft 16 GB RAM und 6 Kerne fuer die VM. Entfernen: `adc-install-service.sh uninstall`.
+
+## Linear-Bridge (Betrieb)
+Laeuft als Host-Dienst (`adc-install-service.sh install-bridge`, Details `services/linear-bridge/README.md`): fragt Linear jede Minute ab und meldet einen Alarm, wenn eine Aufgabe in Linear von Hand auf "Approved" steht, ohne dass die signierte Freigabe im Audit ist. Freigaben bleiben im Paperclip-Plugin (Passkey); Linear ist nur Anzeige.
 
 ## Voraussetzungen
 - VM laeuft: `./infrastructure/vm/adc-up.sh` (startet auch den Broker; Ausgabe zeigt `[ok] Broker`).
@@ -65,9 +73,6 @@ Das Skript legt die Dateien als Eingabe des Agenten ab (alte Eingaben wandern na
 
 ## Antwortqualitaet (Beispiel aus dem Test)
 Lokale Modelle ordnen nicht immer richtig ein: `project_management` listete einen **geplanten** Pilotstart (3. Dezember) unter "Erledigt". Ergebnisse deshalb immer gegenlesen, besonders Einordnungen, Zahlen und Quellen.
-
-## Linear-Bridge
-Die Bridge (`services/linear-bridge`) laeuft nicht im Betrieb (Prototyp, VM ohne Internet). Freigaben gehen ueber das Paperclip-Plugin mit Passkey.
 
 ## Pruefen
 - Audit der letzten Laeufe (VM): `ssh -i ~/.ssh/adc_vm_key -p 2223 deb@127.0.0.1 '~/adc-wp1b/bin/adc-core audit-export --db ~/adc-wp1b/run/audit.db --pubkey-file ~/adc-wp1b/run/audit.pub --limit 12'`

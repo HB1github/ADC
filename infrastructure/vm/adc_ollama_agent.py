@@ -125,7 +125,7 @@ def main():
     req = urllib.request.Request(
         ENDPOINT,
         json.dumps({"model": model, "prompt": prompt, "stream": False, "think": False,
-                    "options": {"temperature": 0, "num_predict": int(os.environ.get("ADC_NUM_PREDICT", "1000")), "num_ctx": int(os.environ.get("ADC_NUM_CTX", "16384"))}}).encode(),
+                    "options": {"temperature": 0, "num_predict": int(os.environ.get("ADC_NUM_PREDICT", "2000")), "num_ctx": int(os.environ.get("ADC_NUM_CTX", "16384"))}}).encode(),
         {"Content-Type": "application/json"},
     )
     with urllib.request.urlopen(req, timeout=300) as r:

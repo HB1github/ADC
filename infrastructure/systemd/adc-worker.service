@@ -1,0 +1,17 @@
+[Unit]
+Description=ADC-Worker (Paperclip-Aufgaben lokal bearbeiten)
+Documentation=file://%h/Dokumente/ADC/docs/iteration-8/ERSTE_AUFGABE.md
+After=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=%h/Dokumente/ADC/infrastructure/vm
+ExecStart=/usr/bin/python3 %h/Dokumente/ADC/infrastructure/vm/adc_worker.py loop 30
+Restart=always
+RestartSec=10
+StandardOutput=append:%h/Projekte/adc-research/worker.log
+StandardError=append:%h/Projekte/adc-research/worker.log
+NoNewPrivileges=true
+
+[Install]
+WantedBy=default.target

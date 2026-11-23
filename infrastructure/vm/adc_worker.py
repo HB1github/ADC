@@ -29,11 +29,12 @@ HELP = """**Das kann ich (lokal, ohne Cloud):**
 
 - **Nachrichten:** "Was sind die wichtigsten Nachrichten heute?" (Tagesschau, DW, BBC, nur Schlagzeilen)
 - **Recherche:** "Recherchiere zu Quantencomputing und KI" (arXiv-Abstracts und Wikipedia, kein Volltext)
-- **Bitcoin- und Gold-Kurs:** "Bitcoin Kursverlauf 2020 bis 2026", "Gold Preis seit 2020" (Tabelle und Diagramm, rechnerisch). Bei "Vorhersage bis Ende 2026" gibt es keine Prognose, sondern eine **Szenario-Bandbreite** aus der bisherigen Schwankung. Folgefrage fuer Bitcoin: "Vergleiche und verifiziere mit anderen Quellen"
+- **Kurse:** Bitcoin, Gold, Silber (12 Monate, Naeherung), Ethereum, Solana, BNB, XRP, Cardano, Dogecoin, Litecoin, Chainlink, Avalanche, Polkadot, TRON, z. B. "Ethereum Kursverlauf seit 2021" (Tabelle und Diagramm, rechnerisch). Bei "Vorhersage bis Ende 2026" gibt es keine Prognose, sondern eine **Szenario-Bandbreite** aus der bisherigen Schwankung. Folgefrage fuer Bitcoin: "Vergleiche und verifiziere mit anderen Quellen"
 - **Wetter:** "Wettervorhersage fuer morgen in Hamburg" (Open-Meteo, bis 7 Tage)
+- **Folgefragen zu Anhaengen/Projekten:** weiterer Kommentar mit einer neuen Frage (z. B. "Erstelle daraus einen Umsetzungsplan"), der Agent liest dasselbe Material erneut
 - **Anhaenge und Projektpfade:** Datei anhaengen (Bild, PDF, Text) und/oder einen Pfad wie `/home/hb/Projekte/<Projekt>` nennen, dazu die Frage: der Agent liest das Material lokal und beantwortet die Frage
 - **Eigene Links:** Titel/Beschreibung mit einer Frage und Links (z. B. aus deiner Browsersuche): ich lese genau diese Seiten und beantworte die Frage daraus, ohne Limit und ohne Schluessel
-- **Allgemeine Fragen:** alles andere ("Wer hat gestern ...?", "Silberpreis Entwicklung") per Websuche (Brave) mit Quellenliste; Antworten sind Entwuerfe aus oeffentlichen Seiten
+- **Allgemeine Fragen:** Fuege passende Quellenlinks in die Beschreibung ein.
 - **Text bearbeiten:** Text in die Beschreibung (ab 80 Zeichen), Rolle waehlen: research (zusammenfassen), qm (pruefen), ceo (Entscheidungsvorlage), project_management (Projektstatus)
 
 Formuliere frei in deinen Worten; Nachrichten, Recherche, Kurs und Wetter gehoeren zur Rolle **research**. Ergebnisse sind Entwuerfe."""
@@ -94,6 +95,12 @@ def handle_followup(task: dict) -> tuple[bool, str]:
         place = re.sub(r"[^\w .,'-]", "", cs[-1]).strip()[:60]
         return True, weather(place, day)
     kind, arg = followup_kind(task["title"], cs)
+    if kind == "unsupported":
+        from adc_material import extract_paths
+        paths = extract_paths("\n".join([task["title"], task["description"]]))
+        if task.get("attachments") or paths:  # Folgefrage zu Anhaengen/Projektpfaden der Aufgabe
+            ok, text, _ = material_answer(task, paths, question=cs[-1])
+            return ok, text
     if kind == "verify":
         from adc_marketdata import verify  # lokal, ohne Agentenlauf
         y1, y2 = (int(x) for x in arg.split())
@@ -124,25 +131,6 @@ def run_script(name: str, *args: str, env: dict | None = None) -> tuple[int, str
     return p.returncode, p.stdout, p.stderr
 
 
-def web_answer(task: dict, query: str) -> tuple[bool, str, str]:
-    """Allgemeine Webrecherche: Brave-Suche, Seiten abrufen, lokale Zusammenfassung mit Quellen (ohne Second Brain)."""
-    from adc_websearch import run
-    out = Path.home() / "Projekte/adc-research/web" / time.strftime("%Y%m%dT%H%M%S")
-    paths, note = run(query, 6, out)
-    if note:
-        return False, note, "cancelled"
-    frage = out / "00-frage.md"
-    frage.write_text(f"# Frage\n\n{task['title']}\n\nSuchanfrage: {query}\n")
-    rc, text, err = run_script("adc-task.sh", "research", str(frage), *map(str, paths), env={"ADC_NO_BRAIN": "1"})
-    if rc != 0 or not text.strip():
-        return False, f"Zusammenfassung fehlgeschlagen oder blockiert (Audit pruefen). {(text + err).strip()[-200:]}", "cancelled"
-    src = []
-    for p in paths:
-        lines = p.read_text().splitlines()
-        src.append(f"- {lines[0].removeprefix('# ')[:90]} <{next((x[5:] for x in lines if x.startswith('URL: ')), '')}>")
-    return True, text.strip() + "\n\n**Quellen (Websuche, unueberprueft):**\n" + "\n".join(src), "done"
-
-
 def links_answer(task: dict, arg: str) -> tuple[bool, str, str]:
     """Der Nutzer nennt Links (z. B. aus seiner eigenen Browsersuche): Seiten abrufen (robots.txt, SSRF-Schutz) und lokal beantworten."""
     from adc_websearch import fetch_page
@@ -171,7 +159,7 @@ def links_answer(task: dict, arg: str) -> tuple[bool, str, str]:
     return True, text.strip() + "\n\n**Quellen (von dir genannt, unueberprueft):**\n" + "\n".join(f"- <{u}>" for u in data["urls"]) + note, "done"
 
 
-def material_answer(task: dict, paths: list[Path]) -> tuple[bool, str, str]:
+def material_answer(task: dict, paths: list[Path], question: str = "") -> tuple[bool, str, str]:
     """Anhaenge (Bild/PDF/Text) und lokale Projektpfade lesbar machen und die Frage lokal beantworten."""
     from adc_material import attachment_text, chunks, project_overview, read_text
     out = Path.home() / "Projekte/adc-research/material" / time.strftime("%Y%m%dT%H%M%S")
@@ -205,11 +193,17 @@ def material_answer(task: dict, paths: list[Path]) -> tuple[bool, str, str]:
         roles.append("- Dateien `anhang-*`: das angehaengte Dokument, auf das sich die Frage bezieht (\"es\", \"das\", \"dieser Vorschlag\").")
     if any(n.startswith("projekt-") for n, _ in parts):
         roles.append("- Dateien `projekt-*`: das Projekt des Nutzers (\"unser Projekt\"), das mit dem Anhang verglichen werden soll.")
-    task_note = ("Vorgehen: Lies zuerst den Anhang und fasse in einem Satz zusammen, was er verlangt. Pruefe dann am Projekt, was davon "
-                 "schon vorhanden ist (mit Beleg aus den Projektdateien), was fehlt und welche Risiken es gibt. Antworte zuerst kurz mit "
-                 "ja / teilweise / nein. Nenne ausdruecklich auch, was in den Projektdateien NICHT zu finden ist (Fehlendes); "
-                 "als vorhanden zaehlt nur, was woertlich in den Projektdateien steht. Erfinde keine Dateien, Tabellen oder Funktionen.") if len(roles) == 2 else ""
-    frage.write_text(f"# Frage\n\n{task['title']}\n\n{task['description']}\n\n## Einordnung des Materials\n\n" + "\n".join(roles)
+    if question:  # Folgefrage zu demselben Material
+        task_note = ("Beantworte die Folgefrage des Nutzers anhand von Anhang und Projekt. Stuetze dich nur auf das Material; was nicht darin steht, "
+                     "nenne als offen. Erfinde keine Dateien, Tabellen oder Funktionen.")
+    else:
+        task_note = ("Vorgehen: Lies zuerst den Anhang und fasse in einem Satz zusammen, was er verlangt. Pruefe dann am Projekt, was davon "
+                     "schon vorhanden ist (mit Beleg aus den Projektdateien), was fehlt und welche Risiken es gibt. Antworte zuerst kurz mit "
+                     "ja / teilweise / nein. Nenne ausdruecklich auch, was in den Projektdateien NICHT zu finden ist (Fehlendes); "
+                     "als vorhanden zaehlt nur, was woertlich in den Projektdateien steht. Erfinde keine Dateien, Tabellen oder Funktionen."
+                     ) if len(roles) == 2 else ""
+    head = f"{question}\n\n(Ausgangsfrage: {task['title']})" if question else f"{task['title']}\n\n{task['description']}"
+    frage.write_text(f"# Frage\n\n{head}\n\n## Einordnung des Materials\n\n" + "\n".join(roles)
                      + f"\n\n{task_note}\n\nMaterial: {'; '.join(sources)}\n")
     files = [frage]
     for name, text in parts[:9]:
@@ -230,23 +224,19 @@ def dispatch_intent(task: dict, it: dict) -> tuple[bool, str, str] | None:
         return kind == "help", HELP, "done" if kind == "help" else "cancelled"
     if role != "research":
         return False, f"Diese Art Aufgabe gehoert zur Rolle **research**; bitte dort zuweisen (aktuell: {role}).\n\n" + HELP, "cancelled"
-    if kind == "web":
-        return web_answer(task, it.get("query") or task["title"])
     if kind == "weather":
         if not it.get("location"):
             return True, ASK_PLACE, "in_progress"
         from adc_weather import weather
         return True, weather(it["location"], it.get("day") or ""), "done"
     if kind == "chart":
+        from adc_marketdata import report
         asset = (it.get("asset") or "btc").lower()
         y1, y2, fc = it.get("year_from") or 2020, it.get("year_to") or time.localtime().tm_year, bool(it.get("forecast"))
-        if asset in ("btc", "bitcoin"):
-            from adc_marketdata import btc
-            return True, btc(y1, y2, fc)[0], "done"
-        if asset in ("gold", "xau"):
-            from adc_marketdata import gold
-            return True, gold(y1, y2, fc)[0], "done"
-        return web_answer(task, f"{asset} Preis Entwicklung {y1} {y2} Prognose")  # sonst allgemeine Websuche
+        res = report(asset, y1, y2, fc)
+        if res:
+            return True, res[0], "done"
+        return False, "Fuer diesen Markt ist keine Kursquelle vorhanden. Fuege passende Quellenlinks in die Beschreibung ein.", "cancelled"
     if kind == "news":
         rc, out, err = run_script("adc-news.sh", "10")
     else:  # report
@@ -317,8 +307,14 @@ def post(task: dict, ok: bool, text: str, status: str = "") -> None:
 def once() -> int:
     r = vm("python3", "adc-wp1b/infrastructure/vm/adc_tasks.py", "list")
     if r.returncode != 0:
-        print("VM/Paperclip nicht erreichbar:", r.stderr.strip()[-200:], file=sys.stderr)
+        msg = r.stderr.strip()[-200:]
+        if msg != getattr(once, "last_error", None):  # nur bei Aenderung melden, sonst waechst das Log bei ausgeschalteter VM
+            print(f"{time.strftime('%H:%M:%S')} VM/Paperclip nicht erreichbar: {msg}", file=sys.stderr, flush=True)
+            once.last_error = msg
         return 1
+    if getattr(once, "last_error", None):
+        print(f"{time.strftime('%H:%M:%S')} VM/Paperclip wieder erreichbar", flush=True)
+        once.last_error = None
     state, n = load_state(), 0
     for task in json.loads(r.stdout):
         if task["role"] not in ROLES:
@@ -350,7 +346,10 @@ def main() -> int:
     if mode == "loop":
         step = int(sys.argv[2]) if len(sys.argv) > 2 else 30
         while True:
-            once()
+            try:
+                once()
+            except (OSError, subprocess.SubprocessError, ValueError, KeyError) as e:  # nie die Schleife verlassen (Dienst bleibt oben)
+                print(f"{time.strftime('%H:%M:%S')} Fehler in der Schleife: {e}", file=sys.stderr, flush=True)
             time.sleep(step)
     sys.exit(__doc__)
 

@@ -622,3 +622,31 @@ fn legal_dispute_and_layoff_plans_are_restricted() {
         assert!(classify_rules(t).class < DataClass::Restricted, "{t}");
     }
 }
+
+#[test]
+fn cli_classify_rules_is_deterministic_and_needs_no_audit_db() {
+    use std::io::Write;
+    use std::process::{Command, Stdio};
+
+    let run = |text: &str| {
+        let mut child = Command::new(env!("CARGO_BIN_EXE_adc-core"))
+            .arg("classify-rules")
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .spawn()
+            .unwrap();
+        child
+            .stdin
+            .take()
+            .unwrap()
+            .write_all(text.as_bytes())
+            .unwrap();
+        let out = child.wait_with_output().unwrap();
+        assert!(out.status.success());
+        String::from_utf8(out.stdout).unwrap()
+    };
+
+    assert!(run("Wetter morgen in Kiel").contains("\"class\":\"Public\""));
+    let secret = run(&expand("Passwort: {{ASSIGN:password|S3cure!Passwort}}"));
+    assert!(secret.contains("\"class\":\"Secret\""), "{secret}");
+}

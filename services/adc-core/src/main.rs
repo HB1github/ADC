@@ -17,6 +17,7 @@ const USAGE: &str = "usage:
   adc-core anchor --db <audit.db> --key-file <seed-hex> --out <anchors.jsonl>   (haengt signierten Checkpoint an)
   adc-core audit-append --db <audit.db> --audit-key-file <seed-hex> --event-type <t> --actor <a> --payload <json>
   adc-core classify --db <audit.db> --audit-key-file <seed-hex> --actor <a> [--run-id <id>] [--ollama <url>] [--no-model]   (Text auf stdin, JSON-Ergebnis auf stdout, Audit classify_decision)
+  adc-core classify-rules   (Text auf stdin, nur deterministische Regeln, JSON {'class','reason'}, kein Modell, kein Audit)
   adc-core brain-index --vault <ordner> --index <index.db> --db <audit.db> --audit-key-file <seed-hex> [--model bge-m3] [--rebuild] [--ollama <url>]   (Second-Brain-Vault indexieren; Modell/Dimension stehen im Index, --rebuild baut neu und tauscht atomar, Audit brain_index)
   adc-core brain-search --index <index.db> --db <audit.db> --audit-key-file <seed-hex> --query <text> [--max-class Internal] [--k 5] [--model <erwartet>] [--ollama <url>]   (Suche (Modell kommt aus dem Index), Klassenfilter, Audit brain_search)
   adc-core brain-forget --index <index.db> --db <audit.db> --audit-key-file <seed-hex> --path <relativer-notizpfad>   (Notiz sofort aus dem Index loeschen, Audit brain_forget; Notiz danach auch im Vault entfernen)
@@ -138,6 +139,16 @@ fn read_stdin() -> String {
 
 fn audit_key(args: &[String]) -> Option<SigningKey> {
     seed_key(&std::fs::read_to_string(arg(args, "--audit-key-file")?).ok()?)
+}
+
+fn classify_rules_cmd() -> ExitCode {
+    use adc_core::router::classify::classify_rules;
+    let hit = classify_rules(&read_stdin());
+    println!(
+        "{}",
+        serde_json::json!({"class": hit.class.as_str(), "reason": hit.reason})
+    );
+    ExitCode::SUCCESS
 }
 
 fn classify_cmd(args: &[String]) -> ExitCode {
@@ -666,6 +677,7 @@ fn main() -> ExitCode {
         Some("anchor") => anchor(&args),
         Some("audit-append") => audit_append(&args),
         Some("classify") => classify_cmd(&args),
+        Some("classify-rules") => classify_rules_cmd(),
         Some("brain-index") => brain_index_cmd(&args),
         Some("brain-search") => brain_search_cmd(&args),
         Some("brain-forget") => brain_forget_cmd(&args),

@@ -24,6 +24,8 @@ WP1 (ADR-Entwurf + Dauerlast), WP5 (CHANGELOG/README, Lizenz-Rest der Paperclip-
 - Worker und Linear-Bridge sind als Benutzerdienste aktiviert und laufen mit eingeschaltetem Linger. Der optionale Stack-Dienst ist inaktiv. Nach einem Host-Neustart braucht der Worker eine erreichbare VM und Ollama, bevor er Aufgaben bearbeiten kann.
 - Die Bridge liest das signierte Audit per SSH. Nach ihrem Neustart war die Inbox leer und der bekannte Altfall `HAK-5` wurde weiterhin als Anomalie erkannt.
 - Die Worker-Erweiterungen fuer Ethereum und Silber sowie Folgefragen zu Anhaengen wurden lokal gemeinsam getestet. Die Markt- und Datenannahmen fuer das geplante Papierhandelslabor stehen im [MARKETS-Umsetzungsplan](MARKETS_7_GATE_PLAN.md).
+- Broker-Durchsetzung im Live-Pfad belegt: fuenf Fälle am laufenden Socket (`class_exceeds_role`, `tool_not_in_role`, `role_inactive`, `role_unknown`, `role_missing`) wurden abgelehnt, und ein Agentenlauf als `ceo` erzeugte `broker_call deny tool_not_in_role` mit der `run_id` des Laufs. Jede Entscheidung steht signiert im Audit.
+- Laufzeit-Binaerdatei, Build aus `main` und Host-Testkopie sind identisch (sha256 `b3fbda01...`, Stand `54486a0`); Audit-Kette danach `OK: 569 entries verified`.
 
 ## Offen fuer Hakan
 1. ADR-0031 `accepted`? (Option B empfohlen: `gemma4:e4b`, `qwen3.5:4b`, `gemma4:12b`.)

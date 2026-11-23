@@ -3,6 +3,7 @@ import unittest
 
 from adc_intent import normalize
 from adc_weather import render
+from adc_websearch import extract_text, safe_url
 from adc_worker import ASK_PLACE, HELP, dispatch_intent
 
 DAILY = {"time": ["2026-11-23", "2026-11-24", "2026-11-25"], "weather_code": [80, 61, 3], "temperature_2m_max": [3.6, 2.6, 2.0],
@@ -19,6 +20,18 @@ class T(unittest.TestCase):
         self.assertNotIn(";", n["location"])
         self.assertEqual(normalize({"intent": "chart", "asset": "BTC", "year_from": 2021})["year_from"], 2021)
         self.assertIsNone(normalize({"intent": "weather", "day": "irgendwann"})["day"])
+
+    def test_web_intent_normalizes_query(self):
+        n = normalize({"intent": "web", "query": "Finale gestern Sieger <script>"})
+        self.assertEqual(n["intent"], "web")
+        self.assertNotIn("<", n["query"])
+
+    def test_websearch_text_extraction_and_ssrf_guard(self):
+        t = extract_text("<html><head><style>x{}</style></head><body><nav>Menue lang genug fuer Filter ok</nav>"
+                         "<p>Ein ausreichend langer Absatz mit Inhalt.</p><script>var a=1;</script><p>kurz</p></body></html>")
+        self.assertEqual(t, "Ein ausreichend langer Absatz mit Inhalt.")
+        for u in ("http://127.0.0.1:3100/", "http://localhost/x", "http://10.0.0.5/", "http://192.168.1.1/", "file:///etc/passwd", "ftp://example.org/"):
+            self.assertFalse(safe_url(u), u)
 
     def test_render_single_day_and_week(self):
         t = render("Berlin", DAILY, "morgen")

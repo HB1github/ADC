@@ -31,6 +31,9 @@ if [ "$code" != 200 ]; then
 fi
 [ "$code" = 200 ] && ok "Paperclip laeuft (Health 200)" || { bad "Paperclip antwortet nicht (Health $code)"; exit 1; }
 
+b=$("${SSH[@]}" 'bash ~/adc-wp1b/infrastructure/vm/adc-broker.sh start 2>&1 | tail -1')
+case "$b" in *gestartet*|*laeuft*) ok "Broker: $b";; *) bad "Broker: $b";; esac
+
 v=$("${SSH[@]}" '~/adc-wp1b/bin/adc-core verify --db ~/adc-wp1b/run/audit.db --pubkey-file ~/adc-wp1b/run/audit.pub 2>&1 | tail -1')
 case "$v" in OK*) ok "Audit-Kette: $v";; *) bad "Audit-Kette: $v";; esac
 

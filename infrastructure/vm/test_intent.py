@@ -14,7 +14,7 @@ class T(unittest.TestCase):
     def test_normalize_whitelist_and_cleanup(self):
         self.assertEqual(normalize({"intent": "rm -rf /"})["intent"], "unsupported")
         self.assertEqual(normalize("kein objekt")["intent"], "unsupported")
-        n = normalize({"intent": "weather", "location": "Koeln; DROP TABLE", "day": "morgen", "year_from": 1999})
+        n = normalize({"intent": "weather", "location": "Koeln; DROP TABLE", "day": "morgen", "year_from": 1950})
         self.assertEqual((n["intent"], n["day"], n["year_from"]), ("weather", "morgen", None))
         self.assertNotIn(";", n["location"])
         self.assertEqual(normalize({"intent": "chart", "asset": "BTC", "year_from": 2021})["year_from"], 2021)
@@ -36,6 +36,8 @@ class T(unittest.TestCase):
         self.assertFalse(ok)
         self.assertIn("research", text)
         self.assertFalse(dispatch_intent(task, {"intent": "chart", "asset": "eth"})[0])
+        self.assertTrue(normalize({"intent": "chart", "asset": "gold", "year_to": 2026, "forecast": True})["forecast"])
+        self.assertFalse(normalize({"intent": "chart", "asset": "gold", "forecast": "ja"})["forecast"])
 
 
 if __name__ == "__main__":

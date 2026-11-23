@@ -13,16 +13,17 @@ PROMPT = """Du ordnest eine Nutzeranfrage genau einem Aufgabentyp zu und antwort
 Aufgabentypen:
 - news: aktuelle Nachrichten/Schlagzeilen
 - report: Recherche/Bericht zu einem Thema (setze topic_en: 2-4 englische Suchbegriffe fuer arXiv/Wikipedia)
-- chart: Kursverlauf/Diagramm/Preis eines Wertpapiers oder einer Kryptowaehrung (asset: kleingeschrieben, z. B. btc, eth, gold; year_from/year_to als Zahlen oder null)
+- chart: Kursverlauf/Diagramm/Preis/Vorhersage eines Wertpapiers oder einer Kryptowaehrung (asset: kleingeschrieben, z. B. btc, eth, gold; year_from/year_to als Zahlen oder null; forecast: true, wenn nach Vorhersage/Prognose/Entwicklung bis in die Zukunft gefragt wird)
 - weather: Wetter/Wettervorhersage (location: Ortsname oder null; day: heute, morgen, uebermorgen, woche oder null)
 - help: der Nutzer fragt, was moeglich ist
 - unsupported: alles andere
-Schema: {"intent":"...","topic_en":null,"asset":null,"year_from":null,"year_to":null,"location":null,"day":null}
+Schema: {"intent":"...","topic_en":null,"asset":null,"year_from":null,"year_to":null,"forecast":false,"location":null,"day":null}
 Beispiele:
 "Wettervorhersage fuer morgen in Hamburg" -> {"intent":"weather","location":"Hamburg","day":"morgen"}
 "Wie wird das Wetter?" -> {"intent":"weather","location":null,"day":null}
 "Recherchiere zu Quantencomputing und KI" -> {"intent":"report","topic_en":"quantum computing artificial intelligence"}
 "Bitcoin Kursverlauf seit 2021" -> {"intent":"chart","asset":"btc","year_from":2021,"year_to":null}
+"Gold Vorhersage bis Ende 2026" -> {"intent":"chart","asset":"gold","year_to":2026,"forecast":true}
 "Ethereum Preis Diagramm 2022-2025" -> {"intent":"chart","asset":"eth","year_from":2022,"year_to":2025}
 "Was gibt es Neues in der Welt?" -> {"intent":"news"}
 "Was kannst du?" -> {"intent":"help"}
@@ -34,11 +35,11 @@ def normalize(obj: object) -> dict:
     """Prueft/saeubert die Modellantwort; alles Unerwartete wird zu unsupported."""
     if not isinstance(obj, dict) or obj.get("intent") not in INTENTS:
         return {"intent": "unsupported"}
-    year = lambda v: int(v) if isinstance(v, (int, float)) and 2009 <= int(v) <= time.localtime().tm_year else None
+    year = lambda v: int(v) if isinstance(v, (int, float)) and 1990 <= int(v) <= time.localtime().tm_year + 5 else None
     text = lambda v, n: re.sub(r"[^\w .,'-]", "", v)[:n].strip() if isinstance(v, str) and v.strip() else None
     day = obj.get("day") if obj.get("day") in ("heute", "morgen", "uebermorgen", "woche") else None
     return {"intent": obj["intent"], "topic_en": text(obj.get("topic_en"), 80), "asset": text(obj.get("asset"), 12),
-            "year_from": year(obj.get("year_from")), "year_to": year(obj.get("year_to")), "location": text(obj.get("location"), 60),
+            "year_from": year(obj.get("year_from")), "year_to": year(obj.get("year_to")), "forecast": obj.get("forecast") is True, "location": text(obj.get("location"), 60),
             "day": day}
 
 

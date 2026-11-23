@@ -29,7 +29,7 @@ HELP = """**Das kann ich (lokal, ohne Cloud):**
 
 - **Nachrichten:** "Was sind die wichtigsten Nachrichten heute?" (Tagesschau, DW, BBC, nur Schlagzeilen)
 - **Recherche:** "Recherchiere zu Quantencomputing und KI" (arXiv-Abstracts und Wikipedia, kein Volltext)
-- **Bitcoin-Kurs:** "Bitcoin Kursverlauf 2020 bis 2026" (Tabelle und Diagramm, rechnerisch); Folgefrage "Vergleiche und verifiziere mit anderen Quellen"
+- **Bitcoin- und Gold-Kurs:** "Bitcoin Kursverlauf 2020 bis 2026", "Gold Preis seit 2020" (Tabelle und Diagramm, rechnerisch). Bei "Vorhersage bis Ende 2026" gibt es keine Prognose, sondern eine **Szenario-Bandbreite** aus der bisherigen Schwankung. Folgefrage fuer Bitcoin: "Vergleiche und verifiziere mit anderen Quellen"
 - **Wetter:** "Wettervorhersage fuer morgen in Hamburg" (Open-Meteo, bis 7 Tage)
 - **Text bearbeiten:** Text in die Beschreibung (ab 80 Zeichen), Rolle waehlen: research (zusammenfassen), qm (pruefen), ceo (Entscheidungsvorlage), project_management (Projektstatus)
 
@@ -120,10 +120,15 @@ def dispatch_intent(task: dict, it: dict) -> tuple[bool, str, str] | None:
         from adc_weather import weather
         return True, weather(it["location"], it.get("day") or ""), "done"
     if kind == "chart":
-        if (it.get("asset") or "btc") not in ("btc", "bitcoin"):
-            return False, f"Kursdaten kann ich bisher nur fuer **Bitcoin** (BTC/USD). '{it.get('asset')}' ist (noch) nicht eingerichtet.", "cancelled"
-        from adc_marketdata import btc
-        return True, btc(it.get("year_from") or 2020, it.get("year_to") or time.localtime().tm_year)[0], "done"
+        asset = (it.get("asset") or "btc").lower()
+        y1, y2, fc = it.get("year_from") or 2020, it.get("year_to") or time.localtime().tm_year, bool(it.get("forecast"))
+        if asset in ("btc", "bitcoin"):
+            from adc_marketdata import btc
+            return True, btc(y1, y2, fc)[0], "done"
+        if asset in ("gold", "xau"):
+            from adc_marketdata import gold
+            return True, gold(y1, y2, fc)[0], "done"
+        return False, f"Kursdaten kann ich bisher fuer **Bitcoin** und **Gold**. '{asset}' ist (noch) nicht eingerichtet.", "cancelled"
     if kind == "news":
         rc, out, err = run_script("adc-news.sh", "10")
     else:  # report

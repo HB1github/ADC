@@ -3,7 +3,9 @@ Quelle: Blockchain.com Charts API `market-price` (durchschnittlicher Tageskurs i
 ohne Schluessel). Rechnerisch: Zahlen kommen aus den Daten, nicht aus einem Sprachmodell. Keine Anlageberatung.
 Aufruf: adc_marketdata.py btc|verify [von-jahr] [bis-jahr]   (verify: Gegenpruefung mit Binance und CoinGecko)"""
 import datetime
+import itertools
 import json
+import math
 import sys
 import urllib.request
 from pathlib import Path
@@ -20,7 +22,8 @@ def fetch() -> list[tuple[datetime.date, float]]:
     return [(datetime.datetime.fromtimestamp(v["x"], datetime.UTC).date(), float(v["y"])) for v in data["values"] if v["y"] > 0]
 
 
-def analyze(points: list[tuple[datetime.date, float]], y1: int, y2: int) -> tuple[str, list[tuple[datetime.date, float]]]:
+def analyze(points: list[tuple[datetime.date, float]], y1: int, y2: int, label: str = "BTC/USD",
+            source: str = "Blockchain.com `market-price`, durchschnittlicher Tageskurs, ca. alle 2 Tage") -> tuple[str, list[tuple[datetime.date, float]]]:
     pts = [(d, p) for d, p in points if y1 <= d.year <= y2]
     if not pts:
         return "Keine Daten im Zeitraum.", []
@@ -35,7 +38,7 @@ def analyze(points: list[tuple[datetime.date, float]], y1: int, y2: int) -> tupl
     top = max(quarters.values())
     bars = [f"{q}  {'#' * max(1, round(40 * v / top))} {v:,.0f}" for q, v in quarters.items()]
     last_d, last_p = pts[-1]
-    text = (f"**BTC/USD {y1}-{y2}** (Blockchain.com `market-price`, durchschnittlicher Tageskurs, ca. alle 2 Tage; "
+    text = (f"**{label} {y1}-{y2}** ({source}; "
             f"letzter Wert {last_d}: {last_p:,.0f} USD). Rechnerisch aus den Daten, ohne Sprachmodell, keine Anlageberatung.\n\n"
             + "\n".join(rows) + "\n\n**Quartalsende (USD)**\n\n```\n" + "\n".join(bars) + "\n```\n")
     return text, pts
@@ -82,6 +85,63 @@ def verify(y1: int, y2: int) -> str:
     return compare(points, fetch_json(BINANCE), y1, y2, spot)
 
 
+GOLD_CSV = "https://raw.githubusercontent.com/datasets/gold-prices/main/data/monthly.csv"
+GOLD_SPOT = "https://api.gold-api.com/price/XAU"
+PAXG = "https://api.coingecko.com/api/v3/simple/price?ids=pax-gold&vs_currencies=usd"
+
+
+def fetch_gold() -> list[tuple[datetime.date, float]]:
+    req = urllib.request.Request(GOLD_CSV, headers={"User-Agent": UA})
+    with urllib.request.urlopen(req, timeout=60) as r:
+        lines = r.read().decode().splitlines()[1:]
+    out = []
+    for ln in lines:
+        d, _, v = ln.partition(",")
+        if len(d) == 7 and v:
+            out.append((datetime.date(int(d[:4]), int(d[5:7]), 15), float(v)))
+    return out
+
+
+def scenario(points: list[tuple[datetime.date, float]], spot: float, end: datetime.date, label: str, window_days: int = 1100) -> str:
+    """Szenario-Bandbreite (KEINE Prognose): logarithmische Zufallsbewegung ohne Trend, Schwankung aus den letzten Jahren."""
+    horizon = (end - datetime.date.today()).days
+    recent = [(d, p) for d, p in points if (points[-1][0] - d).days <= window_days]
+    if horizon <= 0 or len(recent) < 12:
+        return ""
+    var = [math.log(b[1] / a[1]) ** 2 / max(1, (b[0] - a[0]).days) for a, b in itertools.pairwise(recent)]
+    sigma_d = math.sqrt(sum(var) / len(var))
+    sd = sigma_d * math.sqrt(horizon)
+    rows = ["| Wahrscheinlichkeit, dass der Kurs darunter liegt | Kurs am " + str(end) + " (USD) | gegenueber heute |", "|---:|---:|---:|"]
+    for q, z in [(5, -1.645), (25, -0.674), (50, 0.0), (75, 0.674), (95, 1.645)]:
+        v = spot * math.exp(z * sd)
+        rows.append(f"| {q} % | {v:,.0f} | {100 * (v / spot - 1):+.1f} % |")
+    return (f"\n**Szenario-Bandbreite {label} bis {end}** (**keine Vorhersage**): Ausgangspunkt heute {spot:,.0f} USD, Schwankung aus den "
+            f"letzten Jahren (rund {100 * sigma_d * math.sqrt(365):.0f} % pro Jahr), kein Trend, {horizon} Tage. Das ist reine Rechnung "
+            f"(Zufallsbewegung) und sagt nichts darueber, wohin der Kurs tatsaechlich geht; Boersenkurse lassen sich nicht verlaesslich "
+            f"vorhersagen. Keine Anlageberatung.\n\n" + "\n".join(rows) + "\n")
+
+
+def gold(y1: int, y2: int, forecast: bool = False) -> tuple[str, Path | None]:
+    points = fetch_gold()
+    text, pts = analyze(points, y1, y2, "Gold (XAU/USD)", "monatliche Durchschnittspreise in USD je Feinunze, Datensammlung `datasets/gold-prices`")
+    if not pts:
+        return text, None
+    spot = None
+    try:
+        spot = float(fetch_json(GOLD_SPOT)["price"])
+        paxg = float(fetch_json(PAXG)["pax-gold"]["usd"])
+        text += (f"\nAktueller Spotpreis (gold-api.com): {spot:,.0f} USD je Unze; PAX Gold (an Gold gekoppelter Token, CoinGecko): {paxg:,.0f} USD "
+                 f"({100 * (paxg / spot - 1):+.1f} % gegenueber Spot). Letzter Monatswert in der Tabelle: {points[-1][0].strftime('%Y-%m')}.\n")
+    except (OSError, ValueError, KeyError):
+        text += "\nAktueller Spotpreis konnte nicht abgerufen werden.\n"
+    if forecast and spot:
+        text += scenario(points, spot, datetime.date(max(y2, datetime.date.today().year), 12, 31), "Gold")
+    OUT.mkdir(parents=True, exist_ok=True)
+    p = OUT / f"gold-usd-{y1}-{y2}-{datetime.date.today()}.svg"
+    p.write_text(svg(pts, f"Gold XAU/USD {y1}-{y2} (Monatsdurchschnitt)"))
+    return text + f"\nDiagramm als Datei auf dem Host: `{p}` (im Browser oeffnen).\n", p
+
+
 def svg(pts: list[tuple[datetime.date, float]], title: str) -> str:
     w, h, ml, mb, mt = 900, 380, 70, 40, 30
     t0, t1 = pts[0][0].toordinal(), pts[-1][0].toordinal()
@@ -98,10 +158,13 @@ def svg(pts: list[tuple[datetime.date, float]], title: str) -> str:
             f'{grid}{years}<polyline fill="none" stroke="#f7931a" stroke-width="1.5" points="{line}"/></svg>')
 
 
-def btc(y1: int, y2: int) -> tuple[str, Path | None]:
-    text, pts = analyze(fetch(), y1, y2)
+def btc(y1: int, y2: int, forecast: bool = False) -> tuple[str, Path | None]:
+    allp = fetch()
+    text, pts = analyze(allp, y1, y2)
     if not pts:
         return text, None
+    if forecast:
+        text += scenario(allp, allp[-1][1], datetime.date(max(y2, datetime.date.today().year), 12, 31), "Bitcoin", 365)
     OUT.mkdir(parents=True, exist_ok=True)
     p = OUT / f"btc-usd-{y1}-{y2}-{datetime.date.today()}.svg"
     p.write_text(svg(pts, f"BTC/USD {y1}-{y2} (Blockchain.com market-price)"))
@@ -109,11 +172,11 @@ def btc(y1: int, y2: int) -> tuple[str, Path | None]:
 
 
 def main() -> int:
-    if len(sys.argv) < 2 or sys.argv[1] not in ("btc", "verify"):
+    if len(sys.argv) < 2 or sys.argv[1] not in ("btc", "verify", "gold"):
         sys.exit(__doc__)
     y1 = int(sys.argv[2]) if len(sys.argv) > 2 else 2020
     y2 = int(sys.argv[3]) if len(sys.argv) > 3 else datetime.date.today().year
-    print(verify(y1, y2) if sys.argv[1] == "verify" else btc(y1, y2)[0])
+    print(verify(y1, y2) if sys.argv[1] == "verify" else gold(y1, y2, True)[0] if sys.argv[1] == "gold" else btc(y1, y2)[0])
     return 0
 
 

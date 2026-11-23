@@ -11,6 +11,9 @@ adc-research "quantum machine learning" ["Wikipedia-Titel"]
 ## Kursdaten (Bitcoin)
 `adc_marketdata.py btc [von] [bis]` (auch als Aufgabentyp im Worker): historische BTC/USD-Kurse von der offenen Blockchain.com-API `market-price` (durchschnittlicher Tageskurs, ca. alle 2 Tage abgetastet). Tabelle pro Jahr, Quartals-Textdiagramm, SVG-Datei. **Ohne Sprachmodell**, die Zahlen kommen direkt aus den Daten; Durchschnittswerte daempfen Tageshochs und -tiefs (z. B. liegen Rekordstaende der Boersen darueber). Keine Anlageberatung. Weitere Maerkte/Boersen nur auf Hakans Wort und ueber offene Schnittstellen (Stooq u. a. verlangen eine Browser-Pruefung und werden nicht umgangen).
 
+## Gold und Szenario-Bandbreite
+`adc_marketdata.py gold [von] [bis]`: monatliche Goldpreise (USD je Feinunze) aus der offenen Datensammlung `datasets/gold-prices` (bis zum letzten Monat), aktueller Spotpreis von gold-api.com, Gegenprobe mit PAX Gold (CoinGecko). Tabelle pro Jahr, Quartals-Textdiagramm, SVG. Bei Fragen nach "Vorhersage/Prognose" liefert das System **keine Vorhersage**, sondern eine **Szenario-Bandbreite** (`scenario`): logarithmische Zufallsbewegung ohne Trend, Schwankung aus den letzten ca. 3 Jahren (Bitcoin: 1 Jahr), Perzentile 5/25/50/75/95 % bis Jahresende. Das ist reine Rechnung, keine Aussage ueber die Zukunft und keine Anlageberatung.
+
 ## Wetter und freie Sprache
 `adc_weather.py "<Ort>" [heute|morgen|uebermorgen|woche]`: Orte ueber Open-Meteo-Geocoding, Vorhersage ueber Open-Meteo (offen, ohne Schluessel); nach aussen gehen nur Ortsname und Koordinaten. `adc_intent.py`: ein **lokales Modell auf dem Host** (Ollama, `gemma4:e4b`, nur T0, nicht ueber den Audit-Pfad der Agenten) ordnet eine freie Anfrage einem erlaubten Aufgabentyp zu (news, report, chart, weather, help) und zieht Ort, Thema, Zeitraum heraus; Antworten werden gegen eine Whitelist geprueft, Unklares wird zu "unsupported"/Hilfe. Der Text des Nutzers wird nie als Befehl ausgefuehrt.
 

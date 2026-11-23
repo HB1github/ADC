@@ -1,5 +1,15 @@
 # Changelog
 
+## Iteration 7 (gemergt, PR #7/#8)
+- Modellwahl je Rolle: Auswahlkriterien vorab festgelegt (`docs/iteration-7/AUSWAHLKRITERIEN.md`), Rollenrunden 1-3 (F2 Quellen, F4 Code, F5 Zahlen), 10 lokale Modelle, Cloud-Referenz (DeepSeek V4 Flash, Gemini 3.8 Flash, Kostendeckel).
+- Bild-Pilot auf EVREN: synthetische Datensaetze v3-v8 (`tools/vision_dataset/`), Zero-Shot-Vision-Basis, Detektions- und Klassifizierungslaeufe, Test-Split lokal per ONNX, Gegenprobe mit realen frei lizenzierten Bildern. Ergebnis: Secret 1-7 % zu niedrig, keine Uebertragung auf reale Bilder; **ADR-0030: kein Bildmodell im Produkt**.
+- ADR-0001 `accepted`; AK-O (Holdout 12/13) als Verfehlung akzeptiert; H6: Erstanker gesetzt (n=83), Key-Rotation, Passkey-Test Pausieren/Fortsetzen; Rollenmodell mit zweitem Konto getestet (viewer/operator), Testkonto entfernt.
+- Passkey-Knopf auf der Seite "ADC Steuerung"; Befund: native Paperclip-Knoepfe umgehen das Gate (akzeptiert).
+- Entscheidungssimulator (Monte Carlo, Spieltheorie), QRS-QAOA-Routing-Prototyp, Erklaerseiten DE/EN/TR, Second-Brain-Index mit Modell/Dimension, ruff-Bereinigung.
+
+## Iteration 6 (gemergt, PR #6)
+- Rollenmodell (ADR-0029): Agentenrollen im Broker erzwungen, Menschenrollen viewer/operator/admin im Plugin (`humanroles.ts`).
+
 ## Iteration 5 (Branch `iteration-4`, offen)
 - Second Brain: Obsidian-Vault in Git (`second-brain/`), Vault-Check (`tests/brain/check_vault.py`, in CI), Indexer `adc-core brain-index` (SQLite, `bge-m3`, klassengefiltert, `secure_delete`), `brain-search`, `brain-forget`, `brain-status`.
 - Broker-Tools `brain.search`/`brain.read` mit Klassengrenze und Audit nur mit Hashes; Container-Test ohne Netz.

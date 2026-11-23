@@ -1,6 +1,6 @@
 # ADC – Agentic Driven Company
 
-Modellunabhängige, multi-agentische Unternehmensplattform mit Human-in-the-Loop (Owner: Hakan). Status: Iteration 7 (Branch `iteration-7-models`; `adc-core`, Paperclip-Plugin mit Audit, Entscheidungen, Steuerung, Agenten und Second Brain, Credential-Broker, Passkey-Freigabe, Rollen, `linear-bridge`, Modellvergleich; Forschung: `services/qrs`, `services/sim`). Abnahmen: [Iteration 5](docs/iteration-5/ABNAHMEPROTOKOLL.md), [Iteration 6](docs/iteration-6/ABNAHMEPROTOKOLL.md), Rollentest [Iteration 7](docs/iteration-7/TESTINSTANZ_ZWEITES_KONTO.md). Lizenz: Apache-2.0.
+Modellunabhängige, multi-agentische Unternehmensplattform mit Human-in-the-Loop (Owner: Hakan). Status: Iteration 7 abgeschlossen und gemergt, Iteration 8 in Arbeit (Branch `iteration-8-plan`, Vorschlag `docs/iteration-8/ITERATION_8_PROMPT.md`; `adc-core`, Paperclip-Plugin mit Audit, Entscheidungen, Steuerung, Agenten und Second Brain, Credential-Broker, Passkey-Freigabe, Rollen, `linear-bridge`, Modellvergleich; Forschung: `services/qrs`, `services/sim`). Abnahmen: [Iteration 5](docs/iteration-5/ABNAHMEPROTOKOLL.md), [Iteration 6](docs/iteration-6/ABNAHMEPROTOKOLL.md), Rollentest [Iteration 7](docs/iteration-7/TESTINSTANZ_ZWEITES_KONTO.md). Lizenz: Apache-2.0.
 
 ## Repo-Struktur
 

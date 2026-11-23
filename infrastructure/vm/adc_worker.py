@@ -23,8 +23,18 @@ SSH = ["ssh", "-i", KEY, "-p", "2223", "-o", "ConnectTimeout=5", "deb@127.0.0.1"
 STATE = Path.home() / "Projekte/adc-research/worker-state.json"
 ROLES = {"research", "qm", "ceo", "project_management"}
 MAX_COMMENT = 12000
-HINT = ("Unterstuetzte Aufgaben: **Nachrichten** (Titel mit 'Nachrichten'), **Recherche: <Thema>** (Rolle research) oder eine Aufgabe "
-        "mit ausfuehrlicher Beschreibung (ab 80 Zeichen), die der Agent bearbeitet.")
+HINT = ("Schreibe einfach, was du moechtest, z. B. 'Wettervorhersage fuer morgen in Muenchen', 'Wichtigste Nachrichten heute', "
+        "'Recherchiere zu Quantencomputing' oder 'Bitcoin Kursverlauf seit 2021' (Rolle research).")
+HELP = """**Das kann ich (lokal, ohne Cloud):**
+
+- **Nachrichten:** "Was sind die wichtigsten Nachrichten heute?" (Tagesschau, DW, BBC, nur Schlagzeilen)
+- **Recherche:** "Recherchiere zu Quantencomputing und KI" (arXiv-Abstracts und Wikipedia, kein Volltext)
+- **Bitcoin-Kurs:** "Bitcoin Kursverlauf 2020 bis 2026" (Tabelle und Diagramm, rechnerisch); Folgefrage "Vergleiche und verifiziere mit anderen Quellen"
+- **Wetter:** "Wettervorhersage fuer morgen in Hamburg" (Open-Meteo, bis 7 Tage)
+- **Text bearbeiten:** Text in die Beschreibung (ab 80 Zeichen), Rolle waehlen: research (zusammenfassen), qm (pruefen), ceo (Entscheidungsvorlage), project_management (Projektstatus)
+
+Formuliere frei in deinen Worten; Nachrichten, Recherche, Kurs und Wetter gehoeren zur Rolle **research**. Ergebnisse sind Entwuerfe."""
+ASK_PLACE = "Fuer welchen Ort soll ich das Wetter abrufen? Antworte einfach mit einem Kommentar, z. B. `Muenchen`."
 
 
 def route(role: str, title: str, description: str, comments: list[str]) -> tuple[str, str]:
@@ -61,7 +71,13 @@ def is_worker_comment(role: str, body: str) -> bool:
 
 
 def handle_followup(task: dict) -> tuple[bool, str]:
-    kind, arg = followup_kind(task["title"], task["comments"])
+    cs = task["comments"]
+    if len(cs) >= 2 and "Fuer welchen Ort" in cs[-2]:  # Antwort auf die Rueckfrage nach dem Ort
+        from adc_weather import weather
+        day = next((d for d in ("uebermorgen", "morgen", "heute", "woche") if d in task["title"].lower().replace("ü", "ue")), "morgen")
+        place = re.sub(r"[^\w .,'-]", "", cs[-1]).strip()[:60]
+        return True, weather(place, day)
+    kind, arg = followup_kind(task["title"], cs)
     if kind == "verify":
         from adc_marketdata import verify  # lokal, ohne Agentenlauf
         y1, y2 = (int(x) for x in arg.split())
@@ -91,17 +107,52 @@ def run_script(name: str, *args: str) -> tuple[int, str, str]:
     return p.returncode, p.stdout, p.stderr
 
 
-def handle(task: dict) -> tuple[bool, str]:
+def dispatch_intent(task: dict, it: dict) -> tuple[bool, str, str] | None:
+    """Fuehrt einen erkannten Aufgabentyp aus (ohne feste Syntax). None = nicht zustaendig."""
+    role, kind = task["role"], it["intent"]
+    if kind in ("help", "unsupported"):
+        return kind == "help", HELP, "done" if kind == "help" else "cancelled"
+    if role != "research":
+        return False, f"Diese Art Aufgabe gehoert zur Rolle **research**; bitte dort zuweisen (aktuell: {role}).\n\n" + HELP, "cancelled"
+    if kind == "weather":
+        if not it.get("location"):
+            return True, ASK_PLACE, "in_progress"
+        from adc_weather import weather
+        return True, weather(it["location"], it.get("day") or ""), "done"
+    if kind == "chart":
+        if (it.get("asset") or "btc") not in ("btc", "bitcoin"):
+            return False, f"Kursdaten kann ich bisher nur fuer **Bitcoin** (BTC/USD). '{it.get('asset')}' ist (noch) nicht eingerichtet.", "cancelled"
+        from adc_marketdata import btc
+        return True, btc(it.get("year_from") or 2020, it.get("year_to") or time.localtime().tm_year)[0], "done"
+    if kind == "news":
+        rc, out, err = run_script("adc-news.sh", "10")
+    else:  # report
+        topic = it.get("topic_en") or task["title"]
+        rc, out, err = run_script("adc-report.sh", topic, topic)
+        m = re.search(r"^Bericht: (.+)$", out, re.MULTILINE)
+        if rc == 0 and m and Path(m.group(1)).is_file():
+            out = Path(m.group(1)).read_text()
+    if rc != 0 or not out.strip():
+        return False, f"Der Lauf ist fehlgeschlagen oder wurde blockiert. Details im Audit. {(out + err).strip()[-200:]}", "cancelled"
+    return True, out.strip(), "done"
+
+
+def handle(task: dict) -> tuple[bool, str, str]:
     kind, arg = route(task["role"], task["title"], task["description"], task["comments"])
     role = task["role"]
     if kind == "unsupported":
-        return False, f"Diese Aufgabe kann ich lokal nicht bearbeiten (Rolle {role}). {HINT}"
+        from adc_intent import (
+            classify,  # freie Sprache: lokales Modell waehlt nur aus erlaubten Aufgabentypen
+        )
+        it = classify(task["title"], task["description"])
+        print(f"  Absicht erkannt: {it}", flush=True)
+        return dispatch_intent(task, it) or (False, HELP, "cancelled")
     if kind == "chart":
         from adc_marketdata import (
             btc,  # lokal: Marktdaten rechnerisch, ohne Agentenlauf
         )
         y1, y2 = (int(x) for x in arg.split())
-        return True, btc(y1, y2)[0]
+        return True, btc(y1, y2)[0], "done"
     if kind == "news":
         rc, out, err = run_script("adc-news.sh", "10")
     elif kind == "report":
@@ -117,8 +168,8 @@ def handle(task: dict) -> tuple[bool, str]:
     if rc != 0 or not out.strip():
         why = "Keine Quellen zum Thema gefunden (arXiv/Wikipedia). " if "Keine Quellen" in out + err else ""
         return False, (f"{why}Der Lauf ist fehlgeschlagen oder wurde blockiert (z. B. Secret-Erkennung). Details im Audit. "
-                       f"Tipp: Ein englisches Stichwort als Thema (`Recherche: quantum machine learning`). Ausgabe: {(out + err).strip()[-200:]}")
-    return True, out.strip()
+                       f"Tipp: Ein englisches Stichwort als Thema (`Recherche: quantum machine learning`). Ausgabe: {(out + err).strip()[-200:]}"), "cancelled"
+    return True, out.strip(), "done"
 
 
 def post(task: dict, ok: bool, text: str, status: str = "") -> None:
@@ -151,10 +202,13 @@ def once() -> int:
         state[task["id"]] = time.strftime("%FT%T")
         save_state(state)
         try:
-            ok, text = handle_followup(task) if follow else handle(task)
+            if follow:
+                (ok, text), status = handle_followup(task), "done"
+            else:
+                ok, text, status = handle(task)
         except (OSError, subprocess.SubprocessError, ValueError) as e:
-            ok, text = False, f"Interner Fehler im Worker: {e}"
-        post(task, ok, text, "done" if follow else "")
+            ok, text, status = False, f"Interner Fehler im Worker: {e}", ""
+        post(task, ok, text, status)
         print(f"  -> {'done' if ok else 'abgelehnt/fehlgeschlagen'}", flush=True)
         n += 1
     return 0

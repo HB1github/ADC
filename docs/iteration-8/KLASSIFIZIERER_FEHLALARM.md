@@ -13,3 +13,6 @@
 **Betrieb:** Neues `adc-core` in der VM installiert (altes: `~/adc-wp1b/bin/adc-core.pre-emphasis-20261123`), Broker neu gestartet, Kette `OK`.
 
 **Grenze:** Andere Formen von Fehlalarmen (z. B. lange Tokens mit Ziffern in Literaturangaben oder Hashes) sind nicht untersucht. Weitere Faelle bitte melden.
+
+## Nachtrag: Fettschrift ueber mehrere Woerter (2026-11-23)
+Schlagzeilen im Nachrichtenueberblick (`**Livestream: Die Nachrichten auf tagesschau24**`) wurden wieder blockiert: Das schliessende `**` haengt am Wort `tagesschau24` (Ziffern, Buchstaben, Sonderzeichen). Korrektur (`strip_bold_edge`): Ein einzelnes `**` am Tokenrand zaehlt nicht, **wenn der Text paarweise `**` enthaelt** (gerade Anzahl). Allein stehendes `Tr0ub4dor**` oder ein Passwort neben echter Fettschrift (ungerade Anzahl) bleibt Secret. Test `multiword_bold_is_not_password_shaped_but_lone_trailing_stars_stay_secret`; fmt/clippy/test gruen; Regression alt/neu auf 1.070 Dev-Faellen: 0 Abweichungen. Altes Programm in der VM: `adc-core.pre-boldedge-20261123`.

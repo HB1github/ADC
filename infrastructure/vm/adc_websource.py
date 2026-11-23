@@ -9,6 +9,7 @@ keine Daten aus ADC. Hoeflich: eigener User-Agent ohne Personenbezug, Pause zwis
 Aufruf:
   adc_websource.py arxiv "quantum machine learning" [--n 6] [--out ORDNER]
   adc_websource.py wikipedia "Quantum machine learning" [--lang en|de] [--out ORDNER]
+  adc_websource.py news [--n 12] [--out ORDNER]       Schlagzeilen aus oeffentlichen RSS-Feeds (Tagesschau, DW, BBC)
 Ausgabe: Pfade der geschriebenen Dateien (eine je Zeile). Standard-Ordner: ~/Projekte/adc-research/quellen/<Zeitstempel>.
 """
 import argparse
@@ -74,6 +75,36 @@ def wikipedia(term: str, lang: str, out: Path) -> list[Path]:
     return paths
 
 
+FEEDS = [  # offizielle RSS-Feeds oeffentlich-rechtlicher Sender; Schlagzeile, Kurztext und Link, keine Volltexte
+    ("tagesschau", "Tagesschau (ARD)", "https://www.tagesschau.de/index~rss2.xml"),
+    ("dw", "Deutsche Welle (DW)", "https://rss.dw.com/rdf/rss-de-all"),
+    ("bbc-world", "BBC News World", "https://feeds.bbci.co.uk/news/world/rss.xml"),
+]
+
+
+def local(tag: str) -> str:
+    return tag.rsplit("}", 1)[-1]
+
+
+def news(n: int, out: Path) -> list[Path]:
+    paths = []
+    for key, name, url in FEEDS:
+        try:
+            root = ET.fromstring(get(url))
+        except (OSError, ET.ParseError) as e:
+            print(f"Hinweis: {name} nicht lesbar ({e})", file=sys.stderr)
+            continue
+        lines = []
+        for it in [e for e in root.iter() if local(e.tag) == "item"][:n]:
+            f = {local(c.tag): " ".join((c.text or "").split()) for c in it}
+            desc = re.sub(r"<[^>]+>", "", f.get("description", ""))[:160]
+            lines.append(f"- **{f.get('title', '?')}** ({(f.get('pubDate') or f.get('date') or '')[:25]}) {desc} <{f.get('link', '')}>")
+        if lines:
+            paths.append(write(out, f"news-{key}", f"Schlagzeilen {name}", name, url,
+                               "Oeffentlicher RSS-Feed; nur Schlagzeilen und Kurztext, Rechte beim Sender", "\n".join(lines)))
+    return paths
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -83,11 +114,18 @@ def main() -> int:
     w = sub.add_parser("wikipedia")
     w.add_argument("term")
     w.add_argument("--lang", default="en", choices=["en", "de"])
-    for s in (a, w):
+    nw = sub.add_parser("news")
+    nw.add_argument("--n", type=int, default=12)
+    for s in (a, w, nw):
         s.add_argument("--out", default="")
     args = ap.parse_args()
     out = Path(args.out) if args.out else Path.home() / "Projekte/adc-research/quellen" / time.strftime("%Y%m%dT%H%M%S")
-    paths = arxiv(args.query, min(max(args.n, 1), 10), out) if args.cmd == "arxiv" else wikipedia(args.term, args.lang, out)
+    if args.cmd == "arxiv":
+        paths = arxiv(args.query, min(max(args.n, 1), 10), out)
+    elif args.cmd == "news":
+        paths = news(min(max(args.n, 1), 20), out)
+    else:
+        paths = wikipedia(args.term, args.lang, out)
     if not paths:
         print("Keine Treffer.", file=sys.stderr)
         return 1

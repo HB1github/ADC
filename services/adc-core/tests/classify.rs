@@ -574,6 +574,23 @@ fn markdown_bold_id_is_not_password_shaped_but_wrapped_password_stays_secret() {
 }
 
 #[test]
+fn multiword_bold_is_not_password_shaped_but_lone_trailing_stars_stay_secret() {
+    for t in [
+        "- **Livestream: Die Nachrichten auf tagesschau24** (Mon, 09 Nov 2026) Aktuelle Meldungen.",
+        "**Mehrere Woerter mit tagesschau24** und **noch ein Satz mit v12b3c4d** folgen.",
+    ] {
+        assert!(classify_rules(t).class < DataClass::Secret, "{t}");
+    }
+    for t in [
+        "Notiz Tr0ub4dor** bitte merken.",
+        "**fett** und danach Tr0ub4dor** merken.",
+        "Notiz **Tr0ub4dor&3x** und **Fett** bitte merken.",
+    ] {
+        assert_eq!(classify_rules(t).class, DataClass::Secret, "{t}");
+    }
+}
+
+#[test]
 fn legal_dispute_and_layoff_plans_are_restricted() {
     for t in [
         "Anwaltliches Schreiben: Unsere Einschaetzung zum Prozessrisiko liegt bei 60 Prozent.",

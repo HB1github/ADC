@@ -31,6 +31,9 @@ Das Skript legt die Dateien als Eingabe des Agenten ab (alte Eingaben wandern na
 ## Recherchebericht in einem Befehl
 `adc-report "Thema" ["Wikipedia-Titel"]`: Quellen holen (arXiv, Wikipedia) -> `research` fasst zusammen -> `qm` prueft die Zusammenfassung gegen die Quellen -> `~/Projekte/adc-research/<thema>-<Zeit>/bericht.md` (Zusammenfassung, Pruefung, Quellenliste). Es ist ein **Entwurf**: Die Pruefung durch `qm` ist ein Hinweisgeber, kein Beweis. In einem Test hat `qm` zunaechst einen Aufsatz statt einer Pruefung geschrieben; der Auftrag wurde geschaerft (Aufgabe wird nach den Dokumenten wiederholt), die Pruefliste ist nun brauchbar, aber kleine Modelle bewerten Abstracts auch mal als "nicht belegt". Immer die Quellen selbst ansehen.
 
+## Nachrichtenueberblick
+`adc-news`: Schlagzeilen von Tagesschau, DW und BBC (RSS), lokal zusammengefasst. Wie bei allen Recherchen: nur Schlagzeilen/Kurztext, Aussagen bei Bedarf in der Quelle nachlesen.
+
 ## Recherche mit oeffentlichen Quellen
 `adc-research "Thema"` holt arXiv-Abstracts und einen Wikipedia-Artikel auf dem Host und laesst `research` sie lokal zusammenfassen (Details und Grenzen: `docs/iteration-8/WEBRECHERCHE.md`).
 

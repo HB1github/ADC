@@ -100,10 +100,27 @@ fn strip_emphasis(t: &str) -> &str {
     }
 }
 
+/// Fettschrift ueber mehrere Woerter: ein einzelnes `**` am Anfang/Ende eines Tokens (nur wenn der Text paarweise `**` enthaelt).
+fn strip_bold_edge(t: &str) -> &str {
+    let t = t.strip_prefix("**").unwrap_or(t);
+    t.strip_suffix("**").unwrap_or(t)
+}
+
 /// Passwortform unabhaengig vom Schluesselwort: >= 8 Zeichen, Buchstabe, Ziffer und Sonderzeichen.
 fn password_shaped(text: &str) -> bool {
+    let paired_bold = {
+        let n = text.matches("**").count();
+        n > 0 && n % 2 == 0
+    };
     text.split(|c: char| c.is_whitespace() || ",;()\"'<>[]{}=".contains(c))
-        .map(|t| strip_emphasis(t.trim_end_matches(['.', ':'])))
+        .map(|t| {
+            let t = strip_emphasis(t.trim_end_matches(['.', ':']));
+            if paired_bold {
+                strip_bold_edge(t)
+            } else {
+                t
+            }
+        })
         .any(|t| {
             t.chars().count() >= 8
                 && t.chars().any(|c| c.is_ascii_digit())

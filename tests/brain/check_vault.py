@@ -52,7 +52,11 @@ def check(vault: Path) -> list[str]:
     stems = {p.stem for p in files} | {str(p.relative_to(vault).with_suffix("")) for p in files}
     for p in files:
         rel = p.relative_to(vault)
-        fm, body = frontmatter(p.read_text(encoding="utf-8"))
+        try:
+            fm, body = frontmatter(p.read_text(encoding="utf-8"))
+        except UnicodeDecodeError as e:
+            problems.append(f"{rel}: kein gueltiges UTF-8 ({e.reason} an Position {e.start})")
+            continue
         if fm is None:
             problems.append(f"{rel}: Frontmatter fehlt")
             continue

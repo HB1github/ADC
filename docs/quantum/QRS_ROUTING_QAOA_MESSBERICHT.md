@@ -22,6 +22,10 @@ Code: `services/qrs/` (`routing.py`, `sweep.py`, `qrs.py`, Tests in `tests/`). B
 | XY-Mixer | 2 | 3,6 ± 0,0 | 0 % | 100 % | 0/5 |
 | XY-Mixer | 3 | 3,6 ± 0,3 | 5,3 % ± 5,1 | 100 % | 0/5 |
 
+**Methode:** Je Mixer und Tiefe Mittelwert und Standardabweichung (ddof=0) über fünf Seeds; pro Seed geht der COBYLA-Start mit der niedrigsten erwarteten Energie ein (`sweep.py`, `routing.solve`). Die Standardabweichung der Wahrscheinlichkeiten ist in Prozentpunkten angegeben. Höchster XY-Mittelwert: 5,33 % ± 5,06 Prozentpunkte (p=3). Rohdaten: `services/qrs/sweep.json` (`P_optimum` = [Mittel, Std]).
+
+**Zufalls-Baselines** (Optimum 2,7): Mittel der Kosten über alle 1024 Bitstrings, X mit One-Hot-Strafe 23,95, XY ohne Strafe 8,95. Der Wert 8,95 ist kein Mittel über gültige Routings (alle Bitstrings, aber ohne Strafe); ein Vergleich gegen gültige Zufallsrouting wäre separat zu berechnen.
+
 ## Befund
 - Der XY-Mixer erzwingt Gültigkeit und liefert Kosten nahe am Optimum (3,6 vs. 2,7), trifft das Optimum aber selten. Bei p=1 und 2 entspricht er der Startverteilung (keine Verbesserung); erst p=3 zeigt Lerneffekt.
 - Mit X-Mixer und Strafe ist QAOA bei 10 Qubits nicht brauchbar (≤ 24 % gültige Zuordnungen).

@@ -1,6 +1,6 @@
 # ADC – Agentic Driven Company
 
-Modellunabhängige, multi-agentische Unternehmensplattform mit Human-in-the-Loop (Owner: Hakan). Status: Iteration 5 (Branch `iteration-4`; `adc-core`, Paperclip-Plugin mit Audit, Entscheidungen, Steuerung, Agenten und Second Brain, Credential-Broker, Passkey-Freigabe). Lizenz: Apache-2.0.
+Modellunabhängige, multi-agentische Unternehmensplattform mit Human-in-the-Loop (Owner: Hakan). Status: Iteration 7 (Branch `iteration-7-models`; `adc-core`, Paperclip-Plugin mit Audit, Entscheidungen, Steuerung, Agenten und Second Brain, Credential-Broker, Passkey-Freigabe, Rollen, `linear-bridge`, Modellvergleich; Forschung: `services/qrs`, `services/sim`). Abnahmen: [Iteration 5](docs/iteration-5/ABNAHMEPROTOKOLL.md), [Iteration 6](docs/iteration-6/ABNAHMEPROTOKOLL.md), Rollentest [Iteration 7](docs/iteration-7/TESTINSTANZ_ZWEITES_KONTO.md). Lizenz: Apache-2.0.
 
 ## Repo-Struktur
 
@@ -13,9 +13,9 @@ Modellunabhängige, multi-agentische Unternehmensplattform mit Human-in-the-Loop
 | `AGENTS/` | Agentenrollen (YAML + Tabelle) |
 | `SECURITY/` | Policies, Threat Models, Berechtigungsmatrix |
 | `docs/` | Dokumentation, Iteration-0-Ergebnisse |
-| `infrastructure/` | Infrastruktur und Betrieb (Platzhalter) |
-| `services/` | Eigene Dienste, z. B. `adc-core` (Platzhalter) |
-| `apps/` | Oberflächen/Plugins (Platzhalter) |
+| `infrastructure/` | Infrastruktur und Betrieb (VM, Agenten-Skripte) |
+| `services/` | `adc-core` (Rust), `linear-bridge`, `qrs` und `sim` (Forschung) |
+| `apps/` | Paperclip-Plugin `paperclip-plugin-adc` |
 | `tests/` | Tests (Benchmarks, Schema, Vault-Check) |
 | `second-brain/` | Obsidian-Vault (Markdown in Git, Dummy-Inhalte), siehe `second-brain/README.md` |
 | `CODEOWNERS`, `LICENSE` | Zuständigkeit, Apache-2.0 |

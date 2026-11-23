@@ -155,10 +155,10 @@ def audit(event: str, actor: str, payload: dict) -> bool:
 
 
 @contextmanager
-def intent_audit_env():
+def intent_audit_env(run_id: str):
     """Der Intent-Router laeuft im Worker-Prozess: Audit-Umgebung nur fuer diesen Modellaufruf setzen."""
     keys = {"ADC_AUDIT_DB": AUDIT_DB, "ADC_AUDIT_KEY_FILE": AUDIT_KEY, "ADC_CORE_BIN": str(CORE_VM),
-            "ADC_AGENT": "worker:intent"}
+            "ADC_AGENT": "worker:intent", "PAPERCLIP_RUN_ID": run_id}
     old = {k: os.environ.get(k) for k in keys}
     os.environ.update(keys)
     try:
@@ -301,7 +301,7 @@ def handle(task: dict) -> tuple[bool, str, str]:
         from adc_intent import (
             classify,  # freie Sprache: lokales Modell waehlt nur aus erlaubten Aufgabentypen
         )
-        with intent_audit_env():  # Modellaufruf des Intent-Routers signiert protokollieren
+        with intent_audit_env(task["identifier"]):  # Modellaufruf des Intent-Routers signiert protokollieren
             it = classify(task["title"], task["description"])
         print(f"  Absicht erkannt: {it}", flush=True)
         return dispatch_intent(task, it) or (False, HELP, "cancelled")

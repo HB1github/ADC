@@ -1,0 +1,39 @@
+# Erste echte Aufgaben an ADC-Agenten (Stand 2026-11-23)
+
+Kurzanleitung fuer den Einstieg. Alle Agenten laufen lokal (T0, Ollama), mit Rollenpruefung ueber den Broker, Datenklassen-Erkennung und signiertem Audit.
+
+## Voraussetzungen
+- VM laeuft: `./infrastructure/vm/adc-up.sh` (startet auch den Broker; Ausgabe zeigt `[ok] Broker`).
+- Neue Agenten `ceo` und `project_management`: Antraege sind gestellt, **du musst sie freigeben** (Paperclip, Tunnel `ssh -i ~/.ssh/adc_vm_key -L 3100:127.0.0.1:3100 -p 2223 deb@127.0.0.1`, Browser `http://localhost:3100`, Bereich fuer Freigaben/Approvals bzw. Inbox). Erst danach lassen sie sich starten. `research` und `qm` laufen bereits.
+
+## Einen Auftrag geben
+```
+./infrastructure/vm/adc-task.sh <research|qm|ceo|project_management> datei1.md [datei2.md ...]
+```
+Das Skript legt die Dateien als Eingabe des Agenten ab (alte Eingaben wandern nach `~/adc-wp6/inputs-archiv/`), startet den Lauf und gibt das Ergebnis aus. Ergebnisse liegen in der VM unter `~/adc-wp6/out/`.
+
+| Rolle | Modell (ADR-0031) | Aufgabe |
+|---|---|---|
+| research | qwen3.5:4b | Dokumente zusammenfassen, Quelle je Aussage |
+| qm | gemma4:e4b | Quellenangaben und Widersprueche pruefen |
+| ceo | gemma4:e4b | Entscheidungsvorlage: Kernaussage, Optionen, Risiken, Empfehlung |
+| project_management | gemma4:e4b | Projektstatus: erledigt, offen, Risiken, naechste Schritte |
+
+## Was der Agent tut und was nicht
+- Liest nur die uebergebenen Markdown-Dateien (bis 10, je 4.000 Zeichen) plus Treffer aus dem Second Brain, soweit die Rolle `brain.search` darf (`research`, `qm`; `ceo`/`project_management` nicht, ihre Suche wird vom Broker abgelehnt und im Audit vermerkt).
+- Bewertet die Datenklasse des gesamten Prompts. **Secret wird blockiert** (`blocked_secret`), eine nicht bestimmbare Klasse ebenfalls (fail-closed). Alles nur lokal.
+- Antwort auf ca. 600 Token begrenzt (`ADC_NUM_PREDICT`). Keine Tools, kein Schreiben ins Second Brain, kein Internet.
+- Nur synthetische oder freigegebene Inhalte eingeben. Die Qualitaet ist auf Dev-Saetzen gemessen (ADR-0031), nicht auf deinen echten Dokumenten: Ergebnisse immer pruefen, besonders Zahlen und Quellenangaben.
+
+## Pruefen
+- Audit der letzten Laeufe (VM): `ssh -i ~/.ssh/adc_vm_key -p 2223 deb@127.0.0.1 '~/adc-wp1b/bin/adc-core audit-export --db ~/adc-wp1b/run/audit.db --pubkey-file ~/adc-wp1b/run/audit.pub --limit 12'`
+- Oder im Browser: Seite "ADC Audit & Sicherheit" und "ADC Agenten".
+- Pausieren geht ohne Token, Fortsetzen nur mit Passkey (Seite "ADC Agenten").
+
+## Wenn etwas nicht klappt
+| Meldung / Symptom | Ursache |
+|---|---|
+| Kein Ergebnis nach 5 Minuten | Lauf blockiert (Secret) oder Fehler; Audit ansehen, Agent evtl. pausiert/nicht freigegeben |
+| Agent `ceo`/`project_management` startet nicht | Einstellungsantrag noch nicht vom Board freigegeben |
+| `denied:tool_not_in_role` im Audit bei `ceo`/`project_management` | erwartet, die Rolle darf `brain.search` nicht |
+| Broker fehlt | `ssh ... 'bash ~/adc-wp1b/infrastructure/vm/adc-broker.sh start'` |

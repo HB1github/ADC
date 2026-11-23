@@ -1,6 +1,6 @@
 # ADR-0031: Modellwahl je Rolle (Entwurf)
 
-- Status: `proposed` (Entscheidung steht bei Hakan aus)
+- Status: `accepted` (Hakan, 2026-11-23: Option B)
 - Verantwortlicher (Entscheider): Hakan
 - Datum: 2026-11-23
 
@@ -42,4 +42,4 @@ Kurzlauf statt 60-Minuten-Gate (Zeit); Rohdaten `~/Projekte/adc-model-bench/daue
 Hinweis: Die VRAM-Zahl am Ende des Soak-Laufs (`ps_end`) ist unbrauchbar, weil das Modell dort schon entladen wird; massgeblich sind die Werte aus Runde 3. Grenze: 5 Minuten sind kein Beleg fuer Dauerbetrieb ueber Stunden (Hitze, Speicherfragmentierung); der 60-Minuten-Lauf (`--minutes 60`) bleibt [OFFEN].
 
 ## 6. Entscheidung
-Offen.
+Angenommen durch Hakan (2026-11-23): **Option B**. `gemma4:e4b` (ceo, project_management, qm, admin_security, operations), `qwen3.5:4b` (development, testing_simulation, research_innovation), `gemma4:12b` (finance_controlling). `second_brain_knowledge`: kein Modell erfuellt das Quellen-Kriterium, Betrieb nur mit Quellenpflicht und menschlicher Pruefung. Nur lokal (T0). Der 60-Minuten-Dauerlauf bleibt offen.

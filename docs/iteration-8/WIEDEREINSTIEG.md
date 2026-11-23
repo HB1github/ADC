@@ -1,37 +1,45 @@
 # Wiedereinstieg in ADC
 
-## Stand (2026-11-23, nach Merge)
+## Stand (2026-11-24)
 
-- Iteration 8 ist gemergt: [PR #32](https://github.com/HB1github/ADC/pull/32) als Squash auf `main`, HEAD `2921328`. Arbeitsbaum sauber.
-- Die PRs #28–#31 (Worker-Dienst, Ethereum/Silber, Folgefragen, Linear-Bridge im Betrieb) waren vollständig in #32 enthalten und sind geschlossen.
-- Remote-Branches `iteration-8-*` und der lokale Branch `iteration-8-integration-lokal` sind gelöscht; lokal und remote existiert nur noch `main`.
-- Altfall `HAK-5` ist erledigt: Status `Rejected`, Label `hitl:rejected`. Die Bridge meldet `{"awaiting_hitl": [], "anomalies": []}`; `bridge-alerted.json` ist geleert (Backup `bridge-alerted.json.bak`), damit eine spätere Wiederholung wieder gemeldet würde.
-- Lokale Prüfung ist grün (Rust in der VM `~/adc-build-it8`, Python im Host-`.venv`): `cargo fmt`/`clippy`/`test`, `ruff`, 37 Tests + 38 Subtests, Rollen-Check, Vault-Check, beide BPMN.
+- Iteration 8 ist gemergt ([PR #32](https://github.com/HB1github/ADC/pull/32), Squash `2921328`). Danach acht Commits, HEAD **`72e4264`**, Arbeitsbaum sauber, nur `main` lokal und remote.
+- Alle Prüfungen grün, gebündelt über `tools/ci-local.sh`: Rust in der VM (79 Tests, `fmt`/`clippy -D warnings`), Python 77 Tests + 1 übersprungen (E2E braucht Paperclip-Umgebung), Rollen-Check, Vault-Check, beide BPMN.
+- **Runtime angeglichen:** `~/adc-wp1b/bin/adc-core` = VM-Build = `target/debug/adc-core` (sha256 `24880b55`), Backup `adc-core.pre-sync-20261123`. Audit-Kette `OK: 571 entries verified`.
+- **Beide Durchsetzungslücken sind geschlossen** (nachgewiesen, nicht nur behauptet):
+  - *Broker:* läuft mit `roles_file`, alle vier Agenten tragen `ADC_BRAIN_SOCKET`/`ADC_ROLES_FILE` in ihrer `adapterConfig`. Am laufenden Socket abgelehnt: `class_exceeds_role`, `tool_not_in_role`, `role_inactive`, `role_unknown`, `role_missing`. Ein `ceo`-Lauf erzeugte `broker_call deny tool_not_in_role` mit der `run_id` des Laufs.
+  - *Worker-Audit:* `adc_intent.py` schreibt `model_call`, `adc_worker.py` schreibt `worker_run_start`/`worker_run_end` (fail-closed: Aufgabe bleibt offen, wenn das Audit nicht erreichbar ist). Live belegt mit ADC-28 und ADC-29; die `run_id` wird seit `bf626ca` durchgereicht.
+- **ADR-0031 `accepted`, Nachtrag Router-Default:** Klassifizierer und Probes laufen mit `gemma4:e4b` statt `qwen3.5:9b` (`e11fed3`). Grund: `qwen3.5:9b` ist kein Modell der Option B und erzwang bei `MAX_LOADED_MODELS=1` einen Modellwechsel gegen das Rollenmodell.
+- **Neu:** `adc-core classify-rules` (Regelprüfung ohne Audit-DB/Modell), `tools/ci-local.sh` (lokale CI inkl. Rust in der VM), Skill `adc-betrieb` und Subagent `adc-review` unter `.opencode/`.
+- Altfall `HAK-5` erledigt (Status `Rejected`, Label `hitl:rejected`); `bridge-alerted.json` geleert, Backup `.bak`.
+- ROADMAP/ARCHITECTURE stehen auf aktiv, das [Abnahmeprotokoll](ABNAHMEPROTOKOLL.md) ist nachgezogen.
 
 ## Offen: GitHub-CI
 
-Alle zwölf Checks an #32 waren rot, **ohne Testergebnisse** – GitHub blockierte die Jobs vor dem Start wegen Abrechnung/Ausgabenlimit. Das Repo ist privat, Plan GitHub Free (2.000 Minuten bzw. 12 USD Compute pro Monat). Der Zähler springt zum Beginn des Abrechnungszeitraums zurück, bei Free-Personal-Accounts am **1. des Monats 00:00 UTC** (also 2026-12-01 01:00 Berlin). Das exakte Datum steht oben auf <https://github.com/settings/billing/summary> ("Included usage will reset on ...").
-
-Der Merge war ohne Branch-Schutz möglich, weil GitHub Free keinen für private Repos anbietet. Nach dem Reset die Checks auf `main` nachziehen:
+Die Checks liefen seit PR #32 nicht, weil GitHub die Jobs vor dem Start wegen Abrechnung/Ausgabenlimit blockierte (privates Repo, Free-Plan, 2.000 Minuten). Der Zähler springt am **1. des Monats 00:00 UTC** zurück (2026-12-01 01:00 Berlin); exaktes Datum auf <https://github.com/settings/billing/summary>. Danach auf `main` nachziehen:
 
 ```bash
 gh run list --branch main --limit 5
 gh run rerun <run_id> --failed   # oder einen neuen Commit anstoßen
 ```
 
-## Nächster Block
+Bis dahin ersetzt `tools/ci-local.sh` den Lauf. `infrastructure/vm` ist jetzt auch in der CI (`54486a0`) – vorher liefen 40 Tests dort nie.
 
-Zwei offene Durchsetzungslücken, beide aus dem Abnahmeprotokoll:
+## Nächster Block (Vorschlag)
 
-1. **Broker im Paperclip-Betrieb** – `roles_file` ist im laufenden Betrieb nicht gesetzt; die Rollen werden bisher nur im Plugin und im Broker-Test erzwungen.
-2. **Worker an das Agenten-Audit** anschließen – `adc-worker` und der Intent-Router laufen auf dem Host direkt gegen Ollama und erzeugen keine `run_start`/`model_call`-Einträge.
+Keine Durchsetzungslücke mehr offen; die Kandidaten sind Doku und Restpunkte:
 
-Beides braucht eine Architekturentscheidung durch Hakan.
+1. **Terminal-Token-Test (H6)** – Hakans eigener Schritt mit seinem Schlüssel, letzter offener Punkt aus AK-R.
+2. **Holdout gegen die volle Pipeline** – die 97,1 % für `gemma4:e4b` stammen aus dem F1-Screening, nicht aus Regeln + Probes + Modell. Das ist der saubere Abschluss von AK-O.
+3. **Doku-Drift** – `infrastructure/vm/README.md` nennt noch `qwen3.5:9b` in der Agententabelle und schreibt von `10.0.2.2` statt `10.0.2.100`.
+4. **Budget je Rolle** – bleibt sinnlos, solange `EXTERNAL_TIERS_ACTIVE = false`; erst mit externen Tiers anfangen.
+
+Nichts davon braucht eine Architekturentscheidung; die nächste Iteration (Thema/Umfang) entscheidet Hakan.
 
 ## Umgebung (Merken)
 
-- Host: Debian, kein `cargo`. Python-Prüfungen mit `./.venv/bin/python` (gitignoriert) und `ADC_CORE_BIN=$PWD/target/debug/adc-core`; die Binärdatei ist eine Kopie aus der VM.
-- Rust: nur in der VM (`cargo 1.100.0`). Prüflauf:
+- Host: Debian, kein `cargo`. Python mit `./.venv/bin/python` und `ADC_CORE_BIN=$PWD/target/debug/adc-core` (Kopie aus der VM, nach Rust-Änderungen neu holen).
+- Alles prüfen: `tools/ci-local.sh` (Rust in der VM + Python); nur Python: `tools/ci-local.sh python`.
+- Rust direkt in der VM:
 
 ```bash
 rsync -a --exclude target --exclude .git --exclude .venv --exclude __pycache__ \
@@ -42,7 +50,8 @@ ssh -i ~/.ssh/adc_vm_key -p 2223 deb@127.0.0.1 \
 ```
 
 - QEMU: `/home/hb/adc-vm.qcow2` (Symlink auf `/home/hb/VMs/adc-vm.qcow2`), `restrict=on`, SSH `:2223`, Ollama über `guestfwd 10.0.2.100:11434`.
-- Host-Dienste `adc-worker.service` und `adc-bridge.service` sind aktiv; ihre Umgebungsvariablen stehen in den Units unter `~/.config/systemd/user/`, Schlüssel in `~/adc-secrets`. In der Shell ist davon nichts exportiert.
-- Die lokale `QuantumAI.pdf` bleibt unversioniert und ist jetzt in `.gitignore` eingetragen.
+- Host-Dienste `adc-worker.service` und `adc-bridge.service` sind aktiv; ihre Umgebungsvariablen stehen in den Units unter `~/.config/systemd/user/`, Schlüssel in `~/adc-secrets`. In der Shell ist davon nichts exportiert, die Units sind die Env-Quelle (`%h` ersetzen).
+- Deploy: Backup nach `~/adc-wp1b/bin/adc-core.pre-sync-<datum>`, dann `install`, Hash vergleichen, Broker neu starten – Rezept in der Skill `adc-betrieb`.
+- Die lokale `QuantumAI.pdf` bleibt unversioniert (`.gitignore`).
 
-Weitere Details stehen im [Abnahmeprotokoll](ABNAHMEPROTOKOLL.md), im [Betriebseinstieg](ERSTE_AUFGABE.md) und in der [Bridge-Dokumentation](../../services/linear-bridge/README.md).
+Weitere Details im [Abnahmeprotokoll](ABNAHMEPROTOKOLL.md), im [Betriebseinstieg](ERSTE_AUFGABE.md) und in der [Bridge-Dokumentation](../../services/linear-bridge/README.md).

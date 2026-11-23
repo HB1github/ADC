@@ -1,4 +1,4 @@
-# Abnahmeprotokoll Iteration 8 (Stand 2026-11-23, autonom erstellt)
+# Abnahmeprotokoll Iteration 8 (Stand 2026-11-23 Nacht)
 
 Ampel: erfuellt / teilweise / nicht erfuellt / zurueckgestellt. Befunde ehrlich, keine Schwellen veraendert.
 
@@ -7,13 +7,20 @@ Ampel: erfuellt / teilweise / nicht erfuellt / zurueckgestellt. Befunde ehrlich,
 | AK-P | ADR "Modellwahl je Rolle" mit Messbelegen, Dauerlast dokumentiert | **erfuellt** (mit Rest) | `DECISIONS/ADR-0031-modellwahl-je-rolle.md` (`accepted`, Option B); Dauerlast: `gemma4:e4b` 60 min (300 Anfragen, 0 Fehler, stabil), `qwen3.5:4b`/`gemma4:12b` nur 5 min; `second_brain_knowledge` ohne Modell |
 | AK-Q | Rollen-/Budgetgrenzen in Tests nachgewiesen | **teilweise** | Rollen im Betrieb nachgewiesen (`BETRIEB_BROKER.md`: unbekannt/inaktiv/ohne Rolle/ohne Tool/zu hohe Klasse abgelehnt, echte Paperclip-Laeufe `research`/`qm` ueber den Broker, Kette `OK: 155`); Budget zurueckgestellt (externe Tiers aus, keine Kostenerfassung) |
 | AK-R | CI gruen auf `main`; offene Punkte aus Iteration 7 abgearbeitet oder entschieden | **erfuellt** (mit Rest) | CI `main`: `ci` und `secret-scan` success; Passkey/Aufraeumen/H6 erledigt; Rest: gitleaks-Fingerprint, HITL-Terminal-Token-Test (Hakan), npm-Lizenzen transitiv |
+| AK-S | Echtbetrieb: Aufgaben im Browser (Paperclip) werden lokal bearbeitet, Ergebnis als Kommentar | **erfuellt** (Prototyp) | Worker `adc-worker`, Aufgabentypen in `ERSTE_AUFGABE.md`; End-to-End mit ADC-3 bis ADC-25 (Nachrichten, Recherche-Bericht, Bitcoin/Gold mit Gegenpruefung, Wetter, eigene Links, Anhaenge/Projektpfade, freie Sprache, Rueckfragen); VM bleibt ohne Internet |
+| AK-T | Fehlalarme der Klassifizierung ohne Schwaechung der Sicherheit behoben | **erfuellt** | `KLASSIFIZIERER_FEHLALARM.md`: 3 Korrekturen (Fettschrift, mehrwortige Fettschrift, "secretary"); Regression 1.070 Dev-Faelle 0 Abweichungen; 506 Zeilen oeffentlicher Text 0 Treffer; Tests |
 | AK-O | nur falls WP3 | **nicht gewaehlt** | AK-O bleibt als Verfehlung akzeptiert |
 
-## Umgesetzt
+## Umgesetzt (Nachtrag, 2026-11-23 abends/nachts)
+Broker im Betrieb mit Rollenpruefung (`BETRIEB_BROKER.md`); Agenten research/qm/ceo/project_management; Host-Worker mit freier Sprache (lokales Modell, Whitelist), Nachrichten (RSS), Recherche (arXiv/Wikipedia), Bitcoin/Gold (offene Daten, rechnerisch, Szenario statt Prognose), Wetter (Open-Meteo), eigene Links, Anhaenge (Bild/PDF/Text) und Projektpfade (Sperrliste), Folgefragen/Rueckfragen; Websuche per Brave **nicht in Betrieb** (Schluessel ungueltig, Karte noetig; harte Limits eingebaut).
+
+**Ehrliche Grenzen:** Prototyp (eine Aufgabe nach der anderen); Qualitaet kleiner lokaler Modelle, Materialfragen mit `gemma4:12b`; Ergebnisse sind Entwuerfe; native Paperclip-Knoepfe umgehen das Passkey-Gate (akzeptiert); Worker und Intent-Router laufen auf dem Host direkt gegen Ollama, nicht ueber den Agenten-Audit; Anhaenge: nur bis 3 pro Aufgabe, 9 Abschnitte.
+
+## Umgesetzt (Anfang)
 WP1 (ADR-Entwurf + Dauerlast), WP5 (CHANGELOG/README, Lizenz-Rest der Paperclip-Pakete: alle MIT), WP4 (Luecke dokumentiert).
 
 ## Offen fuer Hakan
 1. ADR-0031 `accepted`? (Option B empfohlen: `gemma4:e4b`, `qwen3.5:4b`, `gemma4:12b`.)
 2. Budget je Rolle: erst sinnvoll, wenn externe Tiers aktiviert werden (Cloud nur Public/synthetisch, Kosten nur auf Hakans Wort).
 3. Optional: 60-Minuten-Dauerlast; neuer Ansatz AK-O mit Holdout 14 (WP3); gitleaks-Fingerprint; Terminal-Token-Test.
-4. Merge des Branches `iteration-8-plan` (PR).
+4. Alte, gemergte Remote-Branches loeschen (nur auf dein Wort); Linear-Bridge in den Betrieb; Brave-Schluessel (Karte noetig) oder weiter ohne allgemeine Websuche; Worker als Dauerdienst (systemd) statt Hintergrundprozess.

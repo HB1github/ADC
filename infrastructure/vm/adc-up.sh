@@ -37,6 +37,9 @@ case "$b" in *gestartet*|*laeuft*) ok "Broker: $b";; *) bad "Broker: $b";; esac
 v=$("${SSH[@]}" '~/adc-wp1b/bin/adc-core verify --db ~/adc-wp1b/run/audit.db --pubkey-file ~/adc-wp1b/run/audit.pub 2>&1 | tail -1')
 case "$v" in OK*) ok "Audit-Kette: $v";; *) bad "Audit-Kette: $v";; esac
 
+w=$(bash "$(dirname "$0")/adc-worker.sh" start 2>&1 | tail -1)
+case "$w" in *gestartet*|*laeuft*) ok "Worker (Paperclip-Aufgaben): $w";; *) bad "Worker: $w";; esac
+
 echo
 echo "Tunnel (eigenes Terminal, offen lassen):"
 echo "  ssh -i $KEY -L 3100:127.0.0.1:3100 -p 2223 deb@127.0.0.1"

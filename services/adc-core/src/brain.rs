@@ -58,9 +58,30 @@ fn open_index(path: &Path) -> Result<Connection, BrainError> {
          CREATE TABLE IF NOT EXISTS chunks (id INTEGER PRIMARY KEY, path TEXT NOT NULL, ord INTEGER NOT NULL,
             heading TEXT NOT NULL, text TEXT NOT NULL, class TEXT NOT NULL, class_rank INTEGER NOT NULL, emb BLOB NOT NULL);
          CREATE INDEX IF NOT EXISTS chunks_path ON chunks(path);
-         CREATE TABLE IF NOT EXISTS report (id INTEGER PRIMARY KEY CHECK (id = 1), ts INTEGER NOT NULL, body TEXT NOT NULL);",
+         CREATE TABLE IF NOT EXISTS report (id INTEGER PRIMARY KEY CHECK (id = 1), ts INTEGER NOT NULL, body TEXT NOT NULL);
+         CREATE TABLE IF NOT EXISTS meta (id INTEGER PRIMARY KEY CHECK (id = 1), model TEXT NOT NULL, dim INTEGER NOT NULL);",
     )?;
     Ok(conn)
+}
+
+fn read_meta(conn: &Connection) -> Option<(String, usize)> {
+    conn.query_row("SELECT model, dim FROM meta WHERE id = 1", [], |r| {
+        Ok((r.get::<_, String>(0)?, r.get::<_, i64>(1)? as usize))
+    })
+    .ok()
+}
+
+fn has_chunks(conn: &Connection) -> bool {
+    conn.query_row("SELECT 1 FROM chunks LIMIT 1", [], |_| Ok(()))
+        .is_ok()
+}
+
+/// Modell, mit dem der Index gebaut wurde (`None`: leer oder Altindex ohne Metadaten).
+pub fn index_model(index: &Path) -> Option<String> {
+    if !index.exists() {
+        return None;
+    }
+    read_meta(&open_index(index).ok()?).map(|m| m.0)
 }
 
 struct Note<'a> {
@@ -170,6 +191,20 @@ pub fn index_vault(
     signer: &dyn AuditSigner,
 ) -> Result<IndexReport, BrainError> {
     let conn = open_index(index)?;
+    let mut meta = read_meta(&conn);
+    match &meta {
+        Some((m, _)) if m != model => {
+            return Err(BrainError(format!(
+                "index_model_mismatch: Index nutzt '{m}', angefragt '{model}'; Neuaufbau noetig (--rebuild)"
+            )))
+        }
+        None if has_chunks(&conn) => {
+            return Err(BrainError(
+                "index_no_metadata: Altindex ohne Modellangabe; Neuaufbau noetig (--rebuild)".into(),
+            ))
+        }
+        _ => {}
+    }
     let mut files = vec![];
     collect(vault, vault, &mut files)?;
     let mut rep = IndexReport::default();
@@ -199,6 +234,22 @@ pub fn index_vault(
                     let emb = client
                         .embed(model, &chunk)
                         .map_err(|e| BrainError(format!("embed: {e:?}")))?;
+                    match meta.as_ref().map(|m| m.1) {
+                        Some(d) if d != emb.len() => {
+                            return Err(BrainError(format!(
+                                "index_dim_mismatch: Index {d}, Embedding {}",
+                                emb.len()
+                            )))
+                        }
+                        Some(_) => {}
+                        None => {
+                            tx.execute(
+                                "INSERT INTO meta (id, model, dim) VALUES (1, ?1, ?2)",
+                                params![model, emb.len() as i64],
+                            )?;
+                            meta = Some((model.to_string(), emb.len()));
+                        }
+                    }
                     tx.execute(
                         "INSERT INTO chunks (path, ord, heading, text, class, class_rank, emb) VALUES (?1,?2,?3,?4,?5,?6,?7)",
                         params![rel, i as i64, heading, chunk, class.as_str(), class as i64, blob(&emb)],
@@ -254,12 +305,48 @@ fn cosine(a: &[f32], b: &[f32]) -> f32 {
     }
 }
 
+/// Baut den Index komplett neu (auch mit anderem Modell) in eine Nachbardatei und ersetzt den alten erst nach Erfolg
+/// per Umbenennung (gleiches Dateisystem). Bei Fehler bleibt der bisherige Index unveraendert. Zugriffe waehrend des
+/// Austauschs sind vom Betreiber zu pausieren.
+pub fn rebuild_vault(
+    vault: &Path,
+    index: &Path,
+    client: &dyn LlmClient,
+    model: &str,
+    log: &AuditLog,
+    signer: &dyn AuditSigner,
+) -> Result<IndexReport, BrainError> {
+    let mut name = index.as_os_str().to_owned();
+    name.push(".new");
+    let tmp = std::path::PathBuf::from(name);
+    let _ = std::fs::remove_file(&tmp);
+    let built = index_vault(vault, &tmp, client, model, log, signer).and_then(|rep| {
+        let conn = open_index(&tmp)?;
+        if has_chunks(&conn) && read_meta(&conn).is_none() {
+            return Err(BrainError(
+                "index_no_metadata: Neuaufbau unvollstaendig".into(),
+            ));
+        }
+        Ok(rep)
+    });
+    match built {
+        Ok(rep) => {
+            std::fs::rename(&tmp, index)?;
+            Ok(rep)
+        }
+        Err(e) => {
+            let _ = std::fs::remove_file(&tmp);
+            Err(e)
+        }
+    }
+}
+
 /// Aehnlichkeitssuche; Treffer hoeherer Klasse als `max_class` werden nie geladen.
 #[allow(clippy::too_many_arguments)]
 pub fn search(
     index: &Path,
     client: &dyn LlmClient,
-    model: &str,
+    expected_model: Option<&str>,
     query: &str,
     max_class: DataClass,
     k: usize,
@@ -267,9 +354,36 @@ pub fn search(
     signer: &dyn AuditSigner,
 ) -> Result<Vec<Hit>, BrainError> {
     let conn = open_index(index)?;
+    let (model, dim) = match read_meta(&conn) {
+        Some(m) => m,
+        None if has_chunks(&conn) => {
+            return Err(BrainError(
+                "index_no_metadata: Altindex ohne Modellangabe; Neuaufbau noetig".into(),
+            ))
+        }
+        None => (
+            expected_model
+                .ok_or_else(|| {
+                    BrainError("index_no_model: Index leer, kein Modell angegeben".into())
+                })?
+                .to_string(),
+            0,
+        ),
+    };
+    if let Some(e) = expected_model.filter(|e| *e != model) {
+        return Err(BrainError(format!(
+            "index_model_mismatch: Index nutzt '{model}', angefragt '{e}'"
+        )));
+    }
     let q = client
-        .embed(model, query)
+        .embed(&model, query)
         .map_err(|e| BrainError(format!("embed: {e:?}")))?;
+    if dim != 0 && q.len() != dim {
+        return Err(BrainError(format!(
+            "index_dim_mismatch: Index {dim}, Anfrage {}",
+            q.len()
+        )));
+    }
     let mut stmt =
         conn.prepare("SELECT path, heading, text, class, emb FROM chunks WHERE class_rank <= ?1")?;
     let mut hits: Vec<Hit> = stmt

@@ -25,6 +25,9 @@ Das Skript legt die Dateien als Eingabe des Agenten ab (alte Eingaben wandern na
 - Antwort auf ca. 600 Token begrenzt (`ADC_NUM_PREDICT`). Keine Tools, kein Schreiben ins Second Brain, kein Internet.
 - Nur synthetische oder freigegebene Inhalte eingeben. Die Qualitaet ist auf Dev-Saetzen gemessen (ADR-0031), nicht auf deinen echten Dokumenten: Ergebnisse immer pruefen, besonders Zahlen und Quellenangaben.
 
+## Recherche mit oeffentlichen Quellen
+`adc-research "Thema"` holt arXiv-Abstracts und einen Wikipedia-Artikel auf dem Host und laesst `research` sie lokal zusammenfassen (Details und Grenzen: `docs/iteration-8/WEBRECHERCHE.md`).
+
 ## Antwortqualitaet (Beispiel aus dem Test)
 Lokale Modelle ordnen nicht immer richtig ein: `project_management` listete einen **geplanten** Pilotstart (3. Dezember) unter "Erledigt". Ergebnisse deshalb immer gegenlesen, besonders Einordnungen, Zahlen und Quellen.
 

@@ -13,6 +13,13 @@ class T(unittest.TestCase):
         self.assertEqual(route("research", "Recherche: quantum machine learning", "", []), ("report", "quantum machine learning"))
         self.assertEqual(route("research", "Bericht - post-quantum cryptography", "", [])[0], "report")
 
+    def test_chart_task_and_title_cleanup(self):
+        self.assertEqual(route("research", "Bitcoin Preis Diagramm 2020-2026", "", []), ("chart", "2020 2026"))
+        self.assertEqual(route("research", "Recherche: Historical BTC Preis Diagramm 2021 bis 2024, Assignee research", "", []),
+                         ("chart", "2021 2024"))
+        self.assertEqual(route("research", "Recherche: quantum machine learning, Assignee research", "", []),
+                         ("report", "quantum machine learning"))
+
     def test_news_only_for_research(self):
         self.assertEqual(route("qm", "Nachrichten pruefen", "", [])[0], "unsupported")
 

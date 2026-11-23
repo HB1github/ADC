@@ -7,11 +7,12 @@ Kurzanleitung fuer den Einstieg. Alle Agenten laufen lokal (T0, Ollama), mit Rol
 
 | Aufgabe anlegen als | Was passiert |
 |---|---|
+| Rolle `research`, Titel mit "Bitcoin"/"BTC" und "Preis/Kurs/Diagramm" (z. B. `Bitcoin Preis Diagramm 2020-2026`) | Jahrestabelle (Beginn, Ende, Aenderung, Tief, Hoch) und Quartals-Textdiagramm im Kommentar, SVG-Diagramm als Datei auf dem Host (`~/Projekte/adc-research/marktdaten/`). **Rechnerisch aus Blockchain.com-Daten, ohne Sprachmodell**, keine Anlageberatung |
 | Rolle `research`, Titel mit "Nachrichten" | Schlagzeilen (Tagesschau, DW, BBC) und Zusammenfassung wie `adc-news` |
 | Rolle `research`, Titel `Recherche: <Thema>` | Bericht wie `adc-report` (Quellen, Zusammenfassung, qm-Pruefung) |
 | beliebige Rolle, Beschreibung ab 80 Zeichen | der Agent bearbeitet den Text der Beschreibung (research: zusammenfassen, qm: pruefen, ceo: Entscheidungsvorlage, project_management: Projektstatus) |
 
-In Paperclip: *New task*, Titel und Beschreibung eintragen, bei **Assignee** den Agenten waehlen. Kommentare erscheinen unter dem Board-Konto und tragen den Rollennamen im Text. **Chats** werden nicht bearbeitet. Der Worker ist ein Prototyp: eine Aufgabe nach der anderen, Ergebnisse sind Entwuerfe.
+In Paperclip: *New task*, Titel und Beschreibung eintragen, bei **Assignee** den Agenten waehlen (die Zuweisung nicht in den Titel schreiben). Kommentare erscheinen unter dem Board-Konto und tragen den Rollennamen im Text. **Chats** werden nicht bearbeitet. Der Worker ist ein Prototyp: eine Aufgabe nach der anderen, Ergebnisse sind Entwuerfe.
 
 ## Hinweis zum Chat in Paperclip
 Ein Chat mit einem Agenten in Paperclip (z. B. "Chat with research") startet keinen Lauf mit deinem Text. Auftraege bitte ueber `adc-task`, `adc-research` oder `adc-report`.

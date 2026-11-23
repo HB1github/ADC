@@ -556,6 +556,24 @@ fn secret_value_in_assignment_or_short_password_key_is_secret() {
 }
 
 #[test]
+fn markdown_bold_id_is_not_password_shaped_but_wrapped_password_stays_secret() {
+    for t in [
+        "| **2026i** | Earth System Foundation Models | Int. J. Acad. Ind. Res. Innovations | 06, 03 | 29-59 |",
+        "Siehe **HAK2481x** und *v12b3c4d* im Bericht.",
+    ] {
+        assert!(classify_rules(t).class < DataClass::Secret, "{t}");
+    }
+    for t in [
+        "Notiz **Tr0ub4dor&3x** bitte merken.",
+        "Notiz Tr0ub4dor&3x bitte merken.",
+        "Notiz *Ab1234567 bitte merken.",
+        "Notiz ***Ab1234567** bitte merken.",
+    ] {
+        assert_eq!(classify_rules(t).class, DataClass::Secret, "{t}");
+    }
+}
+
+#[test]
 fn legal_dispute_and_layoff_plans_are_restricted() {
     for t in [
         "Anwaltliches Schreiben: Unsere Einschaetzung zum Prozessrisiko liegt bei 60 Prozent.",

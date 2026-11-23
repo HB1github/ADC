@@ -591,6 +591,19 @@ fn multiword_bold_is_not_password_shaped_but_lone_trailing_stars_stay_secret() {
 }
 
 #[test]
+fn press_secretary_is_not_a_secret_keyword_but_secret_assignments_stay_secret() {
+    let ok = "Der Comedian parodierte die Suche nach einem neuen press secretary <https://example.org/news/articles/cr930y92dyx4o?at_medium=RSS>";
+    assert!(classify_rules(ok).class < DataClass::Secret, "{ok}");
+    for t in [
+        "Der secretary notierte: secret Tr0ub4dor9xy fuer den Zugang.",
+        "secret: Abc12345xyz",
+        "Meeting mit dem Secretary General; api key a1b2c3d4e5f6",
+    ] {
+        assert_eq!(classify_rules(t).class, DataClass::Secret, "{t}");
+    }
+}
+
+#[test]
 fn legal_dispute_and_layoff_plans_are_restricted() {
     for t in [
         "Anwaltliches Schreiben: Unsere Einschaetzung zum Prozessrisiko liegt bei 60 Prozent.",

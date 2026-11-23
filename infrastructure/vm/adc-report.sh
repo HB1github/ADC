@@ -2,7 +2,8 @@
 # Recherche-Bericht in einem Schritt (Host, Iteration 8): Quellen holen -> Agent `research` fasst zusammen -> Agent `qm` prueft die
 # Zusammenfassung gegen die Quellen (fehlende Quellen, Widersprueche) -> bericht.md. Alles lokal (T0), auditiert.
 # Aufruf: adc-report.sh "Thema" ["Wikipedia-Titel"]    Ergebnis: ~/Projekte/adc-research/<thema>-<Zeit>/bericht.md
-set -eu
+set -euo pipefail
+export ADC_NO_BRAIN=1  # oeffentliche Quellen: keine Second-Brain-Treffer einmischen
 [ $# -ge 1 ] || { echo "Aufruf: $0 \"Thema\" [\"Wikipedia-Titel\"]"; exit 2; }
 HERE=$(cd "$(dirname "$(readlink -f "$0")")" && pwd)
 TOPIC=$1; WIKI=${2:-$1}

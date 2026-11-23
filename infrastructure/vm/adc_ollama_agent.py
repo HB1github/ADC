@@ -92,13 +92,18 @@ def main():
     role = ap.parse_args().role
     model, task = ROLES[role]
     docs = sorted(INPUT_DIR.glob("*.md"))[:10]
+    marker = INPUT_DIR / "KEIN_SECOND_BRAIN"  # vom Auftrag gesetzt (z. B. Recherche zu oeffentlichen Themen): keine Wissensbasis einmischen
     if not docs:  # z. B. Chat-Nachricht in Paperclip: der Agent liest keinen Chat-Text, nur bereitgestellte Dateien
+        marker.unlink(missing_ok=True)
         print(json.dumps({"role": role, "skipped": "no_inputs",
                           "hint": "Keine Eingabedateien. Auftraege per adc-task, adc-research oder adc-report geben."}))
         return 0
     body = "\n\n".join(f"### Datei: {p.name}\n{p.read_text()[:4000]}" for p in docs)
     run = os.environ.get("PAPERCLIP_RUN_ID", time.strftime("%Y%m%dT%H%M%S"))
-    hits, brain_error = brain_search(os.environ.get("ADC_BRAIN_QUERY") or f"{task}\n{body[:600]}", run, ROLE_IDS[role])
+    if marker.exists():
+        hits, brain_error = [], "disabled_by_task"
+    else:
+        hits, brain_error = brain_search(os.environ.get("ADC_BRAIN_QUERY") or f"{task}\n{body[:600]}", run, ROLE_IDS[role])
     prompt = f"{task}\n\n{body}" + (f"\n\n{brain_block(hits)}" if hits else "") + f"\n\n---\nAUFGABE (am Ende wiederholt, bitte genau befolgen): {task}"
     data_class, class_reason = classify_prompt(prompt, run, role)
     context_class = max((h["class"] for h in hits), key=ORDER.index, default=None)
@@ -121,13 +126,16 @@ def main():
         answer = json.load(r)["response"]
     OUT_DIR.mkdir(exist_ok=True)
     out = OUT_DIR / f"{role}-{run}.md"
+    names = [p.name for p in docs]
+    src_names = ", ".join(names[:3]) + (f" (+{len(names) - 3} weitere)" if len(names) > 3 else "")
     sources = sorted({h["path"] for h in hits})
-    out.write_text(f"# {role} (Modell {model})\n\nQuellen: {', '.join(p.name for p in docs)}\n\n"
+    out.write_text(f"# {role} (Modell {model})\n\nQuellen: {src_names}\n\n"
                    + (f"Wissensquellen: {', '.join(sources)}\n\n" if sources else "") + f"{answer}\n")
     archive = BASE / "inputs-archiv" / f"{role}-{run}"  # verbrauchte Eingaben: kein erneutes Verarbeiten bei spaeteren Laeufen
     archive.mkdir(parents=True, exist_ok=True)
     for p in docs:
         p.replace(archive / p.name)
+    marker.unlink(missing_ok=True)
     h = hashlib.sha256(prompt.encode()).hexdigest()
     print(json.dumps({"role": role, "model": model, "endpoint": ENDPOINT, "prompt_sha256": h,
                       "response_sha256": hashlib.sha256(answer.encode()).hexdigest(),

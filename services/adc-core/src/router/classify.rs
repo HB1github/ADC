@@ -150,6 +150,15 @@ fn secret_token(t: &str) -> bool {
         || long("AIza", 30)
 }
 
+/// Harmlose Woerter, die ein Schluesselwort als Teilstring enthalten (z. B. "press secretary"), vor der Schluesselwortsuche ausblenden.
+fn mask_benign(f: &str) -> String {
+    let mut out = f.to_string();
+    for w in ["secretaries", "secretary", "secretariat"] {
+        out = out.replace(w, &" ".repeat(w.len()));
+    }
+    out
+}
+
 const SECRET_KW: &[&str] = &[
     "passwort",
     "password",
@@ -724,7 +733,7 @@ pub fn classify_rules(text: &str) -> RuleHit {
         .flat_map(|t| t.split(['=', ':']))
         .any(secret_token)
         || (f.contains("-----begin") && f.contains("private key"))
-        || keyword_value(&f, SECRET_KW, credential_like)
+        || keyword_value(&mask_benign(&f), SECRET_KW, credential_like)
         || password_shaped(text)
     {
         raise(DataClass::Secret, "rule_secret");

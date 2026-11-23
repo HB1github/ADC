@@ -16,3 +16,14 @@
 
 ## Nachtrag: Fettschrift ueber mehrere Woerter (2026-11-23)
 Schlagzeilen im Nachrichtenueberblick (`**Livestream: Die Nachrichten auf tagesschau24**`) wurden wieder blockiert: Das schliessende `**` haengt am Wort `tagesschau24` (Ziffern, Buchstaben, Sonderzeichen). Korrektur (`strip_bold_edge`): Ein einzelnes `**` am Tokenrand zaehlt nicht, **wenn der Text paarweise `**` enthaelt** (gerade Anzahl). Allein stehendes `Tr0ub4dor**` oder ein Passwort neben echter Fettschrift (ungerade Anzahl) bleibt Secret. Test `multiword_bold_is_not_password_shaped_but_lone_trailing_stars_stay_secret`; fmt/clippy/test gruen; Regression alt/neu auf 1.070 Dev-Faellen: 0 Abweichungen. Altes Programm in der VM: `adc-core.pre-boldedge-20261123`.
+
+## Nachtrag 2: "press secretary" (2026-11-23, abends)
+Eine BBC-Schlagzeile ("... search for a new press secretary ...", dahinter eine Artikel-URL mit Kennung) wurde als Secret blockiert: Die Schluesselwortregel sucht `secret` als **Teilstring** (auch in `secretary`) und wertet das folgende Token mit Ziffern (die URL) als Zugangscode. Korrektur (`mask_benign`): `secretary`, `secretaries`, `secretariat` werden vor der Schluesselwortsuche ausgeblendet. Alle Schluesselwoerter bleiben unveraendert; `secret: Abc12345xyz`, `secret Tr0ub4dor9xy`, `api key a1b2c3...` bleiben Secret (Test `press_secretary_is_not_a_secret_keyword_but_secret_assignments_stay_secret`).
+
+**Pruefung:** fmt/clippy/test gruen; Regression alt/neu auf 1.070 Dev-Faellen: 0 Abweichungen; Sweep des neuen Programms ueber **frische oeffentliche Texte** (3 Nachrichten-Feeds je 20 Meldungen, arXiv-Abstracts zu 6 Themen, 4 Wikipedia-Artikel; 67 Dateien, 506 Zeilen): 0 Secret-Treffer. Altes Programm in der VM: `adc-core.pre-secretary-20261123`.
+
+**Einordnung:** Drei Fehlalarme in einem Tag (Fettschrift um IDs, Fettschrift ueber mehrere Woerter, Teilstring in `secretary`) zeigen, dass die Regeln auf Fliesstext mit URLs und Markdown empfindlich reagieren (Sicherheit vor Komfort, gewollt). Weitere Treffer bitte melden; ein systematischer Test mit oeffentlichen Texten gehoert in die Regression.
+
+## Weitere Aenderungen am gleichen Tag
+- Agent: Marker `KEIN_SECOND_BRAIN` im Eingabeordner schaltet die Wissensbasis fuer den Lauf ab (gesetzt von `adc-research`, `adc-news`, `adc-report`; `ADC_NO_BRAIN=1`); die Quellenzeile im Bericht ist kuerzer (3 Namen, "+N weitere").
+- Skripte `adc-news/-research/-report`: `set -o pipefail`, damit Fehlschlaege nicht als Erfolg gemeldet werden (der Worker hatte eine Fehlermeldung als Ergebnis in `ADC-6` geschrieben).

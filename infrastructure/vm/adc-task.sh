@@ -14,6 +14,7 @@ SCP=(scp -q -i "$KEY" -P 2223)
 TS=$(date +%Y%m%dT%H%M%S)
 "${SSH[@]}" "mkdir -p ~/adc-wp6/inputs ~/adc-wp6/inputs-archiv/$TS && (mv ~/adc-wp6/inputs/*.md ~/adc-wp6/inputs-archiv/$TS/ 2>/dev/null || true); touch /tmp/adc-task.marker"
 "${SCP[@]}" "$@" deb@127.0.0.1:adc-wp6/inputs/
+if [ "${ADC_NO_BRAIN:-}" = 1 ]; then "${SSH[@]}" "touch ~/adc-wp6/inputs/KEIN_SECOND_BRAIN"; fi
 "${SSH[@]}" "cd ~/adc-wp1b/run && python3 invoke.py $ROLE" > /dev/null
 echo "Auftrag an $ROLE gestartet, warte auf das Ergebnis ..." >&2
 for _ in $(seq 1 60); do
@@ -21,4 +22,4 @@ for _ in $(seq 1 60); do
   [ -n "$OUT" ] && { echo "== $OUT" >&2; "${SSH[@]}" "cat '$OUT'"; exit 0; }
   sleep 5
 done
-echo "Kein Ergebnis nach 5 Minuten (blockiert oder Fehler?). Audit: ssh ... adc-core audit-export --limit 10"; exit 1
+echo "Kein Ergebnis nach 5 Minuten (blockiert oder Fehler?). Audit: ssh ... adc-core audit-export --limit 10" >&2; exit 1

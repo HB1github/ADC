@@ -317,8 +317,14 @@ def post(task: dict, ok: bool, text: str, status: str = "") -> None:
 def once() -> int:
     r = vm("python3", "adc-wp1b/infrastructure/vm/adc_tasks.py", "list")
     if r.returncode != 0:
-        print("VM/Paperclip nicht erreichbar:", r.stderr.strip()[-200:], file=sys.stderr)
+        msg = r.stderr.strip()[-200:]
+        if msg != getattr(once, "last_error", None):  # nur bei Aenderung melden, sonst waechst das Log bei ausgeschalteter VM
+            print(f"{time.strftime('%H:%M:%S')} VM/Paperclip nicht erreichbar: {msg}", file=sys.stderr, flush=True)
+            once.last_error = msg
         return 1
+    if getattr(once, "last_error", None):
+        print(f"{time.strftime('%H:%M:%S')} VM/Paperclip wieder erreichbar", flush=True)
+        once.last_error = None
     state, n = load_state(), 0
     for task in json.loads(r.stdout):
         if task["role"] not in ROLES:
@@ -350,7 +356,10 @@ def main() -> int:
     if mode == "loop":
         step = int(sys.argv[2]) if len(sys.argv) > 2 else 30
         while True:
-            once()
+            try:
+                once()
+            except (OSError, subprocess.SubprocessError, ValueError, KeyError) as e:  # nie die Schleife verlassen (Dienst bleibt oben)
+                print(f"{time.strftime('%H:%M:%S')} Fehler in der Schleife: {e}", file=sys.stderr, flush=True)
             time.sleep(step)
     sys.exit(__doc__)
 

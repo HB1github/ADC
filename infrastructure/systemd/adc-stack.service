@@ -1,0 +1,15 @@
+[Unit]
+Description=ADC-Stack starten (VM, Paperclip, Broker, Worker) - optional
+After=network-online.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+WorkingDirectory=%h/Dokumente/ADC
+ExecStart=/bin/bash %h/Dokumente/ADC/infrastructure/vm/adc-up.sh
+ExecStop=/bin/bash %h/Dokumente/ADC/infrastructure/vm/adc-down.sh
+TimeoutStartSec=600
+TimeoutStopSec=300
+
+[Install]
+WantedBy=default.target

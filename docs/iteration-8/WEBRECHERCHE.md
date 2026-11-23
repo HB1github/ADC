@@ -11,6 +11,9 @@ adc-research "quantum machine learning" ["Wikipedia-Titel"]
 ## Kursdaten (Bitcoin)
 `adc_marketdata.py btc [von] [bis]` (auch als Aufgabentyp im Worker): historische BTC/USD-Kurse von der offenen Blockchain.com-API `market-price` (durchschnittlicher Tageskurs, ca. alle 2 Tage abgetastet). Tabelle pro Jahr, Quartals-Textdiagramm, SVG-Datei. **Ohne Sprachmodell**, die Zahlen kommen direkt aus den Daten; Durchschnittswerte daempfen Tageshochs und -tiefs (z. B. liegen Rekordstaende der Boersen darueber). Keine Anlageberatung. Weitere Maerkte/Boersen nur auf Hakans Wort und ueber offene Schnittstellen (Stooq u. a. verlangen eine Browser-Pruefung und werden nicht umgangen).
 
+## Wetter und freie Sprache
+`adc_weather.py "<Ort>" [heute|morgen|uebermorgen|woche]`: Orte ueber Open-Meteo-Geocoding, Vorhersage ueber Open-Meteo (offen, ohne Schluessel); nach aussen gehen nur Ortsname und Koordinaten. `adc_intent.py`: ein **lokales Modell auf dem Host** (Ollama, `gemma4:e4b`, nur T0, nicht ueber den Audit-Pfad der Agenten) ordnet eine freie Anfrage einem erlaubten Aufgabentyp zu (news, report, chart, weather, help) und zieht Ort, Thema, Zeitraum heraus; Antworten werden gegen eine Whitelist geprueft, Unklares wird zu "unsupported"/Hilfe. Der Text des Nutzers wird nie als Befehl ausgefuehrt.
+
 ## Nachrichten
 `adc-news [Anzahl]` holt Schlagzeilen aus den **offiziellen RSS-Feeds** von Tagesschau (ARD), Deutsche Welle und BBC News World (je bis 10-12 Eintraege mit Kurztext und Link, keine Volltexte), `research` fasst sie lokal zusammen: `~/Projekte/adc-research/nachrichten-<Zeit>/ueberblick.md`. Feeds stehen in `FEEDS` in `adc_websource.py`. Rechte an den Meldungen bleiben bei den Sendern (nur eigene Recherche, nicht weiterveroeffentlichen).
 

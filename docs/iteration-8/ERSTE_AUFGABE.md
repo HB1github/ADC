@@ -5,9 +5,12 @@ Kurzanleitung fuer den Einstieg. Alle Agenten laufen lokal (T0, Ollama), mit Rol
 ## Aufgaben im Browser (Paperclip) per ADC-Worker
 `adc-worker start` startet im Hintergrund den Worker (auf dem Host; `stop`, `status`, `log`, `once`). Er prueft alle 30 Sekunden Paperclip auf Aufgaben, die `research`, `qm`, `ceo` oder `project_management` zugewiesen sind, bearbeitet sie lokal und schreibt das Ergebnis als **Kommentar** in die Aufgabe (Status done). Unverstaendliches wird mit einer Erklaerung abgelehnt (cancelled).
 
+**Du musst keine feste Formulierung kennen.** Schreibe als Titel einfach, was du moechtest ("Wettervorhersage fuer morgen in Hamburg", "Was sind die wichtigsten Nachrichten?", "Recherchiere zu Intervallfasten", "Bitcoin Kursverlauf seit 2021", "Was kannst du alles?"). Der Worker erkennt die Absicht mit einem lokalen Modell (`gemma4:e4b`, nur aus erlaubten Aufgabentypen waehlbar), fragt bei fehlenden Angaben nach (z. B. dem Ort: antworte mit einem Kommentar) und erklaert bei Unbekanntem, was moeglich ist. Die festen Formen unten funktionieren weiter und werden zuerst geprueft.
+
 | Aufgabe anlegen als | Was passiert |
 |---|---|
 | Rolle `research`, Titel mit "Bitcoin"/"BTC" und "Preis/Kurs/Diagramm" (z. B. `Bitcoin Preis Diagramm 2020-2026`) | Jahrestabelle (Beginn, Ende, Aenderung, Tief, Hoch) und Quartals-Textdiagramm im Kommentar, SVG-Diagramm als Datei auf dem Host (`~/Projekte/adc-research/marktdaten/`). **Rechnerisch aus Blockchain.com-Daten, ohne Sprachmodell**, keine Anlageberatung |
+| Rolle `research`, "Wettervorhersage ..." (Ort im Titel, sonst Rueckfrage) | Tabelle fuer heute/morgen/uebermorgen/Woche (Open-Meteo, rechnerisch ohne Modell, Modellvorhersage ohne Gewaehr) |
 | Rolle `research`, Titel mit "Nachrichten" | Schlagzeilen (Tagesschau, DW, BBC) und Zusammenfassung wie `adc-news` |
 | Rolle `research`, Titel `Recherche: <Thema>` | Bericht wie `adc-report` (Quellen, Zusammenfassung, qm-Pruefung) |
 | beliebige Rolle, Beschreibung ab 80 Zeichen | der Agent bearbeitet den Text der Beschreibung (research: zusammenfassen, qm: pruefen, ceo: Entscheidungsvorlage, project_management: Projektstatus) |

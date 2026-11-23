@@ -3,7 +3,9 @@ Die VM bleibt ohne Internet. Schutzmassnahmen:
 - Der Suchbegriff geht nur hinaus, wenn die ADC-Klassifizierung (Regeln, in der VM, auditiert) kein Secret/Restricted-Muster findet.
 - Nur http/https, robots.txt wird beachtet, keine privaten/lokalen Adressen (auch nicht ueber Weiterleitungen), Groessen- und Zeitlimits.
 - Seiteninhalt ist Text-Daten (kein JavaScript, keine Formulare); der Agent hat keine Werkzeuge, ausgefuehrt wird nie etwas.
-Schluessel: ~/adc-secrets/brave.key (Brave Search API, kostenloses Kontingent); wird nie ausgegeben.
+Suche: Brave Search API (Schluessel `~/adc-secrets/brave.key`, wird nie ausgegeben). Kosten: Brave gibt ca. 1.000 Anfragen im Monat Guthaben,
+darueber wird abgerechnet. Deshalb zaehlt das Skript mit und sperrt hart bei 25 Anfragen pro Tag und 900 pro Monat (`brave-usage.json`).
+Nicht genutzt: DuckDuckGo (Bot-Pruefung, wird nicht umgangen), Googles Ergebnisseite (verboten), Googles Custom-Search-API (fuer Neukunden geschlossen).
 Aufruf: adc_websearch.py "Frage" [--n 6] [--out ORDNER]"""
 import argparse
 import html.parser
@@ -27,6 +29,28 @@ SSH = ["ssh", "-i", str(Path.home() / ".ssh/adc_vm_key"), "-p", "2223", "-o", "C
 GATE = ("~/adc-wp1b/bin/adc-core classify --db ~/adc-wp1b/run/audit.db --audit-key-file ~/adc-wp1b/run/audit.key "
         "--actor websearch --no-model")
 MAX_BYTES, PAGE_CHARS, SKIP = 1_500_000, 3200, {"script", "style", "noscript", "svg", "nav", "footer", "header", "form", "aside"}
+
+
+USAGE = Path.home() / "Projekte/adc-research/brave-usage.json"
+LIMIT_DAY, LIMIT_MONTH = 25, 900
+
+
+def usage_ok(path: Path = USAGE, today: str | None = None) -> tuple[bool, str]:
+    """Haelt das Kontingent ein (zaehlt eine Anfrage, wenn erlaubt). Kosten entstehen bei Brave erst ueber dem Gratis-Guthaben."""
+    today = today or time.strftime("%Y-%m-%d")
+    try:
+        u = json.loads(path.read_text())
+    except (OSError, ValueError):
+        u = {}
+    month = sum(v for k, v in u.items() if k.startswith(today[:7]))
+    if u.get(today, 0) >= LIMIT_DAY:
+        return False, f"Tageslimit der Websuche erreicht ({LIMIT_DAY} Anfragen). Morgen wieder."
+    if month >= LIMIT_MONTH:
+        return False, f"Monatslimit der Websuche erreicht ({LIMIT_MONTH} Anfragen, Schutz vor Kosten bei Brave)."
+    u[today] = u.get(today, 0) + 1
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(u))
+    return True, ""
 
 
 def api_key() -> str | None:
@@ -121,17 +145,22 @@ def search(query: str, key: str, n: int) -> list[dict]:
 def run(query: str, n: int, out: Path) -> tuple[list[Path], str]:
     """Liefert (Dateien, Hinweis). Hinweis ist leer bei Erfolg."""
     key = api_key()
-    if not key:
-        return [], ("Websuche nicht eingerichtet: Es fehlt der Brave-Search-Schluessel. Einrichtung: (1) Konto auf https://brave.com/search/api/ "
-                    "anlegen und den kostenlosen Tarif waehlen, (2) API-Schluessel erzeugen, (3) im Terminal: "
-                    "`read -rs K && printf '%s' \"$K\" > ~/adc-secrets/brave.key && chmod 600 ~/adc-secrets/brave.key; unset K`. "
-                    "Danach diese Aufgabe neu anlegen.")
     ok, reason = query_allowed(query)
     if not ok:
         return [], f"Der Suchbegriff wurde nicht gesendet (Sicherheitsregel: {reason}). Bitte ohne vertrauliche Angaben formulieren."
     out.mkdir(parents=True, exist_ok=True)
     paths = []
-    for i, res in enumerate(search(query, key, n), 1):
+    if not key:
+        return [], ("Websuche nicht eingerichtet: Es fehlt der Brave-Search-Schluessel (~/adc-secrets/brave.key). Hinweis: Brave verlangt "
+                    "fuer den Schluessel eine Zahlungskarte (ca. 1.000 Anfragen im Monat Guthaben); dieses Programm sperrt bei 900 im Monat.")
+    allowed, why = usage_ok()
+    if not allowed:
+        return [], why
+    try:
+        results = search(query, key, n)
+    except (OSError, ValueError) as e:
+        return [], f"Die Suche ist fehlgeschlagen oder wurde begrenzt ({str(e)[:80]}). Bitte spaeter erneut versuchen."
+    for i, res in enumerate(results, 1):
         body = fetch_page(res["url"])
         text = (f"# {res['title']}\n\nQuelle: Websuche (Brave Search)\nURL: {res['url']}\nAbruf: {time.strftime('%Y-%m-%d')} "
                 f"{res['age']}\nHinweis: Auszug einer oeffentlichen Webseite, Inhalte unueberprueft; Rechte beim Anbieter.\n\n"

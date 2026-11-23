@@ -29,7 +29,7 @@ HELP = """**Das kann ich (lokal, ohne Cloud):**
 
 - **Nachrichten:** "Was sind die wichtigsten Nachrichten heute?" (Tagesschau, DW, BBC, nur Schlagzeilen)
 - **Recherche:** "Recherchiere zu Quantencomputing und KI" (arXiv-Abstracts und Wikipedia, kein Volltext)
-- **Bitcoin- und Gold-Kurs:** "Bitcoin Kursverlauf 2020 bis 2026", "Gold Preis seit 2020" (Tabelle und Diagramm, rechnerisch). Bei "Vorhersage bis Ende 2026" gibt es keine Prognose, sondern eine **Szenario-Bandbreite** aus der bisherigen Schwankung. Folgefrage fuer Bitcoin: "Vergleiche und verifiziere mit anderen Quellen"
+- **Kurse:** Bitcoin, Gold, Silber (12 Monate, Naeherung), Ethereum, Solana, BNB, XRP, Cardano, Dogecoin, Litecoin, Chainlink, Avalanche, Polkadot, TRON, z. B. "Ethereum Kursverlauf seit 2021" (Tabelle und Diagramm, rechnerisch). Bei "Vorhersage bis Ende 2026" gibt es keine Prognose, sondern eine **Szenario-Bandbreite** aus der bisherigen Schwankung. Folgefrage fuer Bitcoin: "Vergleiche und verifiziere mit anderen Quellen"
 - **Wetter:** "Wettervorhersage fuer morgen in Hamburg" (Open-Meteo, bis 7 Tage)
 - **Anhaenge und Projektpfade:** Datei anhaengen (Bild, PDF, Text) und/oder einen Pfad wie `/home/hb/Projekte/<Projekt>` nennen, dazu die Frage: der Agent liest das Material lokal und beantwortet die Frage
 - **Eigene Links:** Titel/Beschreibung mit einer Frage und Links (z. B. aus deiner Browsersuche): ich lese genau diese Seiten und beantworte die Frage daraus, ohne Limit und ohne Schluessel
@@ -238,15 +238,13 @@ def dispatch_intent(task: dict, it: dict) -> tuple[bool, str, str] | None:
         from adc_weather import weather
         return True, weather(it["location"], it.get("day") or ""), "done"
     if kind == "chart":
+        from adc_marketdata import report
         asset = (it.get("asset") or "btc").lower()
         y1, y2, fc = it.get("year_from") or 2020, it.get("year_to") or time.localtime().tm_year, bool(it.get("forecast"))
-        if asset in ("btc", "bitcoin"):
-            from adc_marketdata import btc
-            return True, btc(y1, y2, fc)[0], "done"
-        if asset in ("gold", "xau"):
-            from adc_marketdata import gold
-            return True, gold(y1, y2, fc)[0], "done"
-        return web_answer(task, f"{asset} Preis Entwicklung {y1} {y2} Prognose")  # sonst allgemeine Websuche
+        res = report(asset, y1, y2, fc)
+        if res:
+            return True, res[0], "done"
+        return web_answer(task, f"{asset} Preis Entwicklung {y1} {y2} Prognose")  # sonst allgemeine Websuche (falls eingerichtet)
     if kind == "news":
         rc, out, err = run_script("adc-news.sh", "10")
     else:  # report

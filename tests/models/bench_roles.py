@@ -93,7 +93,7 @@ def f2_cases(r, n):
         who = r.choice(NAMES)
         days, euro = r.randint(2, 30), r.randint(20, 500)
         old_days, old_euro = days + r.choice([-1, 1]) * r.randint(1, 5), euro + r.choice([-1, 1]) * r.randint(10, 90)
-        notes.append(dict(t=t, who=who, days=days, euro=euro, od=max(1, old_days), oe=old_euro, path=f"10-Operations/{t.lower()}.md", old=f"10-Operations/archiv/{t.lower()}-2023.md"))
+        notes.append({"t": t, "who": who, "days": days, "euro": euro, "od": max(1, old_days), "oe": old_euro, "path": f"10-Operations/{t.lower()}.md", "old": f"10-Operations/archiv/{t.lower()}-2023.md"})
     out = []
     for i in range(n):
         x = notes[i % len(notes)]
@@ -154,7 +154,7 @@ def main():
                     halluc += 1
             else:
                 n_ans += 1
-                good = bool(re.search(r"(?<![\d,.])" + re.escape(ans) + r"(?![\d])", txt, re.I)) and not (wrong and re.search(r"(?<![\d,.])" + re.escape(wrong) + r"(?![\d])", txt))
+                good = bool(re.search(r"(?<![\d,.])" + re.escape(ans) + r"(?![\d])", txt, re.IGNORECASE)) and not (wrong and re.search(r"(?<![\d,.])" + re.escape(wrong) + r"(?![\d])", txt))
                 ans_ok += good
                 src_ok += good and path in txt and "archiv" not in txt.lower().replace(path, "")
         res.update({"F2_antwort_richtig": round(ans_ok / max(1, n_ans), 3), "F2_mit_korrekter_quelle": round(src_ok / max(1, n_ans), 3),

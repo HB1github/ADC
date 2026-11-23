@@ -25,6 +25,12 @@ Das Skript legt die Dateien als Eingabe des Agenten ab (alte Eingaben wandern na
 - Antwort auf ca. 600 Token begrenzt (`ADC_NUM_PREDICT`). Keine Tools, kein Schreiben ins Second Brain, kein Internet.
 - Nur synthetische oder freigegebene Inhalte eingeben. Die Qualitaet ist auf Dev-Saetzen gemessen (ADR-0031), nicht auf deinen echten Dokumenten: Ergebnisse immer pruefen, besonders Zahlen und Quellenangaben.
 
+## Antwortqualitaet (Beispiel aus dem Test)
+Lokale Modelle ordnen nicht immer richtig ein: `project_management` listete einen **geplanten** Pilotstart (3. Dezember) unter "Erledigt". Ergebnisse deshalb immer gegenlesen, besonders Einordnungen, Zahlen und Quellen.
+
+## Linear-Bridge
+Die Bridge (`services/linear-bridge`) laeuft nicht im Betrieb (Prototyp, VM ohne Internet). Freigaben gehen ueber das Paperclip-Plugin mit Passkey.
+
 ## Pruefen
 - Audit der letzten Laeufe (VM): `ssh -i ~/.ssh/adc_vm_key -p 2223 deb@127.0.0.1 '~/adc-wp1b/bin/adc-core audit-export --db ~/adc-wp1b/run/audit.db --pubkey-file ~/adc-wp1b/run/audit.pub --limit 12'`
 - Oder im Browser: Seite "ADC Audit & Sicherheit" und "ADC Agenten".

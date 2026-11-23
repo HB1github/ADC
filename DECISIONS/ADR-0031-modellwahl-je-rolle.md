@@ -39,7 +39,9 @@ Kurzlauf statt 60-Minuten-Gate (Zeit); Rohdaten `~/Projekte/adc-model-bench/daue
 | qwen3.5:4b | 38 | 143 | 139 | 132 | 4,6 GiB |
 | gemma4:12b | 35 | 125 | 110 | 30 (eine kalte Anfrage) | 9,1 GiB |
 
-Hinweis: Die VRAM-Zahl am Ende des Soak-Laufs (`ps_end`) ist unbrauchbar, weil das Modell dort schon entladen wird; massgeblich sind die Werte aus Runde 3. Grenze: 5 Minuten sind kein Beleg fuer Dauerbetrieb ueber Stunden (Hitze, Speicherfragmentierung); der 60-Minuten-Lauf (`--minutes 60`) bleibt [OFFEN].
+Hinweis: Die VRAM-Zahl am Ende des Soak-Laufs (`ps_end`) ist unbrauchbar, weil das Modell dort schon entladen wird; massgeblich sind die Werte aus Runde 3. Grenze: 5 Minuten sind kein Beleg fuer Dauerbetrieb ueber Stunden (Hitze, Speicherfragmentierung); der 60-Minuten-Lauf wurde fuer das Standardmodell nachgeholt:
+
+**60 Minuten `gemma4:e4b`** (2026-11-23, Intervall 12 s, Rohdaten `~/Projekte/adc-model-bench/dauerlast60/`): 300 Anfragen, **0 Fehler**, tok/s Median 183 (P10 160, Min 158), erstes Viertel 180 gegen letztes Viertel 187 (kein Abfall), GPU 100 %, Temperatur danach 55 Grad. Fuer `qwen3.5:4b` und `gemma4:12b` bleibt es bei den 5-Minuten-Laeufen [OFFEN].
 
 ## 6. Entscheidung
 Angenommen durch Hakan (2026-11-23): **Option B**. `gemma4:e4b` (ceo, project_management, qm, admin_security, operations), `qwen3.5:4b` (development, testing_simulation, research_innovation), `gemma4:12b` (finance_controlling). `second_brain_knowledge`: kein Modell erfuellt das Quellen-Kriterium, Betrieb nur mit Quellenpflicht und menschlicher Pruefung. Nur lokal (T0). Der 60-Minuten-Dauerlauf bleibt offen.

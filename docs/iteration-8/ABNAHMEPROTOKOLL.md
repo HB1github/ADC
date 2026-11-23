@@ -4,7 +4,7 @@ Ampel: erfuellt / teilweise / nicht erfuellt / zurueckgestellt. Befunde ehrlich,
 
 | AK | Kriterium | Stand | Beleg |
 |---|---|---|---|
-| AK-P | ADR "Modellwahl je Rolle" mit Messbelegen, Dauerlast dokumentiert | **teilweise** | `DECISIONS/ADR-0031-modellwahl-je-rolle.md` (`proposed`); Dauerlast nur 5 min je Modell (0 Fehler, 100 % GPU), 60-Minuten-Lauf offen; `second_brain_knowledge` ohne Modell |
+| AK-P | ADR "Modellwahl je Rolle" mit Messbelegen, Dauerlast dokumentiert | **erfuellt** (mit Rest) | `DECISIONS/ADR-0031-modellwahl-je-rolle.md` (`accepted`, Option B); Dauerlast: `gemma4:e4b` 60 min (300 Anfragen, 0 Fehler, stabil), `qwen3.5:4b`/`gemma4:12b` nur 5 min; `second_brain_knowledge` ohne Modell |
 | AK-Q | Rollen-/Budgetgrenzen in Tests nachgewiesen | **teilweise** | Rollen im Betrieb nachgewiesen (`BETRIEB_BROKER.md`: unbekannt/inaktiv/ohne Rolle/ohne Tool/zu hohe Klasse abgelehnt, echte Paperclip-Laeufe `research`/`qm` ueber den Broker, Kette `OK: 155`); Budget zurueckgestellt (externe Tiers aus, keine Kostenerfassung) |
 | AK-R | CI gruen auf `main`; offene Punkte aus Iteration 7 abgearbeitet oder entschieden | **erfuellt** (mit Rest) | CI `main`: `ci` und `secret-scan` success; Passkey/Aufraeumen/H6 erledigt; Rest: gitleaks-Fingerprint, HITL-Terminal-Token-Test (Hakan), npm-Lizenzen transitiv |
 | AK-O | nur falls WP3 | **nicht gewaehlt** | AK-O bleibt als Verfehlung akzeptiert |

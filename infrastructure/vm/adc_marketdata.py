@@ -1,7 +1,7 @@
 """Historische BTC/USD-Kurse als Tabelle, Textdiagramm und SVG (Host, Iteration 8). Nur Standardbibliothek, ohne Modell.
 Quelle: Blockchain.com Charts API `market-price` (durchschnittlicher Tageskurs in USD, ca. alle 2 Tage abgetastet, oeffentlich,
 ohne Schluessel). Rechnerisch: Zahlen kommen aus den Daten, nicht aus einem Sprachmodell. Keine Anlageberatung.
-Aufruf: adc_marketdata.py btc|verify [von-jahr] [bis-jahr]   (verify: Gegenpruefung mit Binance und CoinGecko)"""
+Aufruf: adc_marketdata.py btc|verify [von-jahr] [bis-jahr] | asset <name> [von] [bis]   (verify: Gegenpruefung mit Binance und CoinGecko)"""
 import datetime
 import itertools
 import json
@@ -24,6 +24,7 @@ def fetch() -> list[tuple[datetime.date, float]]:
 
 def analyze(points: list[tuple[datetime.date, float]], y1: int, y2: int, label: str = "BTC/USD",
             source: str = "Blockchain.com `market-price`, durchschnittlicher Tageskurs, ca. alle 2 Tage") -> tuple[str, list[tuple[datetime.date, float]]]:
+    fm = lambda v: f"{v:,.0f}" if v >= 500 else f"{v:,.2f}"  # kleine Preise (Silber, Coins) mit Nachkommastellen
     pts = [(d, p) for d, p in points if y1 <= d.year <= y2]
     if not pts:
         return "Keine Daten im Zeitraum.", []
@@ -31,15 +32,15 @@ def analyze(points: list[tuple[datetime.date, float]], y1: int, y2: int, label: 
     for y in range(y1, y2 + 1):
         ys = [p for d, p in pts if d.year == y]
         if ys:
-            rows.append(f"| {y} | {ys[0]:,.0f} | {ys[-1]:,.0f} | {100 * (ys[-1] / ys[0] - 1):+.0f} % | {min(ys):,.0f} | {max(ys):,.0f} |")
+            rows.append(f"| {y} | {fm(ys[0])} | {fm(ys[-1])} | {100 * (ys[-1] / ys[0] - 1):+.0f} % | {fm(min(ys))} | {fm(max(ys))} |")
     quarters: dict[str, float] = {}
     for d, p in pts:
         quarters[f"{d.year}-Q{(d.month - 1) // 3 + 1}"] = p  # letzter Wert des Quartals
     top = max(quarters.values())
-    bars = [f"{q}  {'#' * max(1, round(40 * v / top))} {v:,.0f}" for q, v in quarters.items()]
+    bars = [f"{q}  {'#' * max(1, round(40 * v / top))} {fm(v)}" for q, v in quarters.items()]
     last_d, last_p = pts[-1]
     text = (f"**{label} {y1}-{y2}** ({source}; "
-            f"letzter Wert {last_d}: {last_p:,.0f} USD). Rechnerisch aus den Daten, ohne Sprachmodell, keine Anlageberatung.\n\n"
+            f"letzter Wert {last_d}: {fm(last_p)} USD). Rechnerisch aus den Daten, ohne Sprachmodell, keine Anlageberatung.\n\n"
             + "\n".join(rows) + "\n\n**Quartalsende (USD)**\n\n```\n" + "\n".join(bars) + "\n```\n")
     return text, pts
 
@@ -142,6 +143,91 @@ def gold(y1: int, y2: int, forecast: bool = False) -> tuple[str, Path | None]:
     return text + f"\nDiagramm als Datei auf dem Host: `{p}` (im Browser oeffnen).\n", p
 
 
+COINS = {  # Name -> (Binance-Symbol, CoinGecko-ID, Anzeigename)
+    "eth": ("ETHUSDT", "ethereum", "Ethereum"), "ethereum": ("ETHUSDT", "ethereum", "Ethereum"),
+    "sol": ("SOLUSDT", "solana", "Solana"), "solana": ("SOLUSDT", "solana", "Solana"),
+    "bnb": ("BNBUSDT", "binancecoin", "BNB"), "xrp": ("XRPUSDT", "ripple", "XRP"), "ripple": ("XRPUSDT", "ripple", "XRP"),
+    "ada": ("ADAUSDT", "cardano", "Cardano"), "cardano": ("ADAUSDT", "cardano", "Cardano"),
+    "doge": ("DOGEUSDT", "dogecoin", "Dogecoin"), "dogecoin": ("DOGEUSDT", "dogecoin", "Dogecoin"),
+    "ltc": ("LTCUSDT", "litecoin", "Litecoin"), "litecoin": ("LTCUSDT", "litecoin", "Litecoin"),
+    "link": ("LINKUSDT", "chainlink", "Chainlink"), "chainlink": ("LINKUSDT", "chainlink", "Chainlink"),
+    "avax": ("AVAXUSDT", "avalanche-2", "Avalanche"), "dot": ("DOTUSDT", "polkadot", "Polkadot"), "polkadot": ("DOTUSDT", "polkadot", "Polkadot"),
+    "trx": ("TRXUSDT", "tron", "TRON"), "tron": ("TRXUSDT", "tron", "TRON"),
+}
+SILVER_NAMES = {"silver", "silber", "xag"}
+SILVER_SPOT = "https://api.gold-api.com/price/XAG"
+KAG = "https://api.coingecko.com/api/v3/coins/kinesis-silver/market_chart?vs_currency=usd&days=365&interval=daily"
+
+
+def fetch_binance(symbol: str, y1: int) -> list[tuple[datetime.date, float]]:
+    """Tageskerzen (Schlusskurs) von Binance, oeffentliche Marktdaten, ab y1 (hoechstens ab 2017)."""
+    start = int(datetime.datetime(max(y1, 2017), 1, 1, tzinfo=datetime.UTC).timestamp() * 1000)
+    out: list[tuple[datetime.date, float]] = []
+    for _ in range(12):  # je 1000 Tage
+        rows = fetch_json(f"https://api.binance.com/api/v3/klines?symbol={symbol}&interval=1d&limit=1000&startTime={start}")
+        out += [(datetime.datetime.fromtimestamp(r[0] / 1000, datetime.UTC).date(), float(r[4])) for r in rows]
+        if len(rows) < 1000:
+            break
+        start = rows[-1][0] + 86_400_000
+    return out
+
+
+def coin_report(asset: str, y1: int, y2: int, forecast: bool) -> tuple[str, Path | None]:
+    sym, gid, name = COINS[asset]
+    points = fetch_binance(sym, y1)
+    text, pts = analyze(points, y1, y2, f"{name} ({sym[:-4]}/USDT)", "Binance Tageskerzen (Schlusskurs), oeffentliche Marktdaten, USDT statt USD")
+    if not pts:
+        return text, None
+    try:
+        spot = float(fetch_json(f"https://api.coingecko.com/api/v3/simple/price?ids={gid}&vs_currencies=usd")[gid]["usd"])
+        text += (f"\nGegenprobe aktueller Kurs (CoinGecko): {spot:,.2f} USD; letzter Binance-Wert ({points[-1][0]}): {points[-1][1]:,.2f} USDT "
+                 f"({100 * (points[-1][1] / spot - 1):+.1f} %).\n")
+    except (OSError, ValueError, KeyError):
+        spot = points[-1][1]
+        text += "\nGegenprobe bei CoinGecko nicht moeglich.\n"
+    if forecast:
+        text += scenario(points, spot, datetime.date(max(y2, datetime.date.today().year), 12, 31), name, 365)
+    OUT.mkdir(parents=True, exist_ok=True)
+    p = OUT / f"{asset}-usd-{y1}-{y2}-{datetime.date.today()}.svg"
+    p.write_text(svg(pts, f"{name} {y1}-{y2} (Binance, Tagesschluss)"))
+    return text + f"\nDiagramm als Datei auf dem Host: `{p}` (im Browser oeffnen).\n", p
+
+
+def silver_report(forecast: bool) -> tuple[str, Path | None]:
+    """Silber: Spotpreis (gold-api.com) und 12-Monats-Verlauf ueber einen silbergedeckten Token (Kinesis Silver, KAG) als Naeherung."""
+    spot = float(fetch_json(SILVER_SPOT)["price"])
+    prices = fetch_json(KAG)["prices"]
+    points = [(datetime.datetime.fromtimestamp(t / 1000, datetime.UTC).date(), float(p)) for t, p in prices]
+    y1, y2 = points[0][0].year, points[-1][0].year
+    text, pts = analyze(points, y1, y2, "Silber (Naeherung)", "12 Monate Verlauf ueber den silbergedeckten Token Kinesis Silver (KAG), kein offizieller Silberpreis")
+    text += (f"\nAktueller Silber-Spotpreis (gold-api.com): {spot:,.2f} USD je Feinunze; letzter KAG-Wert: {points[-1][1]:,.2f} USD "
+             f"({100 * (points[-1][1] / spot - 1):+.1f} % gegenueber Spot).\n\n**Hinweis:** Eine freie Tageshistorie fuer Silber ueber mehrere Jahre "
+             "ist ohne Konto/Schluessel nicht verfuegbar (LBMA und FRED sind fuer Programme gesperrt); deshalb nur die letzten 12 Monate als Naeherung.\n")
+    if forecast:
+        text += scenario(points, spot, datetime.date(max(y2, datetime.date.today().year), 12, 31), "Silber", 365)
+    OUT.mkdir(parents=True, exist_ok=True)
+    p = OUT / f"silber-usd-{datetime.date.today()}.svg"
+    p.write_text(svg(pts, "Silber (Naeherung ueber KAG) 12 Monate"))
+    return text + f"\nDiagramm als Datei auf dem Host: `{p}` (im Browser oeffnen).\n", p
+
+
+def report(asset: str, y1: int, y2: int, forecast: bool = False) -> tuple[str, Path | None] | None:
+    """Zentrale Einstiegsfunktion: Anlageklasse nach Namen, None = nicht unterstuetzt."""
+    a = asset.lower().strip()
+    if a in ("btc", "bitcoin"):
+        return btc(y1, y2, forecast)
+    if a in ("gold", "xau"):
+        return gold(y1, y2, forecast)
+    if a in SILVER_NAMES:
+        return silver_report(forecast)
+    if a in COINS:
+        return coin_report(a, y1, y2, forecast)
+    return None
+
+
+SUPPORTED = "Bitcoin, Gold, Silber (nur 12 Monate, Naeherung), Ethereum, Solana, BNB, XRP, Cardano, Dogecoin, Litecoin, Chainlink, Avalanche, Polkadot, TRON"
+
+
 def svg(pts: list[tuple[datetime.date, float]], title: str) -> str:
     w, h, ml, mb, mt = 900, 380, 70, 40, 30
     t0, t1 = pts[0][0].toordinal(), pts[-1][0].toordinal()
@@ -172,8 +258,12 @@ def btc(y1: int, y2: int, forecast: bool = False) -> tuple[str, Path | None]:
 
 
 def main() -> int:
-    if len(sys.argv) < 2 or sys.argv[1] not in ("btc", "verify", "gold"):
+    if len(sys.argv) < 2 or sys.argv[1] not in ("btc", "verify", "gold", "asset"):
         sys.exit(__doc__)
+    if sys.argv[1] == "asset":
+        r = report(sys.argv[2], int(sys.argv[3]) if len(sys.argv) > 3 else 2020, int(sys.argv[4]) if len(sys.argv) > 4 else datetime.date.today().year, True)
+        print(r[0] if r else f"Nicht unterstuetzt. Verfuegbar: {SUPPORTED}")
+        return 0
     y1 = int(sys.argv[2]) if len(sys.argv) > 2 else 2020
     y2 = int(sys.argv[3]) if len(sys.argv) > 3 else datetime.date.today().year
     print(verify(y1, y2) if sys.argv[1] == "verify" else gold(y1, y2, True)[0] if sys.argv[1] == "gold" else btc(y1, y2)[0])

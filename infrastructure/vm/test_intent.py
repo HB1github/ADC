@@ -1,5 +1,6 @@
 """Tests fuer Absichtserkennung (Schema-Pruefung, ohne Modell), Wetterdarstellung und Zuordnung im Worker."""
 import unittest
+from unittest import mock
 
 from adc_intent import normalize
 from adc_weather import render
@@ -60,10 +61,27 @@ class T(unittest.TestCase):
         ok, text, status = dispatch_intent({**task, "role": "qm"}, {"intent": "news"})
         self.assertFalse(ok)
         self.assertIn("research", text)
-        self.assertFalse(dispatch_intent(task, {"intent": "chart", "asset": "eth"})[0])
+        with mock.patch("adc_worker.web_answer", return_value=(False, "keine Websuche", "cancelled")) as web:  # kein Netzzugriff im Test
+            self.assertFalse(dispatch_intent(task, {"intent": "chart", "asset": "unbekanntercoin"})[0])
+            web.assert_called_once()
         self.assertTrue(normalize({"intent": "chart", "asset": "gold", "year_to": 2026, "forecast": True})["forecast"])
         self.assertFalse(normalize({"intent": "chart", "asset": "gold", "forecast": "ja"})["forecast"])
 
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class AssetTests(unittest.TestCase):
+    def test_asset_mapping_and_formatting(self):
+        from adc_marketdata import COINS, SILVER_NAMES, analyze, report
+        self.assertIn("eth", COINS)
+        self.assertIn("silber", SILVER_NAMES)
+        self.assertIsNone(report("unbekanntercoin", 2020, 2026))
+        import datetime
+        pts = [(datetime.date(2025, 1, 15), 43.5), (datetime.date(2025, 6, 15), 50.25), (datetime.date(2025, 12, 15), 44.32)]
+        text, _ = analyze(pts, 2025, 2025, "Silber")
+        self.assertIn("44.32", text)
+        self.assertIn("43.50", text)
+        text, _ = analyze([(datetime.date(2025, 1, 15), 60000.0), (datetime.date(2025, 12, 15), 90000.0)], 2025, 2025, "BTC")
+        self.assertIn("90,000", text)

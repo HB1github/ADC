@@ -10,6 +10,7 @@ Kurzanleitung fuer den Einstieg. Alle Agenten laufen lokal (T0, Ollama), mit Rol
 | Aufgabe anlegen als | Was passiert |
 |---|---|
 | Rolle `research`, Titel mit "Bitcoin"/"BTC" und "Preis/Kurs/Diagramm" (z. B. `Bitcoin Preis Diagramm 2020-2026`) | Jahrestabelle (Beginn, Ende, Aenderung, Tief, Hoch) und Quartals-Textdiagramm im Kommentar, SVG-Diagramm als Datei auf dem Host (`~/Projekte/adc-research/marktdaten/`). **Rechnerisch aus Blockchain.com-Daten, ohne Sprachmodell**, keine Anlageberatung |
+| Rolle `research`, "Ethereum Kursverlauf seit 2022", "Solana Preis", "Silberpreis Entwicklung" (auch andere der unterstuetzten Coins, siehe `WEBRECHERCHE.md`) | Wie Bitcoin (Binance-Tageskerzen, Gegenprobe CoinGecko); **Silber nur 12 Monate als Naeherung** (silbergedeckter Token, plus Spotpreis) |
 | Rolle `research`, "Gold Preis seit 2020" oder "Gold Vorhersage bis Ende 2026" | Gold wie Bitcoin (Tabelle, Diagramm, Spotpreis mit Gegenprobe). Bei "Vorhersage" **keine Prognose**, sondern eine Szenario-Bandbreite aus der bisherigen Schwankung |
 | Rolle `research`, "Wettervorhersage ..." (Ort im Titel, sonst Rueckfrage) | Tabelle fuer heute/morgen/uebermorgen/Woche (Open-Meteo, rechnerisch ohne Modell, Modellvorhersage ohne Gewaehr) |
 | Rolle `research`, Titel mit "Nachrichten" | Schlagzeilen (Tagesschau, DW, BBC) und Zusammenfassung wie `adc-news` |

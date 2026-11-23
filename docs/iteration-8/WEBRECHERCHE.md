@@ -11,6 +11,9 @@ adc-research "quantum machine learning" ["Wikipedia-Titel"]
 ## Kursdaten (Bitcoin)
 `adc_marketdata.py btc [von] [bis]` (auch als Aufgabentyp im Worker): historische BTC/USD-Kurse von der offenen Blockchain.com-API `market-price` (durchschnittlicher Tageskurs, ca. alle 2 Tage abgetastet). Tabelle pro Jahr, Quartals-Textdiagramm, SVG-Datei. **Ohne Sprachmodell**, die Zahlen kommen direkt aus den Daten; Durchschnittswerte daempfen Tageshochs und -tiefs (z. B. liegen Rekordstaende der Boersen darueber). Keine Anlageberatung. Weitere Maerkte/Boersen nur auf Hakans Wort und ueber offene Schnittstellen (Stooq u. a. verlangen eine Browser-Pruefung und werden nicht umgangen).
 
+## Eigene Links statt Suchmaschine
+Hat die Aufgabe Links (Titel oder Beschreibung), liest der Worker genau diese Seiten (`adc_websearch.fetch_page`: robots.txt, SSRF-Schutz, Groessenlimit, nur Text) und der Agent `research` beantwortet die Frage lokal (zuerst Kurzantwort, dann Belege). Keine Suchmaschine, kein Schluessel, kein Limit; die Auswahl der Quellen liegt beim Nutzer (Browsersuche). Es wird nichts ueber den Nutzer oder die Frage nach aussen gesendet ausser dem Abruf der genannten Seiten.
+
 ## Allgemeine Webrecherche (Brave Search)
 `adc_websearch.py "Frage" [--n 6]` und im Worker als Aufgabentyp `web` (alles, was zu keinem festen Typ passt, z. B. "Wer hat gestern das Finale gewonnen?", "Silberpreis Entwicklung"): Der Host sucht ueber die **Brave Search API** (Schluessel `~/adc-secrets/brave.key`), ruft die Treffer-Seiten ab und der Agent `research` beantwortet die Frage lokal aus den Auszuegen, mit Quellenliste.
 

@@ -31,6 +31,7 @@ HELP = """**Das kann ich (lokal, ohne Cloud):**
 - **Recherche:** "Recherchiere zu Quantencomputing und KI" (arXiv-Abstracts und Wikipedia, kein Volltext)
 - **Bitcoin- und Gold-Kurs:** "Bitcoin Kursverlauf 2020 bis 2026", "Gold Preis seit 2020" (Tabelle und Diagramm, rechnerisch). Bei "Vorhersage bis Ende 2026" gibt es keine Prognose, sondern eine **Szenario-Bandbreite** aus der bisherigen Schwankung. Folgefrage fuer Bitcoin: "Vergleiche und verifiziere mit anderen Quellen"
 - **Wetter:** "Wettervorhersage fuer morgen in Hamburg" (Open-Meteo, bis 7 Tage)
+- **Eigene Links:** Titel/Beschreibung mit einer Frage und Links (z. B. aus deiner Browsersuche): ich lese genau diese Seiten und beantworte die Frage daraus, ohne Limit und ohne Schluessel
 - **Allgemeine Fragen:** alles andere ("Wer hat gestern ...?", "Silberpreis Entwicklung") per Websuche (Brave) mit Quellenliste; Antworten sind Entwuerfe aus oeffentlichen Seiten
 - **Text bearbeiten:** Text in die Beschreibung (ab 80 Zeichen), Rolle waehlen: research (zusammenfassen), qm (pruefen), ceo (Entscheidungsvorlage), project_management (Projektstatus)
 
@@ -38,9 +39,22 @@ Formuliere frei in deinen Worten; Nachrichten, Recherche, Kurs und Wetter gehoer
 ASK_PLACE = "Fuer welchen Ort soll ich das Wetter abrufen? Antworte einfach mit einem Kommentar, z. B. `Muenchen`."
 
 
+def extract_urls(text: str) -> list[str]:
+    """Links aus dem Text (http/https), ohne Satzzeichen am Ende, ohne Doppelte."""
+    out = []
+    for u in re.findall(r"https?://[^\s<>\"')\]]+", text):
+        u = u.rstrip(".,;:!?")
+        if u not in out:
+            out.append(u)
+    return out
+
+
 def route(role: str, title: str, description: str, comments: list[str]) -> tuple[str, str]:
-    """Waehlt den Aufgabentyp: ('chart'|'news'|'report'|'text'|'unsupported', Argument)."""
+    """Waehlt den Aufgabentyp: ('links'|'chart'|'news'|'report'|'text'|'unsupported', Argument)."""
     t = re.sub(r"[,;]?\s*assignee\b.*$", "", title.strip(), flags=re.IGNORECASE)  # versehentlich in den Titel getippte Zuweisung
+    urls = extract_urls("\n".join([title, description, *comments[-1:]]))
+    if urls and role == "research":  # Nutzer nennt Seiten: nur diese lesen und die Frage daraus beantworten
+        return "links", json.dumps({"urls": urls[:6], "question": re.sub(r"https?://\S+", "", f"{t}\n{description}").strip()[:600]})
     if role == "research":
         if re.search(r"\b(btc|bitcoin)\b", t, re.IGNORECASE) and re.search(r"preis|kurs|diagramm|chart|price|verlauf", t, re.IGNORECASE):
             m = re.search(r"(20\d\d)\s*(?:-|–|bis)\s*(20\d\d)", t)
@@ -128,6 +142,34 @@ def web_answer(task: dict, query: str) -> tuple[bool, str, str]:
     return True, text.strip() + "\n\n**Quellen (Websuche, unueberprueft):**\n" + "\n".join(src), "done"
 
 
+def links_answer(task: dict, arg: str) -> tuple[bool, str, str]:
+    """Der Nutzer nennt Links (z. B. aus seiner eigenen Browsersuche): Seiten abrufen (robots.txt, SSRF-Schutz) und lokal beantworten."""
+    from adc_websearch import fetch_page
+    data = json.loads(arg)
+    out = Path.home() / "Projekte/adc-research/links" / time.strftime("%Y%m%dT%H%M%S")
+    out.mkdir(parents=True, exist_ok=True)
+    paths, failed = [], []
+    for i, url in enumerate(data["urls"], 1):
+        body = fetch_page(url)
+        if len(body) < 80:
+            failed.append(url)
+            continue
+        p = out / f"seite-{i:02d}.md"
+        p.write_text(f"# {url}\n\nQuelle: vom Nutzer genannte Seite\nURL: {url}\nAbruf: {time.strftime('%Y-%m-%d')}\n"
+                     f"Hinweis: Auszug einer oeffentlichen Webseite, Inhalte unueberprueft; Rechte beim Anbieter.\n\n{body}\n"[:3900])
+        paths.append(p)
+    if not paths:
+        return False, ("Keine der Seiten liess sich lesen (robots.txt, Bezahlschranke, JavaScript-Seite oder nicht erreichbar): "
+                       + ", ".join(failed)), "cancelled"
+    frage = out / "00-frage.md"
+    frage.write_text(f"# Frage\n\n{data['question'] or task['title']}\n")
+    rc, text, err = run_script("adc-task.sh", "research", str(frage), *map(str, paths), env={"ADC_NO_BRAIN": "1"})
+    if rc != 0 or not text.strip():
+        return False, f"Zusammenfassung fehlgeschlagen oder blockiert (Audit pruefen). {(text + err).strip()[-200:]}", "cancelled"
+    note = ("\n\nNicht lesbar (uebersprungen): " + ", ".join(failed)) if failed else ""
+    return True, text.strip() + "\n\n**Quellen (von dir genannt, unueberprueft):**\n" + "\n".join(f"- <{u}>" for u in data["urls"]) + note, "done"
+
+
 def dispatch_intent(task: dict, it: dict) -> tuple[bool, str, str] | None:
     """Fuehrt einen erkannten Aufgabentyp aus (ohne feste Syntax). None = nicht zustaendig."""
     role, kind = task["role"], it["intent"]
@@ -175,6 +217,8 @@ def handle(task: dict) -> tuple[bool, str, str]:
         it = classify(task["title"], task["description"])
         print(f"  Absicht erkannt: {it}", flush=True)
         return dispatch_intent(task, it) or (False, HELP, "cancelled")
+    if kind == "links":
+        return links_answer(task, arg)
     if kind == "chart":
         from adc_marketdata import (
             btc,  # lokal: Marktdaten rechnerisch, ohne Agentenlauf

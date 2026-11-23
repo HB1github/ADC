@@ -1,7 +1,7 @@
 """Tests fuer die Aufgaben-Zuordnung des ADC-Workers (ohne VM, ohne Netz)."""
 import unittest
 
-from adc_worker import followup_kind, is_worker_comment, route
+from adc_worker import extract_urls, followup_kind, is_worker_comment, route
 
 
 class T(unittest.TestCase):
@@ -29,6 +29,13 @@ class T(unittest.TestCase):
     def test_worker_comment_detection(self):
         self.assertTrue(is_worker_comment("research", "**research (ADC-Worker, lokal)**\n\nText"))
         self.assertFalse(is_worker_comment("research", "Vergleiche bitte"))
+
+    def test_links_task(self):
+        kind, arg = route("research", "Wie ist die Lage?", "Quellen: https://example.org/a, https://example.org/b.\nBitte vergleichen.", [])
+        self.assertEqual(kind, "links")
+        self.assertIn("https://example.org/b", arg)
+        self.assertEqual(extract_urls("Siehe (https://x.de/p?q=1). Und https://x.de/p?q=1!"), ["https://x.de/p?q=1"])
+        self.assertEqual(route("qm", "Pruefe", "https://example.org/a", [])[0], "unsupported")
 
     def test_news_only_for_research(self):
         self.assertEqual(route("qm", "Nachrichten pruefen", "", [])[0], "unsupported")

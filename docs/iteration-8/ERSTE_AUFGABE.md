@@ -21,6 +21,9 @@ In Paperclip: *New task*, Titel und Beschreibung eintragen, bei **Assignee** den
 ### Folgefragen zu einer erledigten Aufgabe
 Ein weiterer Kommentar auf einer erledigten Aufgabe wird vom Worker beantwortet, aber nur als **Gegenpruefung von Kursdaten** (z. B. "Vergleiche und verifiziere mit anderen Quellen"): Er vergleicht die Blockchain.com-Werte mit Binance (Monatskerzen) und CoinGecko (aktueller Kurs). CoinMarketCap wird nicht genutzt (offizielle API braucht einen Schluessel, die Webseite wird nicht ausgelesen). Andere Folgefragen werden mit einem Hinweis beantwortet; dafuer bitte eine neue Aufgabe anlegen. Die roten Hinweise "Trying again ..." in Paperclip erscheinen, solange eine Aufgabe nach einem Kommentar unbeantwortet ist; die Antwort des Workers beendet sie.
 
+### Eigene Links (kostenlos, ohne Limit, ohne Schluessel)
+Suche im Browser (Chrome, Google ...) so oft du willst, kopiere 1-6 Links in die **Beschreibung** der Aufgabe (Assignee `research`) und stelle im Titel deine Frage, z. B. Titel `Silberpreis: was sagen diese Seiten zur Entwicklung bis Ende 2026?`, Beschreibung `https://... und https://...`. Der Worker liest genau diese Seiten (`robots.txt` beachtet, nur oeffentliche Adressen, Text ohne JavaScript) und beantwortet die Frage lokal: erst eine kurze Antwort, dann die Belege mit Quellenangabe, am Ende die Linkliste. Nicht lesbare Seiten (Bezahlschranke, JavaScript, gesperrt) werden genannt und uebersprungen. Das ist der empfohlene Weg fuer beliebige Fragen, solange es keine eigene Suchmaschine gibt.
+
 ## Hinweis zum Chat in Paperclip
 Ein Chat mit einem Agenten in Paperclip (z. B. "Chat with research") startet keinen Lauf mit deinem Text. Auftraege bitte ueber `adc-task`, `adc-research` oder `adc-report`.
 

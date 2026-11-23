@@ -12,7 +12,7 @@ Ampel: erfuellt / teilweise / nicht erfuellt / zurueckgestellt. Befunde ehrlich,
 | AK-O | nur falls WP3 | **nicht gewaehlt** | AK-O bleibt als Verfehlung akzeptiert |
 
 ## Umgesetzt (Nachtrag, 2026-11-23 abends/nachts)
-Broker im Betrieb mit Rollenpruefung (`BETRIEB_BROKER.md`); Agenten research/qm/ceo/project_management; Host-Worker mit freier Sprache (lokales Modell, Whitelist), Nachrichten (RSS), Recherche (arXiv/Wikipedia), Bitcoin/Gold (offene Daten, rechnerisch, Szenario statt Prognose), Wetter (Open-Meteo), eigene Links, Anhaenge (Bild/PDF/Text) und Projektpfade (Sperrliste), Folgefragen/Rueckfragen; Websuche per Brave **nicht in Betrieb** (Schluessel ungueltig, Karte noetig; harte Limits eingebaut).
+Broker im Betrieb mit Rollenpruefung (`BETRIEB_BROKER.md`); Agenten research/qm/ceo/project_management; Host-Worker mit freier Sprache (lokales Modell, Whitelist), Nachrichten (RSS), Recherche (arXiv/Wikipedia), Bitcoin/Gold (offene Daten, rechnerisch, Szenario statt Prognose), Wetter (Open-Meteo), eigene Links, Anhaenge (Bild/PDF/Text) und Projektpfade (Sperrliste), Folgefragen/Rueckfragen; Allgemeine Websuche per Brave ist eingestellt. Recherche nutzt eigene Links und die dokumentierten Fachquellen.
 
 **Ehrliche Grenzen:** Prototyp (eine Aufgabe nach der anderen); Qualitaet kleiner lokaler Modelle, Materialfragen mit `gemma4:12b`; Ergebnisse sind Entwuerfe; native Paperclip-Knoepfe umgehen das Passkey-Gate (akzeptiert); Worker und Intent-Router laufen auf dem Host direkt gegen Ollama, nicht ueber den Agenten-Audit; Anhaenge: nur bis 3 pro Aufgabe, 9 Abschnitte.
 
@@ -29,5 +29,4 @@ WP1 (ADR-Entwurf + Dauerlast), WP5 (CHANGELOG/README, Lizenz-Rest der Paperclip-
 1. ADR-0031 `accepted`? (Option B empfohlen: `gemma4:e4b`, `qwen3.5:4b`, `gemma4:12b`.)
 2. Budget je Rolle: erst sinnvoll, wenn externe Tiers aktiviert werden (Cloud nur Public/synthetisch, Kosten nur auf Hakans Wort).
 3. Optional: 60-Minuten-Dauerlast; neuer Ansatz AK-O mit Holdout 14 (WP3); gitleaks-Fingerprint; Terminal-Token-Test.
-4. Brave-Schluessel (Karte noetig) oder weiter ohne allgemeine Websuche.
-5. GitHub Actions konnte die Jobs zu PR #28 bis #31 wegen fehlgeschlagener Zahlungen oder eines Ausgabenlimits nicht starten. Die vier PRs sind offen.
+4. GitHub Actions konnte die Jobs zu PR #28 bis #31 wegen fehlgeschlagener Zahlungen oder eines Ausgabenlimits nicht starten. Die vier PRs sind offen.

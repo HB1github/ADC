@@ -4,7 +4,7 @@ from unittest import mock
 
 from adc_intent import normalize
 from adc_weather import render
-from adc_websearch import extract_text, safe_url, usage_ok
+from adc_websearch import extract_text, safe_url
 from adc_worker import ASK_PLACE, HELP, dispatch_intent
 
 DAILY = {"time": ["2026-11-23", "2026-11-24", "2026-11-25"], "weather_code": [80, 61, 3], "temperature_2m_max": [3.6, 2.6, 2.0],
@@ -22,10 +22,8 @@ class T(unittest.TestCase):
         self.assertEqual(normalize({"intent": "chart", "asset": "BTC", "year_from": 2021})["year_from"], 2021)
         self.assertIsNone(normalize({"intent": "weather", "day": "irgendwann"})["day"])
 
-    def test_web_intent_normalizes_query(self):
-        n = normalize({"intent": "web", "query": "Finale gestern Sieger <script>"})
-        self.assertEqual(n["intent"], "web")
-        self.assertNotIn("<", n["query"])
+    def test_general_search_is_unsupported(self):
+        self.assertEqual(normalize({"intent": "web"}), {"intent": "unsupported"})
 
     def test_websearch_text_extraction_and_ssrf_guard(self):
         t = extract_text("<html><head><style>x{}</style></head><body><nav>Menue lang genug fuer Filter ok</nav>"
@@ -33,18 +31,6 @@ class T(unittest.TestCase):
         self.assertEqual(t, "Ein ausreichend langer Absatz mit Inhalt.")
         for u in ("http://127.0.0.1:3100/", "http://localhost/x", "http://10.0.0.5/", "http://192.168.1.1/", "file:///etc/passwd", "ftp://example.org/"):
             self.assertFalse(safe_url(u), u)
-
-    def test_usage_limits(self):
-        import tempfile
-        from pathlib import Path
-        f = Path(tempfile.mkdtemp()) / "u.json"
-        for _ in range(25):
-            self.assertTrue(usage_ok(f, "2026-11-23")[0])
-        self.assertFalse(usage_ok(f, "2026-11-23")[0])   # Tageslimit
-        self.assertTrue(usage_ok(f, "2026-11-24")[0])    # naechster Tag
-        f.write_text('{"2026-11-01": 450, "2026-11-02": 450}')
-        self.assertFalse(usage_ok(f, "2026-11-25")[0])   # Monatslimit
-        self.assertTrue(usage_ok(f, "2026-12-01")[0])    # neuer Monat
 
     def test_render_single_day_and_week(self):
         t = render("Berlin", DAILY, "morgen")
@@ -61,9 +47,9 @@ class T(unittest.TestCase):
         ok, text, status = dispatch_intent({**task, "role": "qm"}, {"intent": "news"})
         self.assertFalse(ok)
         self.assertIn("research", text)
-        with mock.patch("adc_worker.web_answer", return_value=(False, "keine Websuche", "cancelled")) as web:  # kein Netzzugriff im Test
-            self.assertFalse(dispatch_intent(task, {"intent": "chart", "asset": "unbekanntercoin"})[0])
-            web.assert_called_once()
+        ok, text, status = dispatch_intent(task, {"intent": "chart", "asset": "unbekanntercoin"})
+        self.assertEqual((ok, status), (False, "cancelled"))
+        self.assertIn("Quellenlinks", text)
         self.assertTrue(normalize({"intent": "chart", "asset": "gold", "year_to": 2026, "forecast": True})["forecast"])
         self.assertFalse(normalize({"intent": "chart", "asset": "gold", "forecast": "ja"})["forecast"])
 

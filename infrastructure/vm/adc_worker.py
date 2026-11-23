@@ -34,7 +34,7 @@ HELP = """**Das kann ich (lokal, ohne Cloud):**
 - **Folgefragen zu Anhaengen/Projekten:** weiterer Kommentar mit einer neuen Frage (z. B. "Erstelle daraus einen Umsetzungsplan"), der Agent liest dasselbe Material erneut
 - **Anhaenge und Projektpfade:** Datei anhaengen (Bild, PDF, Text) und/oder einen Pfad wie `/home/hb/Projekte/<Projekt>` nennen, dazu die Frage: der Agent liest das Material lokal und beantwortet die Frage
 - **Eigene Links:** Titel/Beschreibung mit einer Frage und Links (z. B. aus deiner Browsersuche): ich lese genau diese Seiten und beantworte die Frage daraus, ohne Limit und ohne Schluessel
-- **Allgemeine Fragen:** alles andere ("Wer hat gestern ...?", "Silberpreis Entwicklung") per Websuche (Brave) mit Quellenliste; Antworten sind Entwuerfe aus oeffentlichen Seiten
+- **Allgemeine Fragen:** Fuege passende Quellenlinks in die Beschreibung ein.
 - **Text bearbeiten:** Text in die Beschreibung (ab 80 Zeichen), Rolle waehlen: research (zusammenfassen), qm (pruefen), ceo (Entscheidungsvorlage), project_management (Projektstatus)
 
 Formuliere frei in deinen Worten; Nachrichten, Recherche, Kurs und Wetter gehoeren zur Rolle **research**. Ergebnisse sind Entwuerfe."""
@@ -131,25 +131,6 @@ def run_script(name: str, *args: str, env: dict | None = None) -> tuple[int, str
     return p.returncode, p.stdout, p.stderr
 
 
-def web_answer(task: dict, query: str) -> tuple[bool, str, str]:
-    """Allgemeine Webrecherche: Brave-Suche, Seiten abrufen, lokale Zusammenfassung mit Quellen (ohne Second Brain)."""
-    from adc_websearch import run
-    out = Path.home() / "Projekte/adc-research/web" / time.strftime("%Y%m%dT%H%M%S")
-    paths, note = run(query, 6, out)
-    if note:
-        return False, note, "cancelled"
-    frage = out / "00-frage.md"
-    frage.write_text(f"# Frage\n\n{task['title']}\n\nSuchanfrage: {query}\n")
-    rc, text, err = run_script("adc-task.sh", "research", str(frage), *map(str, paths), env={"ADC_NO_BRAIN": "1"})
-    if rc != 0 or not text.strip():
-        return False, f"Zusammenfassung fehlgeschlagen oder blockiert (Audit pruefen). {(text + err).strip()[-200:]}", "cancelled"
-    src = []
-    for p in paths:
-        lines = p.read_text().splitlines()
-        src.append(f"- {lines[0].removeprefix('# ')[:90]} <{next((x[5:] for x in lines if x.startswith('URL: ')), '')}>")
-    return True, text.strip() + "\n\n**Quellen (Websuche, unueberprueft):**\n" + "\n".join(src), "done"
-
-
 def links_answer(task: dict, arg: str) -> tuple[bool, str, str]:
     """Der Nutzer nennt Links (z. B. aus seiner eigenen Browsersuche): Seiten abrufen (robots.txt, SSRF-Schutz) und lokal beantworten."""
     from adc_websearch import fetch_page
@@ -243,8 +224,6 @@ def dispatch_intent(task: dict, it: dict) -> tuple[bool, str, str] | None:
         return kind == "help", HELP, "done" if kind == "help" else "cancelled"
     if role != "research":
         return False, f"Diese Art Aufgabe gehoert zur Rolle **research**; bitte dort zuweisen (aktuell: {role}).\n\n" + HELP, "cancelled"
-    if kind == "web":
-        return web_answer(task, it.get("query") or task["title"])
     if kind == "weather":
         if not it.get("location"):
             return True, ASK_PLACE, "in_progress"
@@ -257,7 +236,7 @@ def dispatch_intent(task: dict, it: dict) -> tuple[bool, str, str] | None:
         res = report(asset, y1, y2, fc)
         if res:
             return True, res[0], "done"
-        return web_answer(task, f"{asset} Preis Entwicklung {y1} {y2} Prognose")  # sonst allgemeine Websuche (falls eingerichtet)
+        return False, "Fuer diesen Markt ist keine Kursquelle vorhanden. Fuege passende Quellenlinks in die Beschreibung ein.", "cancelled"
     if kind == "news":
         rc, out, err = run_script("adc-news.sh", "10")
     else:  # report

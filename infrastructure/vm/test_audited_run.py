@@ -12,6 +12,8 @@ CORE = os.environ.get("ADC_CORE_BIN", "adc-core")
 FAKE = '''import json,sys,os
 open(os.environ["FAKE_OUT"],"w").write("antwort")
 if os.environ.get("FAKE_FAIL"): sys.exit(3)
+if os.environ.get("FAKE_SKIP"):
+    print(json.dumps({"role":"qm","skipped":"no_inputs"})); sys.exit(0)
 print(json.dumps({"role":"qm","model":"m","endpoint":"e","prompt_sha256":"a"*64,"response_sha256":"b"*64,"data_class":"Internal","tier":"T0","out":os.environ["FAKE_OUT"]}))
 '''
 
@@ -37,6 +39,12 @@ class T(unittest.TestCase):
         self.assertEqual(self.run_wrapper().returncode, 0)
         ev = [r[0] for r in sqlite3.connect(self.db).execute("select event_type from audit order by seq")]
         self.assertEqual(ev, ["run_start", "model_call", "run_end"])
+        self.assertEqual(self.verify(), 0)
+
+    def test_skipped_run_without_inputs_has_no_model_call(self):
+        self.assertEqual(self.run_wrapper(FAKE_SKIP="1").returncode, 0)
+        ev = [r[0] for r in sqlite3.connect(self.db).execute("select event_type from audit order by seq")]
+        self.assertEqual(ev, ["run_start", "run_end"])
         self.assertEqual(self.verify(), 0)
 
     def test_failed_run_is_audited(self):

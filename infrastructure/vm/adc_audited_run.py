@@ -55,6 +55,9 @@ def main():
                                      "reason": info.get("blocked") if isinstance(info, dict) else None,
                                      "stderr_sha256": sha(p.stderr.encode())})
         return p.returncode or 1
+    if info.get("skipped"):  # z. B. Chat-Nachricht ohne Eingabedateien: kein Modellaufruf
+        append("run_end", actor, {"run_id": run, "exit": 0, "secs": secs, "skipped": info["skipped"]})
+        return 0
     append("model_call", actor, {"run_id": run, "model": info["model"], "endpoint": info["endpoint"],
                                  "data_class": info["data_class"], "class_reason": info.get("class_reason"), "tier": info["tier"],
                                  "prompt_sha256": info["prompt_sha256"], "response_sha256": info["response_sha256"]})

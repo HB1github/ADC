@@ -92,6 +92,10 @@ def main():
     role = ap.parse_args().role
     model, task = ROLES[role]
     docs = sorted(INPUT_DIR.glob("*.md"))[:10]
+    if not docs:  # z. B. Chat-Nachricht in Paperclip: der Agent liest keinen Chat-Text, nur bereitgestellte Dateien
+        print(json.dumps({"role": role, "skipped": "no_inputs",
+                          "hint": "Keine Eingabedateien. Auftraege per adc-task, adc-research oder adc-report geben."}))
+        return 0
     body = "\n\n".join(f"### Datei: {p.name}\n{p.read_text()[:4000]}" for p in docs)
     run = os.environ.get("PAPERCLIP_RUN_ID", time.strftime("%Y%m%dT%H%M%S"))
     hits, brain_error = brain_search(os.environ.get("ADC_BRAIN_QUERY") or f"{task}\n{body[:600]}", run, ROLE_IDS[role])
@@ -120,6 +124,10 @@ def main():
     sources = sorted({h["path"] for h in hits})
     out.write_text(f"# {role} (Modell {model})\n\nQuellen: {', '.join(p.name for p in docs)}\n\n"
                    + (f"Wissensquellen: {', '.join(sources)}\n\n" if sources else "") + f"{answer}\n")
+    archive = BASE / "inputs-archiv" / f"{role}-{run}"  # verbrauchte Eingaben: kein erneutes Verarbeiten bei spaeteren Laeufen
+    archive.mkdir(parents=True, exist_ok=True)
+    for p in docs:
+        p.replace(archive / p.name)
     h = hashlib.sha256(prompt.encode()).hexdigest()
     print(json.dumps({"role": role, "model": model, "endpoint": ENDPOINT, "prompt_sha256": h,
                       "response_sha256": hashlib.sha256(answer.encode()).hexdigest(),

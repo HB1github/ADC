@@ -6,6 +6,7 @@ import http.cookiejar
 import json
 import os
 import sys
+from pathlib import Path
 import urllib.request
 
 H = os.path.expanduser("~")
@@ -28,9 +29,9 @@ def main():
     roles = sys.argv[2:] or ["research", "qm"]
     if mode not in ("add", "remove"):
         sys.exit("Aufruf: adc_agent_env.py add|remove [Rolle ...]")
-    pw = open(H + "/adc-wp6/board.pw").read().strip()
+    pw = Path(H + "/adc-wp6/board.pw").read_text().strip()
     call("POST", "/api/auth/sign-in/email", {"email": "board@adc.invalid", "password": pw})
-    company = open(H + "/adc-wp6/company.id").read().strip()
+    company = Path(H + "/adc-wp6/company.id").read_text().strip()
     agents = {a["name"]: a for a in call("GET", f"/api/companies/{company}/agents")}
     for role in roles:
         a = agents[role]

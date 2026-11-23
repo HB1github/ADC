@@ -1,6 +1,6 @@
 # ADR-0001: Adopt / Fork / Build der Control Plane
 
-- Status: `proposed`
+- Status: `accepted` (Hakan, 2026-11-23). Grundlage: Spike-Gate (§7) in Iteration 1-4 nachgewiesen (Isolation, Broker-Prototyp, Egress, Rollback; `docs/iteration-*/ABNAHMEPROTOKOLL.md`). Bekannte Verfehlung akzeptiert: AK-O (Sicherheits-Gate auf Holdout 12/13 verfehlt), MFA-Kompensation siehe ADR-0026. Restpunkte in §8 bleiben als Risiken stehen.
 - Verantwortlicher (Entscheider): Hakan (alleiniger HITL-Entscheider)
 - Datum: 2026-11-20
 - Review-Datum: 2026-12-18 (Ende Spike/Iteration 1) und danach alle 3 Monate [ANNAHME]

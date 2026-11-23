@@ -6,8 +6,8 @@ import http.cookiejar
 import json
 import os
 import sys
-from pathlib import Path
 import urllib.request
+from pathlib import Path
 
 H = os.path.expanduser("~")
 B = H + "/adc-wp1b"

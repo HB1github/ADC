@@ -1,6 +1,7 @@
 """Paperclip-Aufgaben lesen und beantworten (Iteration 8). Laeuft in der VM, wird vom Host-Worker per SSH aufgerufen.
 Meldet sich mit dem Board-Konto an (Passwort aus ~/adc-wp6/board.pw, wird nie ausgegeben).
   adc_tasks.py list                       offene Aufgaben (keine Chats) als JSON: id, identifier, title, description, role, status, comments
+  adc_tasks.py fetch <anhang-id> <zieldatei>   Anhang einer Aufgabe herunterladen
   adc_tasks.py comment <issue-id> <datei>  Kommentar mit dem Dateiinhalt anlegen
   adc_tasks.py status <issue-id> <status>  Status setzen (done, cancelled, blocked, ...)
   adc_tasks.py create <rolle> <titel> [beschreibung]   Test-Aufgabe anlegen und dem Agenten zuweisen
@@ -54,6 +55,11 @@ def visible(raw: list[dict]) -> list[str]:
     return [c.get("body", "") for c in ordered if c.get("authorUserId") or c.get("authorAgentId")][-3:]
 
 
+def attachments(issue_id: str) -> list[dict]:
+    return [{"id": a["id"], "name": a.get("originalFilename") or "datei", "type": a.get("contentType") or "", "size": a.get("byteSize") or 0}
+            for a in items(call("GET", f"/api/issues/{issue_id}/attachments"))]
+
+
 def list_tasks(company: str) -> list[dict]:
     agents = {a["id"]: a["name"] for a in call("GET", f"/api/companies/{company}/agents")}
     out = []
@@ -65,7 +71,7 @@ def list_tasks(company: str) -> list[dict]:
             continue
         comments = visible(items(call("GET", f"/api/issues/{i['id']}/comments")))
         out.append({"id": i["id"], "identifier": i.get("identifier"), "title": i.get("title", ""),
-                    "description": i.get("description") or "", "role": role, "status": i["status"], "comments": comments[-3:]})
+                    "description": i.get("description") or "", "role": role, "status": i["status"], "comments": comments[-3:], "attachments": attachments(i["id"])})
     return out
 
 
@@ -76,6 +82,9 @@ def main() -> int:
     company = login()
     if cmd == "list":
         print(json.dumps(list_tasks(company)))
+    elif cmd == "fetch" and len(args) == 2:
+        data = op.open(urllib.request.Request(f"{BASE}/api/attachments/{args[0]}/content", headers={"Origin": BASE}), timeout=60).read()
+        Path(args[1]).write_bytes(data)
     elif cmd == "comment" and len(args) == 2:
         call("POST", f"/api/issues/{args[0]}/comments", {"body": Path(args[1]).read_text()})
     elif cmd == "status" and len(args) == 2:

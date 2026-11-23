@@ -91,10 +91,16 @@ def main():
     ap.add_argument("--role", choices=ROLES, required=True)
     role = ap.parse_args().role
     model, task = ROLES[role]
+    mfile = INPUT_DIR / "MODELL"  # vom Auftrag gesetzt (nur freigegebene Modelle laut ADR-0031)
+    if mfile.exists() and mfile.read_text().strip() in ("gemma4:12b", "gemma4:e4b", "qwen3.5:4b"):
+        model = mfile.read_text().strip()
+    if role not in ("research", "qm") and any("frage" in p.name.lower() for p in INPUT_DIR.glob("*.md")):
+        task += " Falls eine Datei mit 'frage' im Namen vorliegt, ist das die Frage bzw. der Auftrag des Nutzers: erfuelle ihn im Rahmen deiner Rolle anhand der anderen Dateien (Quelle je Aussage), und rate nicht."
     docs = sorted(INPUT_DIR.glob("*.md"))[:10]
     marker = INPUT_DIR / "KEIN_SECOND_BRAIN"  # vom Auftrag gesetzt (z. B. Recherche zu oeffentlichen Themen): keine Wissensbasis einmischen
     if not docs:  # z. B. Chat-Nachricht in Paperclip: der Agent liest keinen Chat-Text, nur bereitgestellte Dateien
         marker.unlink(missing_ok=True)
+        mfile.unlink(missing_ok=True)
         print(json.dumps({"role": role, "skipped": "no_inputs",
                           "hint": "Keine Eingabedateien. Auftraege per adc-task, adc-research oder adc-report geben."}))
         return 0
@@ -119,7 +125,7 @@ def main():
     req = urllib.request.Request(
         ENDPOINT,
         json.dumps({"model": model, "prompt": prompt, "stream": False, "think": False,
-                    "options": {"temperature": 0, "num_predict": int(os.environ.get("ADC_NUM_PREDICT", "1000"))}}).encode(),
+                    "options": {"temperature": 0, "num_predict": int(os.environ.get("ADC_NUM_PREDICT", "1000")), "num_ctx": int(os.environ.get("ADC_NUM_CTX", "16384"))}}).encode(),
         {"Content-Type": "application/json"},
     )
     with urllib.request.urlopen(req, timeout=300) as r:
@@ -136,6 +142,7 @@ def main():
     for p in docs:
         p.replace(archive / p.name)
     marker.unlink(missing_ok=True)
+    mfile.unlink(missing_ok=True)
     h = hashlib.sha256(prompt.encode()).hexdigest()
     print(json.dumps({"role": role, "model": model, "endpoint": ENDPOINT, "prompt_sha256": h,
                       "response_sha256": hashlib.sha256(answer.encode()).hexdigest(),

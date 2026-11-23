@@ -31,6 +31,7 @@ HELP = """**Das kann ich (lokal, ohne Cloud):**
 - **Recherche:** "Recherchiere zu Quantencomputing und KI" (arXiv-Abstracts und Wikipedia, kein Volltext)
 - **Bitcoin- und Gold-Kurs:** "Bitcoin Kursverlauf 2020 bis 2026", "Gold Preis seit 2020" (Tabelle und Diagramm, rechnerisch). Bei "Vorhersage bis Ende 2026" gibt es keine Prognose, sondern eine **Szenario-Bandbreite** aus der bisherigen Schwankung. Folgefrage fuer Bitcoin: "Vergleiche und verifiziere mit anderen Quellen"
 - **Wetter:** "Wettervorhersage fuer morgen in Hamburg" (Open-Meteo, bis 7 Tage)
+- **Folgefragen zu Anhaengen/Projekten:** weiterer Kommentar mit einer neuen Frage (z. B. "Erstelle daraus einen Umsetzungsplan"), der Agent liest dasselbe Material erneut
 - **Anhaenge und Projektpfade:** Datei anhaengen (Bild, PDF, Text) und/oder einen Pfad wie `/home/hb/Projekte/<Projekt>` nennen, dazu die Frage: der Agent liest das Material lokal und beantwortet die Frage
 - **Eigene Links:** Titel/Beschreibung mit einer Frage und Links (z. B. aus deiner Browsersuche): ich lese genau diese Seiten und beantworte die Frage daraus, ohne Limit und ohne Schluessel
 - **Allgemeine Fragen:** alles andere ("Wer hat gestern ...?", "Silberpreis Entwicklung") per Websuche (Brave) mit Quellenliste; Antworten sind Entwuerfe aus oeffentlichen Seiten
@@ -94,6 +95,12 @@ def handle_followup(task: dict) -> tuple[bool, str]:
         place = re.sub(r"[^\w .,'-]", "", cs[-1]).strip()[:60]
         return True, weather(place, day)
     kind, arg = followup_kind(task["title"], cs)
+    if kind == "unsupported":
+        from adc_material import extract_paths
+        paths = extract_paths("\n".join([task["title"], task["description"]]))
+        if task.get("attachments") or paths:  # Folgefrage zu Anhaengen/Projektpfaden der Aufgabe
+            ok, text, _ = material_answer(task, paths, question=cs[-1])
+            return ok, text
     if kind == "verify":
         from adc_marketdata import verify  # lokal, ohne Agentenlauf
         y1, y2 = (int(x) for x in arg.split())
@@ -171,7 +178,7 @@ def links_answer(task: dict, arg: str) -> tuple[bool, str, str]:
     return True, text.strip() + "\n\n**Quellen (von dir genannt, unueberprueft):**\n" + "\n".join(f"- <{u}>" for u in data["urls"]) + note, "done"
 
 
-def material_answer(task: dict, paths: list[Path]) -> tuple[bool, str, str]:
+def material_answer(task: dict, paths: list[Path], question: str = "") -> tuple[bool, str, str]:
     """Anhaenge (Bild/PDF/Text) und lokale Projektpfade lesbar machen und die Frage lokal beantworten."""
     from adc_material import attachment_text, chunks, project_overview, read_text
     out = Path.home() / "Projekte/adc-research/material" / time.strftime("%Y%m%dT%H%M%S")
@@ -205,11 +212,17 @@ def material_answer(task: dict, paths: list[Path]) -> tuple[bool, str, str]:
         roles.append("- Dateien `anhang-*`: das angehaengte Dokument, auf das sich die Frage bezieht (\"es\", \"das\", \"dieser Vorschlag\").")
     if any(n.startswith("projekt-") for n, _ in parts):
         roles.append("- Dateien `projekt-*`: das Projekt des Nutzers (\"unser Projekt\"), das mit dem Anhang verglichen werden soll.")
-    task_note = ("Vorgehen: Lies zuerst den Anhang und fasse in einem Satz zusammen, was er verlangt. Pruefe dann am Projekt, was davon "
-                 "schon vorhanden ist (mit Beleg aus den Projektdateien), was fehlt und welche Risiken es gibt. Antworte zuerst kurz mit "
-                 "ja / teilweise / nein. Nenne ausdruecklich auch, was in den Projektdateien NICHT zu finden ist (Fehlendes); "
-                 "als vorhanden zaehlt nur, was woertlich in den Projektdateien steht. Erfinde keine Dateien, Tabellen oder Funktionen.") if len(roles) == 2 else ""
-    frage.write_text(f"# Frage\n\n{task['title']}\n\n{task['description']}\n\n## Einordnung des Materials\n\n" + "\n".join(roles)
+    if question:  # Folgefrage zu demselben Material
+        task_note = ("Beantworte die Folgefrage des Nutzers anhand von Anhang und Projekt. Stuetze dich nur auf das Material; was nicht darin steht, "
+                     "nenne als offen. Erfinde keine Dateien, Tabellen oder Funktionen.")
+    else:
+        task_note = ("Vorgehen: Lies zuerst den Anhang und fasse in einem Satz zusammen, was er verlangt. Pruefe dann am Projekt, was davon "
+                     "schon vorhanden ist (mit Beleg aus den Projektdateien), was fehlt und welche Risiken es gibt. Antworte zuerst kurz mit "
+                     "ja / teilweise / nein. Nenne ausdruecklich auch, was in den Projektdateien NICHT zu finden ist (Fehlendes); "
+                     "als vorhanden zaehlt nur, was woertlich in den Projektdateien steht. Erfinde keine Dateien, Tabellen oder Funktionen."
+                     ) if len(roles) == 2 else ""
+    head = f"{question}\n\n(Ausgangsfrage: {task['title']})" if question else f"{task['title']}\n\n{task['description']}"
+    frage.write_text(f"# Frage\n\n{head}\n\n## Einordnung des Materials\n\n" + "\n".join(roles)
                      + f"\n\n{task_note}\n\nMaterial: {'; '.join(sources)}\n")
     files = [frage]
     for name, text in parts[:9]:

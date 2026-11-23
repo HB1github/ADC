@@ -2,6 +2,17 @@
 
 Kurzanleitung fuer den Einstieg. Alle Agenten laufen lokal (T0, Ollama), mit Rollenpruefung ueber den Broker, Datenklassen-Erkennung und signiertem Audit.
 
+## Aufgaben im Browser (Paperclip) per ADC-Worker
+`adc-worker start` startet im Hintergrund den Worker (auf dem Host; `stop`, `status`, `log`, `once`). Er prueft alle 30 Sekunden Paperclip auf Aufgaben, die `research`, `qm`, `ceo` oder `project_management` zugewiesen sind, bearbeitet sie lokal und schreibt das Ergebnis als **Kommentar** in die Aufgabe (Status done). Unverstaendliches wird mit einer Erklaerung abgelehnt (cancelled).
+
+| Aufgabe anlegen als | Was passiert |
+|---|---|
+| Rolle `research`, Titel mit "Nachrichten" | Schlagzeilen (Tagesschau, DW, BBC) und Zusammenfassung wie `adc-news` |
+| Rolle `research`, Titel `Recherche: <Thema>` | Bericht wie `adc-report` (Quellen, Zusammenfassung, qm-Pruefung) |
+| beliebige Rolle, Beschreibung ab 80 Zeichen | der Agent bearbeitet den Text der Beschreibung (research: zusammenfassen, qm: pruefen, ceo: Entscheidungsvorlage, project_management: Projektstatus) |
+
+In Paperclip: *New task*, Titel und Beschreibung eintragen, bei **Assignee** den Agenten waehlen. Kommentare erscheinen unter dem Board-Konto und tragen den Rollennamen im Text. **Chats** werden nicht bearbeitet. Der Worker ist ein Prototyp: eine Aufgabe nach der anderen, Ergebnisse sind Entwuerfe.
+
 ## Hinweis zum Chat in Paperclip
 Ein Chat mit einem Agenten in Paperclip (z. B. "Chat with research") startet keinen Lauf mit deinem Text. Auftraege bitte ueber `adc-task`, `adc-research` oder `adc-report`.
 

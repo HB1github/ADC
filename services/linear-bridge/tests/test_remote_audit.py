@@ -16,7 +16,8 @@ class T(unittest.TestCase):
     def test_remote_events_filter_by_type(self):
         out = json.dumps({"events": [{"event_type": "hitl_approved", "payload": {"issue_id": "HAK-1"}},
                                      {"event_type": "run_end", "payload": {}},
-                                     {"event_type": "hitl_approved", "payload": {"issue_id": "HAK-2"}}], "verify": {"ok": True}})
+                                     {"event_type": "hitl_approved", "payload": {"issue_id": "HAK-2"}}],
+                          "verify": {"ok": True, "entries": 3}})
         a = bridge.RemoteAudit("core", "/db", "/key", "/pub")
         with mock.patch("subprocess.run", return_value=subprocess.CompletedProcess([], 0, out, "")) as run:
             self.assertEqual(a.events("hitl_approved"), [{"issue_id": "HAK-1"}, {"issue_id": "HAK-2"}])
@@ -28,6 +29,15 @@ class T(unittest.TestCase):
         with mock.patch("subprocess.run", return_value=subprocess.CompletedProcess([], 255, "", "ssh: fehler")), \
                 self.assertRaises(bridge.AuditError):
             a.events("hitl_approved")
+
+    def test_remote_events_reject_invalid_export_even_with_zero_exit_status(self):
+        audit = bridge.RemoteAudit("core", "/db", "/key", "/pub")
+        for output in ("not JSON", '{"verify":{"ok":false,"entries":0},"events":[]}',
+                       '{"verify":{"ok":true,"entries":1},"events":[]}'):
+            result = subprocess.CompletedProcess([], 0, output, "")
+            with self.subTest(output=output), mock.patch("subprocess.run", return_value=result), \
+                    self.assertRaises(bridge.AuditError):
+                audit.events("hitl_approved")
 
     def test_build_uses_remote_audit_when_configured(self):
         d = Path(tempfile.mkdtemp())

@@ -40,3 +40,5 @@ Die VM hat kein Internet, die Bridge braucht Linear und die Audit-Kette. Deshalb
 Als Dienst: `bash infrastructure/vm/adc-install-service.sh install-bridge` (systemd-Benutzerdienst, `poll` jede Minute, Neustart bei Fehler nach 60 s, Log `~/Projekte/adc-research/bridge.log`, gemeldete Alarme in `~/Projekte/adc-research/bridge-alerted.json`). Schluessel: `~/adc-secrets/linear.token` (nur lesen). Der Dienst **schreibt** nur bei einem Alarm: Kommentar in der Linear-Aufgabe und `reconcile_alert` im Audit. Er gibt nichts frei und aendert keinen Status.
 
 Erster Lauf (2026-11-23): nichts wartet auf Freigabe; Alarm fuer `HAK-5` (Test-Issue aus Iteration 1, in Linear "Approved", im Betriebs-Audit keine signierte Freigabe). Das ist ein bekannter Altfall, kein Angriff; Linear-Status von `HAK-5` bei Gelegenheit zuruecksetzen oder die Aufgabe schliessen.
+
+Die Bridge prueft den Verifikationsstatus des vollstaendigen Audit-Exports. Bei einem ungueltigen oder unvollstaendigen Export bricht der Abgleich ab. Sie speichert den Alarmstatus atomar nach einem erfolgreichen Kommentar. Bei einem Absturz zwischen dem Kommentar und dem Speichern kann der Kommentar erneut erscheinen.

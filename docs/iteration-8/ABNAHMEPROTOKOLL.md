@@ -19,8 +19,15 @@ Broker im Betrieb mit Rollenpruefung (`BETRIEB_BROKER.md`); Agenten research/qm/
 ## Umgesetzt (Anfang)
 WP1 (ADR-Entwurf + Dauerlast), WP5 (CHANGELOG/README, Lizenz-Rest der Paperclip-Pakete: alle MIT), WP4 (Luecke dokumentiert).
 
+## Betriebsnachtrag
+
+- Worker und Linear-Bridge sind als Benutzerdienste aktiviert und laufen mit eingeschaltetem Linger. Der optionale Stack-Dienst ist inaktiv. Nach einem Host-Neustart braucht der Worker eine erreichbare VM und Ollama, bevor er Aufgaben bearbeiten kann.
+- Die Bridge liest das signierte Audit per SSH. Nach ihrem Neustart war die Inbox leer und der bekannte Altfall `HAK-5` wurde weiterhin als Anomalie erkannt.
+- Die Worker-Erweiterungen fuer Ethereum und Silber sowie Folgefragen zu Anhaengen wurden lokal gemeinsam getestet. Die Markt- und Datenannahmen fuer das geplante Papierhandelslabor stehen im [MARKETS-Umsetzungsplan](MARKETS_7_GATE_PLAN.md).
+
 ## Offen fuer Hakan
 1. ADR-0031 `accepted`? (Option B empfohlen: `gemma4:e4b`, `qwen3.5:4b`, `gemma4:12b`.)
 2. Budget je Rolle: erst sinnvoll, wenn externe Tiers aktiviert werden (Cloud nur Public/synthetisch, Kosten nur auf Hakans Wort).
 3. Optional: 60-Minuten-Dauerlast; neuer Ansatz AK-O mit Holdout 14 (WP3); gitleaks-Fingerprint; Terminal-Token-Test.
-4. Alte, gemergte Remote-Branches loeschen (nur auf dein Wort); Linear-Bridge in den Betrieb; Brave-Schluessel (Karte noetig) oder weiter ohne allgemeine Websuche; Worker als Dauerdienst (systemd) statt Hintergrundprozess.
+4. Brave-Schluessel (Karte noetig) oder weiter ohne allgemeine Websuche.
+5. GitHub Actions konnte die Jobs zu PR #28 bis #31 wegen fehlgeschlagener Zahlungen oder eines Ausgabenlimits nicht starten. Die vier PRs sind offen.

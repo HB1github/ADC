@@ -4,6 +4,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 import bridge
@@ -105,6 +106,22 @@ class GatewayPolicy(unittest.TestCase):
         inbox, anomalies = bridge.poll_once(lin, FakeAudit(), None, set())
         self.assertEqual(inbox[0]["diff_hash"], HASH)
         self.assertEqual(anomalies, [])
+
+    def test_poll_records_alert_only_after_success_and_reuses_state(self):
+        lin, aud = FakeLinear(state=bridge.APPROVED), FakeAudit()
+        gw = bridge.Gateway(lin, aud)
+        alerted = set()
+        with tempfile.TemporaryDirectory() as directory:
+            path = os.path.join(directory, "alerts.json")
+            with mock.patch.object(gw, "comment", side_effect=bridge.GatewayError("offline")), \
+                    self.assertRaises(bridge.GatewayError):
+                bridge.poll_once(lin, aud, gw, alerted, path)
+            self.assertEqual(alerted, set())
+            self.assertFalse(os.path.exists(path))
+            bridge.poll_once(lin, aud, gw, alerted, path)
+            with open(path, encoding="utf-8") as saved:
+                bridge.poll_once(lin, aud, gw, set(json.load(saved)), path)
+        self.assertEqual(sum(1 for w in lin.writes if w[0] == "comment"), 1)
 
     def test_key_loader_uses_only_lin_api_line(self):
         with tempfile.NamedTemporaryFile("w", suffix=".tok") as f:

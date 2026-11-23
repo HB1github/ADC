@@ -2,6 +2,9 @@
 
 Kurzanleitung fuer den Einstieg. Alle Agenten laufen lokal (T0, Ollama), mit Rollenpruefung ueber den Broker, Datenklassen-Erkennung und signiertem Audit.
 
+## Hinweis zum Chat in Paperclip
+Ein Chat mit einem Agenten in Paperclip (z. B. "Chat with research") startet keinen Lauf mit deinem Text. Auftraege bitte ueber `adc-task`, `adc-research` oder `adc-report`.
+
 ## Voraussetzungen
 - VM laeuft: `./infrastructure/vm/adc-up.sh` (startet auch den Broker; Ausgabe zeigt `[ok] Broker`).
 - Neue Agenten `ceo` und `project_management`: Antraege sind gestellt, **du musst sie freigeben** (Paperclip, Tunnel `ssh -i ~/.ssh/adc_vm_key -L 3100:127.0.0.1:3100 -p 2223 deb@127.0.0.1`, Browser `http://localhost:3100`, Bereich fuer Freigaben/Approvals bzw. Inbox). Erst danach lassen sie sich starten. `research` und `qm` laufen bereits.
@@ -24,6 +27,9 @@ Das Skript legt die Dateien als Eingabe des Agenten ab (alte Eingaben wandern na
 - Bewertet die Datenklasse des gesamten Prompts. **Secret wird blockiert** (`blocked_secret`), eine nicht bestimmbare Klasse ebenfalls (fail-closed). Alles nur lokal.
 - Antwort auf ca. 600 Token begrenzt (`ADC_NUM_PREDICT`). Keine Tools, kein Schreiben ins Second Brain, kein Internet.
 - Nur synthetische oder freigegebene Inhalte eingeben. Die Qualitaet ist auf Dev-Saetzen gemessen (ADR-0031), nicht auf deinen echten Dokumenten: Ergebnisse immer pruefen, besonders Zahlen und Quellenangaben.
+
+## Recherchebericht in einem Befehl
+`adc-report "Thema" ["Wikipedia-Titel"]`: Quellen holen (arXiv, Wikipedia) -> `research` fasst zusammen -> `qm` prueft die Zusammenfassung gegen die Quellen -> `~/Projekte/adc-research/<thema>-<Zeit>/bericht.md` (Zusammenfassung, Pruefung, Quellenliste). Es ist ein **Entwurf**: Die Pruefung durch `qm` ist ein Hinweisgeber, kein Beweis. In einem Test hat `qm` zunaechst einen Aufsatz statt einer Pruefung geschrieben; der Auftrag wurde geschaerft (Aufgabe wird nach den Dokumenten wiederholt), die Pruefliste ist nun brauchbar, aber kleine Modelle bewerten Abstracts auch mal als "nicht belegt". Immer die Quellen selbst ansehen.
 
 ## Recherche mit oeffentlichen Quellen
 `adc-research "Thema"` holt arXiv-Abstracts und einen Wikipedia-Artikel auf dem Host und laesst `research` sie lokal zusammenfassen (Details und Grenzen: `docs/iteration-8/WEBRECHERCHE.md`).

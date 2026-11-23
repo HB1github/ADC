@@ -17,6 +17,7 @@ import sys
 import time
 import urllib.error
 import urllib.request
+from pathlib import Path
 
 API_URL = "https://api.linear.app/graphql"
 POLL_SECONDS = 60
@@ -189,6 +190,21 @@ class Audit:
         raise AuditError(f"adc-core approve failed ({r.returncode})")
 
 
+class RemoteAudit(Audit):
+    """Audit in der VM (Host-Betrieb): Schreiben und Pruefen ueber `adc-core` per SSH-Wrapper, Lesen ueber `audit-export` statt direktem Dateizugriff."""
+
+    def __init__(self, core_bin, db, key_file, pubkey_file):
+        super().__init__(core_bin, db, key_file)
+        self.pubkey_file = pubkey_file
+
+    def events(self, event_type):
+        r = subprocess.run([self.core_bin, "audit-export", "--db", self.db, "--pubkey-file", self.pubkey_file, "--limit", "20000"],
+                           capture_output=True, text=True, check=False)
+        if r.returncode != 0:
+            raise AuditError(f"audit-export failed ({r.returncode})")
+        return [e["payload"] for e in json.loads(r.stdout).get("events", []) if e.get("event_type") == event_type]
+
+
 class Gateway:
     """Einziger Schreibpfad nach Linear (Allowlist: comment, Status, HITL-Labels, approve)."""
 
@@ -291,7 +307,10 @@ def poll_once(linear, audit, gateway=None, alerted=None):
 
 def build(env=os.environ):
     linear = Linear(load_key(env["LINEAR_KEY_FILE"]), env.get("LINEAR_TEAM_KEY", "HAK"))
-    audit = Audit(env.get("ADC_CORE_BIN", "adc-core"), env["ADC_AUDIT_DB"], env["ADC_AUDIT_KEY_FILE"])
+    if env.get("ADC_AUDIT_REMOTE") == "1":  # Host-Betrieb: Audit-Datenbank liegt in der VM
+        audit = RemoteAudit(env.get("ADC_CORE_BIN", "adc-core"), env["ADC_AUDIT_DB"], env["ADC_AUDIT_KEY_FILE"], env["ADC_AUDIT_PUBKEY_FILE"])
+    else:
+        audit = Audit(env.get("ADC_CORE_BIN", "adc-core"), env["ADC_AUDIT_DB"], env["ADC_AUDIT_KEY_FILE"])
     gw = Gateway(linear, audit, env.get("ADC_APPROVER_PUBKEY_FILE"),
                  env.get("ADC_APPROVER_ID", "hakan"))
     return linear, audit, gw
@@ -315,9 +334,14 @@ def main(argv=None):
     linear, audit, gw = build()
     try:
         if args.cmd == "poll":
+            state = os.environ.get("ADC_BRIDGE_STATE")  # gemeldete Alarme dauerhaft merken (kein erneuter Kommentar nach Neustart)
             alerted = set()
+            if state and os.path.exists(state):
+                alerted = set(json.loads(Path(state).read_text()))
             while True:
                 inbox, anomalies = poll_once(linear, audit, gw, alerted)
+                if state:
+                    Path(state).write_text(json.dumps(sorted(alerted)))
                 print(json.dumps({"awaiting_hitl": inbox, "anomalies": anomalies}), flush=True)
                 if args.once:
                     return 0

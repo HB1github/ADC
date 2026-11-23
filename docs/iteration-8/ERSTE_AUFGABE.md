@@ -34,6 +34,9 @@ Ein Chat mit einem Agenten in Paperclip (z. B. "Chat with research") startet kei
 ## Worker als Dauerdienst (systemd)
 `bash infrastructure/vm/adc-install-service.sh install` installiert den Worker als **systemd-Benutzerdienst** (`~/.config/systemd/user/adc-worker.service`): Er startet nach der Anmeldung, **startet nach einem Absturz selbst neu** (nach ca. 10 s, getestet mit `kill -9`) und mit `loginctl enable-linger $USER` (einmalig, ohne sudo) auch beim Systemstart ohne Anmeldung. Steuerung wie gewohnt mit `adc-worker start|stop|status|log` (nutzt systemd, wenn installiert). Ist die VM aus, meldet der Worker das einmal im Log und versucht es weiter. Optional startet `adc-install-service.sh install-stack` beim Systemstart den ganzen Stack (`adc-up.sh`: VM, Paperclip, Broker, Worker); das braucht Ollama beim Booten (`sudo systemctl enable ollama`, bisher aus) und belegt dauerhaft 16 GB RAM und 6 Kerne fuer die VM. Entfernen: `adc-install-service.sh uninstall`.
 
+## Linear-Bridge (Betrieb)
+Laeuft als Host-Dienst (`adc-install-service.sh install-bridge`, Details `services/linear-bridge/README.md`): fragt Linear jede Minute ab und meldet einen Alarm, wenn eine Aufgabe in Linear von Hand auf "Approved" steht, ohne dass die signierte Freigabe im Audit ist. Freigaben bleiben im Paperclip-Plugin (Passkey); Linear ist nur Anzeige.
+
 ## Voraussetzungen
 - VM laeuft: `./infrastructure/vm/adc-up.sh` (startet auch den Broker; Ausgabe zeigt `[ok] Broker`).
 - Neue Agenten `ceo` und `project_management`: Antraege sind gestellt, **du musst sie freigeben** (Paperclip, Tunnel `ssh -i ~/.ssh/adc_vm_key -L 3100:127.0.0.1:3100 -p 2223 deb@127.0.0.1`, Browser `http://localhost:3100`, Bereich fuer Freigaben/Approvals bzw. Inbox). Erst danach lassen sie sich starten. `research` und `qm` laufen bereits.

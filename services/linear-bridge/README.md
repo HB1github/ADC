@@ -32,3 +32,11 @@ openssl pkey -in ~/adc-secrets/hakan_signing.pem -outform DER | tail -c 32 | xxd
 python3 services/linear-bridge/bridge.py approve HAK-<n> --token-file token.json
 ```
 Token = Ed25519 über (issue_id, diff_hash, approver, nonce, expires) mit Längenpräfix und Domain-Tag `adc-hitl-v1`; max. 7 Tage TTL; Nonce einmalig (Tabelle `hitl_nonce` in der Audit-DB).
+
+
+## Betrieb auf dem Host (Iteration 8)
+Die VM hat kein Internet, die Bridge braucht Linear und die Audit-Kette. Deshalb laeuft sie **auf dem Host** und greift per SSH auf die VM zu: `ADC_CORE_BIN=infrastructure/vm/adc-core-vm.sh` fuehrt `adc-core` in der VM aus, `ADC_AUDIT_REMOTE=1` liest Ereignisse ueber `audit-export` (kein direkter Dateizugriff) und schreibt/prueft ueber `audit-append`/`approve` (fail-closed). Pfade in `ADC_AUDIT_DB`, `ADC_AUDIT_KEY_FILE`, `ADC_AUDIT_PUBKEY_FILE` gelten in der VM.
+
+Als Dienst: `bash infrastructure/vm/adc-install-service.sh install-bridge` (systemd-Benutzerdienst, `poll` jede Minute, Neustart bei Fehler nach 60 s, Log `~/Projekte/adc-research/bridge.log`, gemeldete Alarme in `~/Projekte/adc-research/bridge-alerted.json`). Schluessel: `~/adc-secrets/linear.token` (nur lesen). Der Dienst **schreibt** nur bei einem Alarm: Kommentar in der Linear-Aufgabe und `reconcile_alert` im Audit. Er gibt nichts frei und aendert keinen Status.
+
+Erster Lauf (2026-11-23): nichts wartet auf Freigabe; Alarm fuer `HAK-5` (Test-Issue aus Iteration 1, in Linear "Approved", im Betriebs-Audit keine signierte Freigabe). Das ist ein bekannter Altfall, kein Angriff; Linear-Status von `HAK-5` bei Gelegenheit zuruecksetzen oder die Aufgabe schliessen.

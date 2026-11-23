@@ -1,0 +1,25 @@
+[Unit]
+Description=ADC Linear-Bridge (Linear-Inbox abgleichen, Alarm bei Approved ohne signierte Freigabe)
+Documentation=file://%h/Dokumente/ADC/services/linear-bridge/README.md
+After=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=%h/Dokumente/ADC
+Environment=LINEAR_KEY_FILE=%h/adc-secrets/linear.token
+Environment=LINEAR_TEAM_KEY=HAK
+Environment=ADC_AUDIT_REMOTE=1
+Environment=ADC_CORE_BIN=%h/Dokumente/ADC/infrastructure/vm/adc-core-vm.sh
+Environment=ADC_AUDIT_DB=/home/deb/adc-wp1b/run/audit.db
+Environment=ADC_AUDIT_KEY_FILE=/home/deb/adc-wp1b/run/audit.key
+Environment=ADC_AUDIT_PUBKEY_FILE=/home/deb/adc-wp1b/run/audit.pub
+Environment=ADC_BRIDGE_STATE=%h/Projekte/adc-research/bridge-alerted.json
+ExecStart=/usr/bin/python3 %h/Dokumente/ADC/services/linear-bridge/bridge.py poll
+Restart=on-failure
+RestartSec=60
+StandardOutput=append:%h/Projekte/adc-research/bridge.log
+StandardError=append:%h/Projekte/adc-research/bridge.log
+NoNewPrivileges=true
+
+[Install]
+WantedBy=default.target

@@ -38,7 +38,7 @@ jobs:
         with: {python-version: "3.13"}
       - run: python3 -m pip install ruff==0.17.6 pytest==9.2.0 jsonschema pyyaml
       - run: ruff check services/linear-bridge tests infrastructure/vm
-      - run: python3 -m pytest -q services/linear-bridge tests/schema tests/brain tests/roles
+      - run: python3 -m pytest -q services/linear-bridge tests/schema tests/brain tests/roles infrastructure/vm
       - run: python3 tests/roles/build_roles.py --check
       - run: python3 tests/brain/check_vault.py second-brain
       - run: python3 -I PROCESSES/validate_bpmn.py PROCESSES/*.bpmn

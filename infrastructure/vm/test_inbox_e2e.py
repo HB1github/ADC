@@ -10,8 +10,14 @@ import json
 import os
 import subprocess
 import sys
+import unittest
 import urllib.request
 from pathlib import Path
+
+# E2E gegen eine laufende Paperclip-Instanz: ohne die Umgebung sauber ueberspringen statt die Sammlung abzubrechen.
+MISSING = [k for k in ("ADC_CORE_BIN", "PC_COMPANY_ID", "PC_COOKIE", "PLUGIN_DIR") if not os.environ.get(k)]
+if MISSING:
+    raise unittest.SkipTest(f"E2E-Umgebung fehlt: {', '.join(MISSING)}")
 
 URL = os.environ.get("PC_URL", "http://127.0.0.1:3100")
 CORE = os.environ["ADC_CORE_BIN"]

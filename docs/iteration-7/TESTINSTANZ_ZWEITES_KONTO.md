@@ -48,4 +48,4 @@ Aufbau der Messung: Sign-up wurde fuer das Anlegen des Kontos kurz geoeffnet (`P
 2. Paperclip-Einstellung "AI feedback sharing" hat noch keinen Wert; fuer ADC "Don't allow" setzen (Board-Konto, Hakan).
 3. Die Plugin-Konfiguration heisst im Formular nicht beschriftet; Felder stehen ueber ihrer Beschreibung (operatorUserIds = leeres Feld ueber "Operatoren duerfen ..."). Plugin-ID und Plugin-Einstellungen: `/<KUERZEL>/company/settings/instance/plugins` -> "Configure".
 
-Aufraeumen: operator-ID wieder aus `operatorUserIds` entfernen oder Konto sperren; Sign-up ist geschlossen (geprueft). Das Testkonto `viewer@adc.invalid` und `~/adc-secrets/paperclip-viewer.pw` bleiben nur, solange sie gebraucht werden.
+**Aufgeraeumt (Hakan, 2026-11-23):** Testkonto `viewer@adc.invalid` entfernt, `operatorUserIds` geleert, Paperclip "AI feedback sharing" auf "Don't allow" gestellt. Urspruenglicher Hinweis: operator-ID wieder aus `operatorUserIds` entfernen oder Konto sperren; Sign-up ist geschlossen (geprueft). Das Testkonto `viewer@adc.invalid` und `~/adc-secrets/paperclip-viewer.pw` bleiben nur, solange sie gebraucht werden.

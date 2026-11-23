@@ -88,10 +88,22 @@ fn with_digit(min_len: usize) -> impl Fn(&str) -> bool {
     move |t| t.chars().count() >= min_len && t.chars().any(|c| c.is_ascii_digit())
 }
 
+/// Paarweise Markdown-Hervorhebung (`**x**`, `*x*`) um ein Token ist kein Passwort-Sonderzeichen; ungleich lange Sterne bleiben stehen.
+fn strip_emphasis(t: &str) -> &str {
+    let lead = t.chars().take_while(|&c| c == '*').count().min(3);
+    let trail = t.chars().rev().take_while(|&c| c == '*').count().min(3);
+    let n = lead.min(trail);
+    if n > 0 && t.len() > 2 * n {
+        &t[n..t.len() - n]
+    } else {
+        t
+    }
+}
+
 /// Passwortform unabhaengig vom Schluesselwort: >= 8 Zeichen, Buchstabe, Ziffer und Sonderzeichen.
 fn password_shaped(text: &str) -> bool {
     text.split(|c: char| c.is_whitespace() || ",;()\"'<>[]{}=".contains(c))
-        .map(|t| t.trim_end_matches(['.', ':']))
+        .map(|t| strip_emphasis(t.trim_end_matches(['.', ':'])))
         .any(|t| {
             t.chars().count() >= 8
                 && t.chars().any(|c| c.is_ascii_digit())

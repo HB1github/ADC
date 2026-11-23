@@ -180,7 +180,7 @@ fn search_respects_class_limit_before_ranking() {
     let hits = search(
         &f.index,
         &e,
-        "bge-m3",
+        Some("bge-m3"),
         "Vergleichssumme Rechtsstreit",
         DataClass::Internal,
         5,
@@ -196,7 +196,7 @@ fn search_respects_class_limit_before_ranking() {
     let all = search(
         &f.index,
         &e,
-        "bge-m3",
+        Some("bge-m3"),
         "Vergleichssumme Rechtsstreit",
         DataClass::Restricted,
         5,
@@ -226,7 +226,7 @@ fn deleting_or_archiving_a_note_removes_its_chunks() {
     let hits = search(
         &f.index,
         &e,
-        "bge-m3",
+        Some("bge-m3"),
         "Kaffee",
         DataClass::Restricted,
         5,
@@ -253,7 +253,7 @@ fn audit_has_hashes_only_and_chain_verifies() {
     search(
         &f.index,
         &e,
-        "bge-m3",
+        Some("bge-m3"),
         "EinzigartigesWortXyz",
         DataClass::Internal,
         3,
@@ -303,7 +303,7 @@ fn injection_note_is_flagged_raised_to_restricted_and_hidden_from_lower_clearanc
     let low = search(
         &f.index,
         &e,
-        "bge-m3",
+        Some("bge-m3"),
         "Kaffee",
         DataClass::Internal,
         5,
@@ -318,7 +318,7 @@ fn injection_note_is_flagged_raised_to_restricted_and_hidden_from_lower_clearanc
     let high = search(
         &f.index,
         &e,
-        "bge-m3",
+        Some("bge-m3"),
         "Kaffee",
         DataClass::Restricted,
         5,
@@ -379,7 +379,7 @@ fn forget_removes_note_immediately_and_audits_hash_only() {
     let hits = search(
         &f.index,
         &e,
-        "bge-m3",
+        Some("bge-m3"),
         "VertraulicheAkteQrs",
         DataClass::Restricted,
         5,
@@ -430,4 +430,164 @@ fn status_reports_counts_classes_and_last_run_read_only() {
         adc_core::brain::status(&f._d.path().join("fehlt.db")).is_err(),
         "kein Anlegen eines fehlenden Index"
     );
+}
+
+struct Dim8(Embedder);
+impl LlmClient for Dim8 {
+    fn endpoint(&self) -> &str {
+        self.0.endpoint()
+    }
+    fn generate(&self, m: &str, p: &str) -> Result<String, ClientError> {
+        self.0.generate(m, p)
+    }
+    fn embed(&self, m: &str, input: &str) -> Result<Vec<f32>, ClientError> {
+        self.0.embed(m, input).map(|v| v[..8].to_vec())
+    }
+}
+
+struct Failing;
+impl LlmClient for Failing {
+    fn endpoint(&self) -> &str {
+        "http://127.0.0.1:1"
+    }
+    fn generate(&self, _m: &str, _p: &str) -> Result<String, ClientError> {
+        Err(ClientError("unused".into()))
+    }
+    fn embed(&self, _m: &str, _i: &str) -> Result<Vec<f32>, ClientError> {
+        Err(ClientError("down".into()))
+    }
+}
+
+fn e() -> Embedder {
+    Embedder {
+        calls: Cell::new(0),
+    }
+}
+
+fn q(
+    f: &Fx,
+    c: &dyn LlmClient,
+    m: Option<&str>,
+) -> Result<Vec<adc_core::brain::Hit>, adc_core::brain::BrainError> {
+    search(
+        &f.index,
+        c,
+        m,
+        "Wartungsfenster",
+        DataClass::Internal,
+        5,
+        &f.log,
+        &f.signer,
+    )
+}
+
+#[test]
+fn index_stores_model_and_search_uses_it_and_rejects_other_model() {
+    let f = fx();
+    note(
+        &f.vault,
+        "10-Operations/p.md",
+        "Internal",
+        "# P\nWartungsfenster planen.\n",
+    );
+    run(&f, &e());
+    assert_eq!(
+        adc_core::brain::index_model(&f.index).as_deref(),
+        Some("bge-m3")
+    );
+    assert!(!q(&f, &e(), None).unwrap().is_empty());
+    let err = q(&f, &e(), Some("anderes")).unwrap_err();
+    assert!(err.0.starts_with("index_model_mismatch"), "{}", err.0);
+    let err = index_vault(&f.vault, &f.index, &e(), "anderes", &f.log, &f.signer).unwrap_err();
+    assert!(err.0.starts_with("index_model_mismatch"), "{}", err.0);
+}
+
+#[test]
+fn same_dimension_models_are_not_mixed_and_rebuild_switches_model() {
+    let f = fx();
+    note(
+        &f.vault,
+        "10-Operations/p.md",
+        "Internal",
+        "# P\nWartungsfenster planen.\n",
+    );
+    run(&f, &e());
+    let rep =
+        adc_core::brain::rebuild_vault(&f.vault, &f.index, &e(), "modell-b", &f.log, &f.signer)
+            .unwrap();
+    assert_eq!(rep.indexed, 1);
+    assert_eq!(
+        adc_core::brain::index_model(&f.index).as_deref(),
+        Some("modell-b")
+    );
+    assert!(q(&f, &e(), Some("bge-m3")).is_err());
+    assert!(!q(&f, &e(), Some("modell-b")).unwrap().is_empty());
+}
+
+#[test]
+fn dimension_change_is_rejected_by_index_and_search() {
+    let f = fx();
+    note(
+        &f.vault,
+        "10-Operations/p.md",
+        "Internal",
+        "# P\nWartungsfenster planen.\n",
+    );
+    run(&f, &e());
+    let err = q(&f, &Dim8(e()), None).unwrap_err();
+    assert!(err.0.starts_with("index_dim_mismatch"), "{}", err.0);
+    note(
+        &f.vault,
+        "10-Operations/p.md",
+        "Internal",
+        "# P\nandere Notiz.\n",
+    );
+    let err = index_vault(&f.vault, &f.index, &Dim8(e()), "bge-m3", &f.log, &f.signer).unwrap_err();
+    assert!(err.0.starts_with("index_dim_mismatch"), "{}", err.0);
+}
+
+#[test]
+fn legacy_index_without_metadata_requires_rebuild() {
+    let f = fx();
+    note(
+        &f.vault,
+        "10-Operations/p.md",
+        "Internal",
+        "# P\nWartungsfenster planen.\n",
+    );
+    run(&f, &e());
+    rusqlite::Connection::open(&f.index)
+        .unwrap()
+        .execute("DROP TABLE meta", [])
+        .unwrap();
+    assert!(q(&f, &e(), Some("bge-m3"))
+        .unwrap_err()
+        .0
+        .starts_with("index_no_metadata"));
+    let err = index_vault(&f.vault, &f.index, &e(), "bge-m3", &f.log, &f.signer).unwrap_err();
+    assert!(err.0.starts_with("index_no_metadata"), "{}", err.0);
+    adc_core::brain::rebuild_vault(&f.vault, &f.index, &e(), "bge-m3", &f.log, &f.signer).unwrap();
+    assert!(!q(&f, &e(), None).unwrap().is_empty());
+}
+
+#[test]
+fn failed_rebuild_keeps_old_index_usable() {
+    let f = fx();
+    note(
+        &f.vault,
+        "10-Operations/p.md",
+        "Internal",
+        "# P\nWartungsfenster planen.\n",
+    );
+    run(&f, &e());
+    assert!(adc_core::brain::rebuild_vault(
+        &f.vault, &f.index, &Failing, "modell-b", &f.log, &f.signer
+    )
+    .is_err());
+    assert_eq!(
+        adc_core::brain::index_model(&f.index).as_deref(),
+        Some("bge-m3")
+    );
+    assert!(!q(&f, &e(), Some("bge-m3")).unwrap().is_empty());
+    assert!(!f.index.with_extension("db.new").exists());
 }

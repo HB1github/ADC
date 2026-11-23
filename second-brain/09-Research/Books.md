@@ -1,0 +1,60 @@
+---
+data_class: Public
+owner: board
+source: Books.odt (Hakan, in Markdown umgewandelt, Originaltext unveraendert)
+updated: 2026-11-23
+---
+
+# Books
+
+Linksammlung (Recherche, Werkzeuge, Medien). Zurueck zur [Ordnerbeschreibung](README.md).
+
+1. [unpaywall.org](http://unpaywall.org) — Free research papers
+2. [openlibrary.org](http://openlibrary.org) — Borrow books online
+3. [doaj.org](http://doaj.org) — Free academic journals
+4. [alternativeto.net](http://alternativeto.net) — App alternatives
+5. [justwatch.com](http://justwatch.com) — Find where to stream
+6. [archive.org](http://archive.org) — Internet archives
+7. [gutenberg.org](http://gutenberg.org) — 70K+ free books
+8. [openstax.org](http://openstax.org) — Free textbooks
+9. [openculture.com](http://openculture.com) — Free courses
+10. [wolframalpha.com](http://wolframalpha.com) — Solve complex problems
+11. [photopea.com](http://photopea.com) — Photoshop alternative
+12. [squoosh.app](http://squoosh.app) — Compress images
+13. [remove.bg](http://remove.bg) — Remove backgrounds
+14. [cleanup.pictures](http://cleanup.pictures) — Remove objects
+15. [unscreen.com](http://unscreen.com) — Remove video backgrounds
+16. [carbon.now.sh](http://carbon.now.sh) — Beautiful code images
+17. [ray.so](http://ray.so) — Code screenshots
+18. [shots.so](http://shots.so) — Product mockups
+19. [smartmockups.com](http://smartmockups.com) — Create mockups
+20. [haveibeenpwned.com](http://haveibeenpwned.com) — Check data breaches
+21. [virustotal.com](http://virustotal.com) — Scan files & URLs
+22. [privnote.com](http://privnote.com) — Self-destructing notes
+23. [temp-mail.org](http://temp-mail.org) — Temporary email
+24. [file.io](http://file.io) — Temporary file sharing
+25. [archive.ph](http://archive.ph) — Save webpages
+26. [similarsites.com](http://similarsites.com) — Find similar websites
+27. [radio.garden](http://radio.garden) — Explore global radio
+28. [everynoise.com](http://everynoise.com) — Discover music genres
+29. [tunefind.com](http://tunefind.com) — Find songs from shows
+30. [musicforprogramming.net](http://musicforprogramming.net) — Focus music
+31. [mynoise.net](http://mynoise.net) — Custom background sounds
+32. [coffitivity.com](http://coffitivity.com) — Café ambience
+33. [elicit.org](http://elicit.org) — Research assistant
+34. [consensus.app](http://consensus.app) — Research-backed answers
+35. [connectedpapers.com](http://connectedpapers.com) — Research connections
+36. [semanticscholar.org](http://semanticscholar.org) — Academic search
+37. [scispace.com](http://scispace.com) — Understand research papers
+38. [summarize.tech](http://summarize.tech) — YouTube summaries
+39. [phind.com](http://phind.com) — AI for developers
+40. [regex101.com](http://regex101.com) — Test regex
+41. [codebeautify.org](http://codebeautify.org) — Format code
+42. [jsonformatter.org](http://jsonformatter.org) — Format JSON
+43. [explainshell.com](http://explainshell.com) — Understand terminal commands
+44. [raindrop.io](http://raindrop.io) — Bookmark manager
+45. [downdetector.com](http://downdetector.com) — Check outages
+46. [tineye.com](http://tineye.com) — Reverse image search
+47. [fast.com](http://fast.com) — Internet speed test
+48. [smallpdf.com](http://smallpdf.com) — PDF tools
+49. [ilovepdf.com](http://ilovepdf.com) — Merge/split PDFs

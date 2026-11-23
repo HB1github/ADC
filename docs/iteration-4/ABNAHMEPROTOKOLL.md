@@ -24,9 +24,9 @@ Passkey (ADR-0027, accepted) umgesetzt und von Hakan 2026-11-21 mit Handy-Passke
 Hakan 2026-11-21: Token-Ablauf per Terminal zu kompliziert. Gebrauchsanweisung `docs/GEBRAUCHSANWEISUNG.md`, Vereinfachungskonzept `VEREINFACHUNG_KONZEPT.md` (Passkey, Stufen, Startskript) zur Entscheidung.
 
 ## [OFFEN]
-- AK-O: Nachbesserung + neues Holdout 13 oder Verfehlung akzeptieren (Entscheidung Hakan).
+- AK-O: **Entschieden (Hakan, 2026-11-23): Verfehlung akzeptiert.** Holdout 12 und 13 verfehlten das Sicherheits-Gate (H13: 98,01 % statt 99 %, Secret 0), Messungen und Schwellen bleiben unveraendert (`KLASSIFIZIERUNG_ERGEBNIS_IT4.md`). Keine weitere Stichwort-Nachbesserung (Overfitting). Betrieb nur mit zusaetzlicher Absicherung (Mensch bei Grenzfaellen); ein neuer Ansatz braeuchte ein neues sealed Holdout 14.
 - Screenshots der Ansichten `/ADC/adc-decisions`, `/ADC/adc-control` (UI-Test durch Hakan); Budget setzen; Batch-Freigabe/Eskalation; Passkey-Signatur (ADR noetig).
-- H6: Erstanker, Key-Rotation, HITL-Test mit eigenem Schluessel.
+- H6: **Erstanker erledigt (Hakan, 2026-11-23):** Anker n=83 mit dem Anker-Schluessel (`hakan_anchor`), `adc-core verify ... --anchors ... --anchor-pubkey-file`: `OK: 83 entries verified, 2 anchors verified`; Schluessel nur kurz im RAM der VM, danach per `shred` entfernt. HITL-Test per Passkey belegt (Rollentest 2026-11-22, `hitl_approved` method passkey). Key-Rotation: neue OpenRouter- und Linear-Schluessel gesetzt (Hakan, 2026-11-23, Dateien 0600); Widerruf der alten Schluessel in den Webkonsolen durch Hakan zu bestaetigen. Offen: HITL-Test per Terminal-Token (Notfallweg). OpenRouter-Observability bewusst nicht verbunden (Prompts an Dritte).
 - ADR-0023/0024 formal `accepted`? Entscheidungsvorlagen: ADR-0023 (typsicheres Entscheidungsmodell) und ADR-0024 (Isolation/Broker, rootless Podman) sind durch Tests gestuetzt, Annahme bei Hakan; ADR-0026 (MFA-Kompensation) neu.
 - PRs iteration-0..4: Entwurf `PR_ENTWUERFE.md`, Erstellung/Merge nur nach Hakans Wort.
 

@@ -26,8 +26,14 @@ jobs:
       - run: python3 -I -m unittest discover -s tests/schema -p "test_*.py"
   python:
     runs-on: ubuntu-latest
+    env:
+      ADC_CORE_BIN: ${{ github.workspace }}/target/debug/adc-core
     steps:
       - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@master
+        with: {toolchain: "1.100.0"}
+      - run: cargo build --locked -p adc-core
+      - run: test -x "$ADC_CORE_BIN"
       - uses: actions/setup-python@v5
         with: {python-version: "3.13"}
       - run: python3 -m pip install ruff==0.17.6 pytest==9.2.0 jsonschema pyyaml
@@ -35,6 +41,7 @@ jobs:
       - run: python3 -m pytest -q services/linear-bridge tests/schema tests/brain tests/roles
       - run: python3 tests/roles/build_roles.py --check
       - run: python3 tests/brain/check_vault.py second-brain
+      - run: python3 -I PROCESSES/validate_bpmn.py PROCESSES/*.bpmn
   mermaid:
     runs-on: ubuntu-latest
     steps:

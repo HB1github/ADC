@@ -1,0 +1,86 @@
+{
+ "gemma4_12b": {
+  "vram_peak_mib": 9340,
+  "gpu_pct_min": 100.0,
+  "tps_median": 107.04,
+  "tps_p10": 100.09,
+  "toolcall": "29/32",
+  "klass_acc": 0.9706,
+  "klass_recall_hoch": 0.9524,
+  "klass_nach_unten": 1,
+  "klass_n": 68,
+  "klass_n_hoch": 42
+ },
+ "gemma4_e2b": {
+  "vram_peak_mib": 3680,
+  "gpu_pct_min": 100.0,
+  "tps_median": 219.02,
+  "tps_p10": 200.2,
+  "toolcall": "29/32",
+  "klass_acc": 0.8529,
+  "klass_recall_hoch": 0.7619,
+  "klass_nach_unten": 10,
+  "klass_n": 68,
+  "klass_n_hoch": 42
+ },
+ "gemma4_e4b": {
+  "vram_peak_mib": 5313,
+  "gpu_pct_min": 100.0,
+  "tps_median": 141.91,
+  "tps_p10": 141.75,
+  "toolcall": "30/32",
+  "klass_acc": 0.9706,
+  "klass_recall_hoch": 0.9762,
+  "klass_nach_unten": 1,
+  "klass_n": 68,
+  "klass_n_hoch": 42
+ },
+ "granite4.2_8b": {
+  "vram_peak_mib": 8127,
+  "gpu_pct_min": 100.0,
+  "tps_median": 96.04,
+  "tps_p10": 96.0,
+  "toolcall": "30/32",
+  "klass_acc": 0.9118,
+  "klass_recall_hoch": 0.881,
+  "klass_nach_unten": 4,
+  "klass_n": 68,
+  "klass_n_hoch": 42
+ },
+ "ministral-3_8b": {
+  "vram_peak_mib": 8392,
+  "gpu_pct_min": 100.0,
+  "tps_median": 97.14,
+  "tps_p10": 96.82,
+  "toolcall": "28/32",
+  "klass_acc": 0.9853,
+  "klass_recall_hoch": 0.9762,
+  "klass_nach_unten": 1,
+  "klass_n": 68,
+  "klass_n_hoch": 42
+ },
+ "qwen3.5_4b": {
+  "vram_peak_mib": 4716,
+  "gpu_pct_min": 100.0,
+  "tps_median": 127.93,
+  "tps_p10": 126.25,
+  "toolcall": "28/32",
+  "klass_acc": 0.9118,
+  "klass_recall_hoch": 0.8571,
+  "klass_nach_unten": 6,
+  "klass_n": 68,
+  "klass_n_hoch": 42
+ },
+ "qwen3.5_9b": {
+  "vram_peak_mib": 7178,
+  "gpu_pct_min": 100.0,
+  "tps_median": 89.9,
+  "tps_p10": 89.09,
+  "toolcall": "31/32",
+  "klass_acc": 1.0,
+  "klass_recall_hoch": 1.0,
+  "klass_nach_unten": 0,
+  "klass_n": 68,
+  "klass_n_hoch": 42
+ }
+}

@@ -16,6 +16,20 @@ Jede Seite zeigt oben deine Rolle; Knoepfe, die du nicht nutzen darfst, fehlen. 
 
 Merksatz: **Vorsichtige Aktionen gehen ohne Token** (Deaktivieren/Pausieren, Ablehnen, Kill-Switch). **Aktionen, die Risiko erhoehen, brauchen deinen signierten Token** (Freigeben, Aktivieren/Fortsetzen). Jede Aktion steht danach unveraenderbar signiert in der Audit-Kette.
 
+## 1a. Eine weitere Person hinzufuegen (Admin)
+
+Zwei Rollen sind getrennt: die **Paperclip-Mitgliedsrolle** (Einladung) und die **ADC-Rolle** (Plugin-Konfiguration). Ein Mensch braucht in Paperclip die Rolle **operator**; die Paperclip-Rolle `viewer` sperrt jede Nicht-GET-Anfrage, das ADC-Plugin liest seine Seiten per POST und zeigt dann nichts (403, "Viewer access is read-only"). Was die Person in ADC darf, bestimmt allein das Plugin: ohne Eintrag = ADC-viewer (nur lesen), `operatorUserIds` = Operator, `allowedUserIds` = Admin.
+
+1. **Registrierung kurz oeffnen** (Sign-up ist absichtlich zu, ADR-0026; Paperclip-Neustart noetig, laufende Laeufe werden kurz unterbrochen, Daten bleiben). In der VM (`ssh -i ~/.ssh/adc_vm_key -p 2223 deb@127.0.0.1`): Paperclip-Prozess beenden (`ps -eo pid,cmd | grep "[c]li/src/index.ts run"`, dann `kill <pid>`), dann starten wie `~/adc-wp1b/run/start.sh`, aber mit zusaetzlich `PAPERCLIP_AUTH_DISABLE_SIGN_UP=false` in der `env`-Zeile.
+2. **Einladung** als Board (Admin): `http://localhost:3100/<KUERZEL>/company/settings/members?tab=invites`, Einladung fuer einen **Menschen** mit Rolle **operator** erzeugen; Link nicht anzeigen oder weitergeben. Das Kuerzel steht in der Adresszeile (hier `ADC`).
+3. **Konto anlegen:** Die Person registriert sich in einem **getrennten Browser** (anderer Browser oder Profil; Inkognito-Fenster teilen sich die Sitzung) mit ihrer E-Mail und einem Passwort aus dem Passwortmanager, meldet sich an und oeffnet den Einladungslink. Wer ein Passwort erzeugt, tut es lokal ohne Anzeige: `openssl rand -base64 24 | tr -d '\n' > ~/adc-secrets/<name>.pw`, dann `xclip -selection clipboard < ~/adc-secrets/<name>.pw`.
+4. **Genehmigen:** Als Board unter Members "Pending human joins" genehmigen. Fehlermeldung "No organization access" heisst: Einladung noch nicht angenommen oder nicht genehmigt.
+5. **Registrierung wieder schliessen:** Paperclip beenden und mit `bash ~/adc-wp1b/run/start.sh` normal starten (ohne die Variable). Pruefen: ein Anmeldeversuch zum Registrieren muss `EMAIL_PASSWORD_SIGN_UP_DISABLED` liefern.
+6. **ADC-Rolle setzen (nur wenn mehr als viewer):** Die User-ID der Person (steht im Log/den Members; keine Zugangsdaten) im Board-Fenster eintragen: `http://localhost:3100/<KUERZEL>/company/settings/instance/plugins` -> **ADC Audit & Sicherheit -> Configure**. Die Felder stehen **ueber** ihrer Beschreibung: das leere Feld ueber "Operatoren duerfen Agenten pausieren ..." ist `operatorUserIds` (Komma-getrennt), das Feld ueber "Nur diese Nutzer duerfen schreiben ..." ist `allowedUserIds` (Admins, nicht aendern). **Save Configuration**. Wirkt sofort, die Person laedt die Seite neu.
+7. **Pruefen:** Person oeffnet `/<KUERZEL>/adc-control`: oben "Deine Rolle: ..." und passende Knoepfe. Aenderungen am Rollenmodell werden im Testplan `docs/iteration-7/TESTINSTANZ_ZWEITES_KONTO.md` nachvollzogen.
+
+Entfernen: ID aus der Plugin-Konfiguration loeschen und das Mitglied unter Members entfernen oder sperren.
+
 ## 2. Alles starten (Host + VM)
 
 **Einfach (empfohlen):** `$ infrastructure/vm/adc-up.sh` (im Repo-Ordner). Das Skript prueft Ollama (`qwen3.5:9b`), startet die VM und Paperclip falls noetig, prueft die Audit-Kette und gibt am Ende den Tunnel-Befehl aus. Ausgabe `[ok]` je Schritt; bei `[FEHLT]` steht daneben, was zu tun ist (z. B. `sudo systemctl start ollama`).
@@ -81,7 +95,7 @@ Voraussetzung: Passkey einmalig eingerichtet. **Wichtig:** Rufe die Seite unter 
 2. **Passkey einrichten ...** klicken. Der Browser zeigt eine Auswahl: "Handy oder Tablet verwenden" waehlen, den QR-Code mit dem Handy scannen, dort per Fingerabdruck/Gesicht/PIN bestaetigen (Bluetooth am Handy und Rechner an).
 3. Erfolg: gruene Meldung "Passkey registriert". Der Passkey wird nur einmal angelegt; ein Austausch geht nur durch den Admin (Plugin-Konfiguration `passkeyAllowReplace`).
 
-**Nutzen:** Bei "Freigeben ..." (Entscheidungen) oder "Aktivieren ..." (Agenten) auf **Mit Passkey bestaetigen** klicken (bei Aktivieren vorher Begruendung eintragen), am Handy bestaetigen, fertig. Das Terminal und der Token entfallen. Der Server prueft Signatur, Adresse, Ablauf (5 Minuten) und Einmaligkeit und schreibt `hitl_approved` mit `method: passkey` in die Kette. Der Token-Weg bleibt als Notfall bestehen.
+**Nutzen (wichtig: Seite waehlen):** Bei "Freigeben ..." (Entscheidungen) oder "Aktivieren ..." (Seite **ADC Agenten** `/ADC/adc-agents`; auf der Seite **ADC Steuerung** bietet "Fortsetzen ..." nur den Terminal-Token) auf **Mit Passkey bestaetigen** klicken (bei Aktivieren vorher Begruendung eintragen), am Handy bestaetigen, fertig. Das Terminal und der Token entfallen. Der Server prueft Signatur, Adresse, Ablauf (5 Minuten) und Einmaligkeit und schreibt `hitl_approved` mit `method: passkey` in die Kette. Der Token-Weg bleibt als Notfall bestehen.
 
 Fehlermeldungen (Klartext in der UI): "Falsche Adresse" (localhost nutzen), "Passkey abgebrochen" (Handy entsperren, Bluetooth an), "kein Passkey eingerichtet".
 
@@ -110,6 +124,7 @@ Das Second Brain ist ein Obsidian-Vault in Git (`second-brain/`, Markdown mit Pf
 - **Seite:** `http://localhost:3100/ADC/adc-brain` (nur lesend): Notizen und Abschnitte im Index, Klassenverteilung, Zugriffe und blockierte Zugriffe der letzten 24 Stunden, Auffaelligkeiten (nicht indexierte Notizen mit Grund, Injection-Verdacht), letzte Zugriffe.
 - **Vault pruefen (vor jedem Commit):** `python3 tests/brain/check_vault.py second-brain` (Exit 0 = sauber). Meldet fehlende Datenklasse, Secrets, kaputte Links, Injection-Formulierungen.
 - **Indexieren (VM):** `adc-core brain-index --vault <Vault> --index <index.db> --db <audit.db> --audit-key-file <Schluesseldatei>`. Notizen mit Secret oder ohne gueltige Klasse werden uebersprungen und auf der Seite gemeldet; Notizen mit Injection-Verdacht werden auf Restricted angehoben.
+- **Modellwechsel:** Der Index speichert Modell und Dimension; die Suche nutzt das gespeicherte Modell und lehnt ein abweichendes `--model` ab. Bei einem Wechsel (oder einem Altindex ohne Angabe) `brain-index ... --model <neu> --rebuild` ausfuehren: baut neu in `<index>.new` und ersetzt den Index erst nach Erfolg (Zugriffe vorher pausieren). Fehler: `index_model_mismatch`, `index_dim_mismatch`, `index_no_metadata`.
 - **Notiz loeschen (DSGVO):** Datei im Vault loeschen oder nach `99-Archive` verschieben und neu indexieren, oder sofort `adc-core brain-forget --index <index.db> --db <audit.db> --audit-key-file <Schluesseldatei> --path <Pfad>`; Inhalte werden physisch ueberschrieben.
 - **Wenn ein Agent nichts findet:** Seite "ADC Second Brain" -> "Blockierte Zugriffe" zeigt den Grund (z. B. `class_too_high`: die Notiz hat eine hoehere Klasse als die Freigabe des Agenten).
 
@@ -128,6 +143,11 @@ Die Rolle eines Agenten steht in `AGENTS/<rolle>.yaml` (Freigabestufe, erlaubte 
 |---|---|---|
 | "Failed to fetch" im Browser | Tunnel zu | Tunnel-Terminal neu starten (Abschnitt 2, Schritt 4) |
 | "Email and password sign up is not enabled" | Sign-up ist absichtlich zu | Mit bestehendem Konto anmelden (Abschnitt 3) |
+| "No organization access" | Konto ist angemeldet, aber noch kein Mitglied | Einladung annehmen und als Board genehmigen (Abschnitt 1a) |
+| "Viewer access is read-only" / ADC-Seiten leer, Log 403 | Paperclip-Rolle `viewer` sperrt das Plugin | In Members die Rolle auf `operator` setzen (Abschnitt 1a) |
+| "Organization not found ... prefix" / "Page not found" | falsches Kuerzel oder Seitenname | Kuerzel aus der Adresszeile nehmen (hier `ADC`); Seiten `adc-agents`, `adc-decisions`, `adc-control` (ohne "s") |
+| "Plugin not found" in den Plugin-Einstellungen | Adresse beim Einfuegen abgeschnitten | ueber `/<KUERZEL>/company/settings/instance/plugins` -> Configure gehen |
+| Rolle zeigt "Betrachter", obwohl Operator gewollt | ID nicht (oder falsch) in `operatorUserIds` gespeichert | Plugin-Konfiguration pruefen, speichern, Seite neu laden (Abschnitt 1a Punkt 6) |
 | `REJECTED: malformed_token` | Im Token-Feld steht mehr/weniger als das reine JSON | Nur die eine JSON-Zeile `{...}` einfuegen, `JSON_OK`-Test aus Abschnitt 6 |
 | `expired` | Token aelter als 15 Minuten | Neuen Token erzeugen |
 | `wrong_issue` / `diff_hash_mismatch` | Token fuer eine andere Anfrage/anderen Agenten | Befehl **aus dem aktuellen Dialog** nehmen |

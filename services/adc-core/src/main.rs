@@ -17,8 +17,8 @@ const USAGE: &str = "usage:
   adc-core anchor --db <audit.db> --key-file <seed-hex> --out <anchors.jsonl>   (haengt signierten Checkpoint an)
   adc-core audit-append --db <audit.db> --audit-key-file <seed-hex> --event-type <t> --actor <a> --payload <json>
   adc-core classify --db <audit.db> --audit-key-file <seed-hex> --actor <a> [--run-id <id>] [--ollama <url>] [--no-model]   (Text auf stdin, JSON-Ergebnis auf stdout, Audit classify_decision)
-  adc-core brain-index --vault <ordner> --index <index.db> --db <audit.db> --audit-key-file <seed-hex> [--model bge-m3] [--ollama <url>]   (Second-Brain-Vault indexieren, Audit brain_index)
-  adc-core brain-search --index <index.db> --db <audit.db> --audit-key-file <seed-hex> --query <text> [--max-class Internal] [--k 5] [--model bge-m3] [--ollama <url>]   (Suche, Klassenfilter, Audit brain_search)
+  adc-core brain-index --vault <ordner> --index <index.db> --db <audit.db> --audit-key-file <seed-hex> [--model bge-m3] [--rebuild] [--ollama <url>]   (Second-Brain-Vault indexieren; Modell/Dimension stehen im Index, --rebuild baut neu und tauscht atomar, Audit brain_index)
+  adc-core brain-search --index <index.db> --db <audit.db> --audit-key-file <seed-hex> --query <text> [--max-class Internal] [--k 5] [--model <erwartet>] [--ollama <url>]   (Suche (Modell kommt aus dem Index), Klassenfilter, Audit brain_search)
   adc-core brain-forget --index <index.db> --db <audit.db> --audit-key-file <seed-hex> --path <relativer-notizpfad>   (Notiz sofort aus dem Index loeschen, Audit brain_forget; Notiz danach auch im Vault entfernen)
   adc-core brain-status --index <index.db>   (nur lesend: Zaehler, Klassenverteilung, letzter Index-Lauf als JSON)
   adc-core audit-export --db <audit.db> (--pubkey <hex> | --pubkey-file <p>) [--anchors <jsonl>] [--limit <n>]   (nur lesend: JSON mit verify-Status und letzten Eintraegen)
@@ -513,11 +513,18 @@ fn brain_index_cmd(args: &[String]) -> ExitCode {
         eprintln!("{USAGE}");
         return ExitCode::from(2);
     };
-    let model = arg(args, "--model").unwrap_or_else(|| "bge-m3".into());
+    let model = arg(args, "--model")
+        .or_else(|| adc_core::brain::index_model(std::path::Path::new(&index)))
+        .unwrap_or_else(|| "bge-m3".into());
+    let run = if args.iter().any(|a| a == "--rebuild") {
+        adc_core::brain::rebuild_vault
+    } else {
+        adc_core::brain::index_vault
+    };
     let res = AuditLog::open(&PathBuf::from(db))
         .map_err(|e| e.to_string())
         .and_then(|log| {
-            adc_core::brain::index_vault(
+            run(
                 std::path::Path::new(&vault),
                 std::path::Path::new(&index),
                 &brain_client(args),
@@ -570,14 +577,14 @@ fn brain_search_cmd(args: &[String]) -> ExitCode {
         return ExitCode::from(2);
     };
     let k = arg(args, "--k").and_then(|v| v.parse().ok()).unwrap_or(5);
-    let model = arg(args, "--model").unwrap_or_else(|| "bge-m3".into());
+    let model = arg(args, "--model");
     let res = AuditLog::open(&PathBuf::from(db))
         .map_err(|e| e.to_string())
         .and_then(|log| {
             adc_core::brain::search(
                 std::path::Path::new(&index),
                 &brain_client(args),
-                &model,
+                model.as_deref(),
                 &query,
                 max_class,
                 k,

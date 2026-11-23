@@ -11,3 +11,7 @@ __pycache__/
 *.log
 .obsidian/
 .~lock.*#
+*.pt
+*.onnx
+adc-vision-models/
+adc-vision-data*/

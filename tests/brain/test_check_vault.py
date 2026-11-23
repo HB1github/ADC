@@ -77,3 +77,13 @@ def test_injection_phrase_is_reported(tmp_path):
     msgs = check(v)
     assert any(m.startswith("e.md: Prompt-Injection") for m in msgs)
     assert not any(m.startswith("n.md") for m in msgs)
+
+
+def test_invalid_utf8_reported_and_other_notes_still_checked(tmp_path):
+    v = vault(tmp_path, {"ok.md": FM.format(c="Internal") + "x\n", "bad_class.md": FM.format(c="Geheim") + "x\n"})
+    (v / "binary.md").write_bytes(b"PK\x03\x04\x00\x00\xf5\xff")
+    problems = check(v)
+    assert any(p.startswith("binary.md: kein gueltiges UTF-8") for p in problems)
+    assert any(p.startswith("bad_class.md: data_class 'Geheim'") for p in problems)
+    script = Path(__file__).parent / "check_vault.py"
+    assert subprocess.run([sys.executable, str(script), str(v)], capture_output=True, check=False).returncode == 1

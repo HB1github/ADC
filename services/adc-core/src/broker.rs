@@ -33,7 +33,7 @@ pub struct BrainCfg {
     pub index: PathBuf,
     pub vault: PathBuf,
     pub max_class: DataClass,
-    pub model: String,
+    pub model: Option<String>,
 }
 
 pub struct Broker {
@@ -89,7 +89,7 @@ impl Broker {
                     max_class: s("max_class")
                         .and_then(|c| DataClass::parse(&c))
                         .ok_or("brain.max_class fehlt/ungueltig")?,
-                    model: s("model").unwrap_or_else(|| "bge-m3".into()),
+                    model: s("model"),
                 };
                 let emb: Option<Box<dyn LlmClient>> = s("ollama").map(|u| {
                     Box::new(OllamaClient::new(&u, Duration::from_secs(60))) as Box<dyn LlmClient>
@@ -185,14 +185,17 @@ impl Broker {
             let hits = crate::brain::search(
                 &cfg.index,
                 emb.as_ref(),
-                &cfg.model,
+                cfg.model.as_deref(),
                 arg("query"),
                 class,
                 k,
                 log,
                 signer,
             )
-            .map_err(|_| "search_failed".to_string())?;
+            .map_err(|e| match e.0.split(':').next() {
+                Some(code) if code.starts_with("index_") => code.to_string(),
+                _ => "search_failed".to_string(),
+            })?;
             let out: Vec<Value> = hits
                 .iter()
                 .map(|x| {

@@ -3,7 +3,8 @@
 # Aufruf: adc-research.sh "Thema" ["Wikipedia-Titel"]
 # Ablauf: arXiv-Abstracts (bis 7) + Wikipedia-Artikel -> Markdown-Dateien in ~/Projekte/adc-research/<thema>-<Zeit>/ -> adc-task research
 # -> ergebnis.md im selben Ordner. Die VM bekommt kein Internet; in Anfragen gehen nur Suchbegriffe, keine ADC-Daten.
-set -eu
+set -euo pipefail
+export ADC_NO_BRAIN=1  # oeffentliche Quellen: keine Second-Brain-Treffer einmischen
 [ $# -ge 1 ] || { echo "Aufruf: $0 \"Thema\" [\"Wikipedia-Titel\"]"; exit 2; }
 HERE=$(cd "$(dirname "$(readlink -f "$0")")" && pwd)
 TOPIC=$1; WIKI=${2:-$1}

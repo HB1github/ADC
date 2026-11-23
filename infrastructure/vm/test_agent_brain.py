@@ -68,6 +68,17 @@ class T(unittest.TestCase):
         self.assertNotIn("Wissensbasis", sent[0]["prompt"])
         self.assertEqual((info["sources"], info["context_class"], info["brain_error"]), ([], None, None))
 
+    def test_marker_disables_second_brain_and_is_consumed(self):
+        marker = self.base / "inputs" / "KEIN_SECOND_BRAIN"
+        marker.write_text("")
+        b = FakeBroker({"ok": True, "hits": [HIT]})
+        rc, sent, info = self.run_agent({"ADC_BRAIN_SOCKET": b.path})
+        self.assertFalse(rc)
+        self.assertEqual(b.seen, [])
+        self.assertNotIn("Wissensbasis", sent[0]["prompt"])
+        self.assertEqual(info["brain_error"], "disabled_by_task")
+        self.assertFalse(marker.exists())
+
     def test_role_id_and_role_clearance_are_sent_to_the_broker(self):
         roles = self.base / "roles.json"
         roles.write_text(json.dumps({"version": 1, "roles": {"research_innovation": {"clearance": "Public"}}}))

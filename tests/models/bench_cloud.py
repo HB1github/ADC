@@ -66,7 +66,7 @@ def check_balance(base_url, min_balance):
         print(f"Restguthaben: {rest:.2f} USD", file=sys.stderr)
         if rest < min_balance:
             print(f"WARNUNG: Restguthaben {rest:.2f} USD liegt unter {min_balance:.2f} USD. Bald aufladen, sonst folgt HTTP 402.", file=sys.stderr)
-    except Exception:
+    except (OSError, ValueError, KeyError):
         print("Hinweis: Guthaben konnte nicht abgefragt werden (Test laeuft weiter).", file=sys.stderr)
 
 

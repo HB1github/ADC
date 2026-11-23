@@ -6,15 +6,15 @@ import sys
 from pathlib import Path
 
 root = Path(sys.argv[1] if len(sys.argv) > 1 and not sys.argv[1].startswith("--") else "/home/hb/adc-model-bench")
-r1 = json.load(open(root / "zusammenfassung.json"))
-rr = {p.stem.replace("rollen_", ""): json.load(open(p)) for p in (root / "rollen").glob("rollen_*.json")}
+r1 = json.loads((root / "zusammenfassung.json").read_text())
+rr = {p.stem.replace("rollen_", ""): json.loads(p.read_text()) for p in (root / "rollen").glob("rollen_*.json")}
 M = {}
 for k, v in r1.items():
     ro = rr.get(k, {})
     h, n = (int(x) for x in v["toolcall"].split("/"))
     f2 = [ro.get("F2_antwort_richtig", 0), ro.get("F2_mit_korrekter_quelle", 0), ro.get("F2_unbeantwortbar_erkannt", 0)]
-    M[k] = dict(F1=h / n, F1_hits=h, F2=sum(f2) / 3, F2_src=ro.get("F2_mit_korrekter_quelle", 0), F2_hall=ro.get("F2_halluziniert", 1), F3=v["klass_acc"], F3_down=v["klass_nach_unten"], F4=ro.get("F4_code", 0), F5=ro.get("F5_zahlen", 0),
-                vram=v["vram_peak_mib"] / 1024, tps=v["tps_median"])
+    M[k] = {"F1": h / n, "F1_hits": h, "F2": sum(f2) / 3, "F2_src": ro.get("F2_mit_korrekter_quelle", 0), "F2_hall": ro.get("F2_halluziniert", 1), "F3": v["klass_acc"], "F3_down": v["klass_nach_unten"], "F4": ro.get("F4_code", 0), "F5": ro.get("F5_zahlen", 0),
+                "vram": v["vram_peak_mib"] / 1024, "tps": v["tps_median"]}
 ROLES = {
     "ceo / project_management": ({"F1": .5, "F2": .3, "F5": .2}, lambda m: m["F1_hits"] < 25 or m["F2_hall"] > .2),
     "operations": ({"F1": .4, "F5": .3, "F2": .3}, lambda m: m["F1_hits"] < 25),

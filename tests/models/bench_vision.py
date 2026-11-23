@@ -5,7 +5,6 @@ import argparse
 import base64
 import json
 import random
-import re
 import time
 import urllib.request
 from pathlib import Path

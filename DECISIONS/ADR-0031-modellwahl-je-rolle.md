@@ -1,4 +1,4 @@
-# ADR-0031: Modellwahl je Rolle (Entwurf)
+# ADR-0031: Modellwahl je Rolle
 
 - Status: `accepted` (Hakan, 2026-11-23: Option B)
 - Verantwortlicher (Entscheider): Hakan

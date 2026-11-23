@@ -324,13 +324,13 @@ def poll_once(linear, audit, gateway=None, alerted=None, state=None):
 
 def save_alerts(state, alerted):
     path = Path(state)
-    tmp = tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", dir=path.parent, delete=False)
+    with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", dir=path.parent, delete=False) as tmp:
+        json.dump(sorted(alerted), tmp)
+        name = tmp.name
     try:
-        with tmp:
-            json.dump(sorted(alerted), tmp)
-        os.replace(tmp.name, path)
+        os.replace(name, path)
     finally:
-        Path(tmp.name).unlink(missing_ok=True)
+        Path(name).unlink(missing_ok=True)
 
 
 def build(env=os.environ):

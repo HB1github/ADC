@@ -1,6 +1,5 @@
 """Tests fuer Absichtserkennung (Schema-Pruefung, ohne Modell), Wetterdarstellung und Zuordnung im Worker."""
 import unittest
-from unittest import mock
 
 from adc_intent import normalize
 from adc_weather import render

@@ -346,6 +346,8 @@ function AgentRow({ a, caps, done }: { a: Ag; caps: Caps; done: () => void }) {
                 <>
                   <pre className="rounded bg-accent p-2 text-xs whitespace-pre-wrap break-all">{signCmd(a.issue_id, a.diff_hash)}</pre>
                   <textarea className="w-full rounded border p-2 font-mono text-xs" rows={3} placeholder="Token" value={token} onChange={(e) => setToken(e.target.value)} />
+                  <div className="text-xs text-muted-foreground">Oder ohne Terminal:</div>
+                  <PasskeyButton req={{ kind: "resume", agentId: a.id }} reason={reason} onResult={(r) => { setMsg(r.ok ? "OK: " + r.message : fail(r.message)); if (r.ok) { setOpen("none"); setReason(""); setToken(""); done(); } }} />
                 </>
               )}
               <div className="flex gap-2"><button className={btn} onClick={go}>Bestaetigen</button><button className={btn} onClick={() => setOpen("none")}>Abbrechen</button></div>

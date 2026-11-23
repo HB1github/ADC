@@ -22,7 +22,7 @@ Modellunabhängige, multi-agentische Unternehmensplattform mit Human-in-the-Loop
 
 ## Quickstart (VM `adc-vm`, nur Dummy-Daten)
 
-1. Host: Ollama-Dienst laeuft (`systemctl status ollama`), Modelle `qwen3.5:9b`, `bge-m3`.
+1. Host: Ollama-Dienst laeuft (`systemctl status ollama`), Modelle `gemma4:e4b`, `qwen3.5:4b`, `bge-m3` (ADR-0031 Option B).
 2. VM starten (Befehl: `infrastructure/vm/README.md`, QEMU mit `restrict=on`; nur Host-Ollama erreichbar), SSH `-p 2223`.
 3. In der VM: Rust (`. ~/.cargo/env`), `cargo build -p adc-core`; Paperclip mit Node 24 starten (Version: `infrastructure/vm/paperclip.pin`).
 4. Tunnel vom Host: `ssh -L 3100:127.0.0.1:3100 -p 2223 deb@127.0.0.1`, Browser `http://127.0.0.1:3100`, Login als Board-Nutzer (Sign-up ist zu, siehe ADR-0026).

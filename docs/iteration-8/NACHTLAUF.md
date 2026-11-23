@@ -55,8 +55,20 @@ Die Doku- und Restpunkte abarbeiten, die ohne Hakan, ohne Schlüssel und ohne De
 
 ## STATUS
 
-LAEUFT
+FERTIG
+
+## Ergebnis für Hakan
+
+- **Erledigt T1/T2:** Doku-Drift behoben – `README.md`, `ROADMAP.md`, `ARCHITECTURE.md`, `docs/GEBRAUCHSANWEISUNG.md`, `infrastructure/vm/README.md` nennen jetzt die Modelle aus ADR-0031 und `10.0.2.100`; `adc-up.sh` prüft `gemma4:e4b` statt `qwen3.5:9b` (Syntax geprüft, Modell vorhanden).
+- **Erledigt T3:** `tools/ci-local.sh` grün, Exit 0 (Rust in der VM + Python 77/77, 1 übersprungen, Rollen, Vault, BPMN).
+- **Erledigt T4:** [HOLDOUT_PIPELINE_BESTAND.md](HOLDOUT_PIPELINE_BESTAND.md) – Pipeline-Bausteine vorhanden, es fehlen das versiegelte Holdout 14 und ein Runner über `adc-core classify`. Kein Modelllauf gestartet.
+- **Offen (deine Entscheidung):** Umfang und Labeler für Holdout 14; danach Runner anlegen und einmalig messen.
+- **Offen (unverändert):** H6 Terminal-Token-Test (dein Schlüssel), GitHub-CI (Reset 01.12. 01:00), Budget je Rolle (wartet auf externe Tiers).
 
 ## Log
 
-- 00:39 Vorbereitung: Plan geschrieben, VM erreichbar (`VM_OK`), Zweig `nachtlauf/2026-11-24` anzulegen.
+- 00:39 Vorbereitung: Plan geschrieben, VM erreichbar (`VM_OK`), Zweig `nachtlauf/2026-11-24` angelegt.
+- 01:05 T1: `infrastructure/vm/README.md` – Modellspalte der Lauf-Tabelle als historisch (2026-11-21) gekennzeichnet, aktuelle Rollenmodelle laut ADR-0031 daneben, `10.0.2.2` im Egress-Absatz als damals gueltig eingeordnet (Soll-Stand `10.0.2.100` steht Abschnitt "Egress erzwungen"). Belegt gegen `AGENTS/roles.json`-YAMLs und `ROLES` in `infrastructure/vm/adc_ollama_agent.py` (research `qwen3.5:4b`, qm `gemma4:e4b`) sowie `curl /api/tags` (12 Modelle, `gemma4:e4b`, `qwen3.5:4b` vorhanden).
+- 01:15 T2: Sweep ueber versionierte Markdown/Shell/Python. Korrigiert: `README.md` (Quickstart-Modelle), `docs/GEBRAUCHSANWEISUNG.md` (adc-up prueft `gemma4:e4b`), `ROADMAP.md` (Arbeitsgrundlage-Modelle + `10.0.2.100`), `ARCHITECTURE.md` (Router-Standard), `infrastructure/vm/adc-up.sh` (Gate auf `gemma4:e4b` statt `qwen3.5:9b`), `infrastructure/vm/test_agent_brain_e2e.sh` (Kommentar: Rolle research nutzt `qwen3.5:4b`). Stehen gelassen: `docs/iteration-*`, `CHANGELOG.md`, `DECISIONS/ADR-0023`, `docs/quantum/*` (historisch bzw. eigener Messkontext), `ROADMAP.md` WP5/Gates (Freigabeplan-Stand), `infrastructure/vm/tooling-setup.md` (dokumentiert den alten Zustand als Befund), `services/qrs/routing.py` (Beispiel-Modellliste mit `gemma4:e4b` bereits enthalten).
+- 01:20 T3: `tools/ci-local.sh` -> **EXIT 0**, "ALLES GRUEN". Rust: fmt/clippy/test in der VM, alle Suiten ok (u. a. 24 + 12 + 14 + 9 + 9 + 8 passed, 2 ignored). Python: ruff ok, **77 passed, 1 skipped**, 38 Subtests; Rollen-Check ok, Vault-Check 0 Befunde, beide BPMN ok. Log: `/tmp/opencode/ci-nachtlauf.log`.
+- 01:30 T4: Bestandsaufnahme in [HOLDOUT_PIPELINE_BESTAND.md](HOLDOUT_PIPELINE_BESTAND.md). Vorhanden: `classify-rules`, `classify` mit Modell, `gate_classify.py`, alte Fallsaetze (verbraucht). Fehlt: versiegeltes Holdout 14 und ein Runner ueber `adc-core classify`. Kein Modelllauf gestartet (Leitplanke: Umfang unklar). Aufwandsschaetzung 20-60 min, Kosten null.

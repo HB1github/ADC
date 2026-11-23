@@ -32,7 +32,7 @@ Entfernen: ID aus der Plugin-Konfiguration loeschen und das Mitglied unter Membe
 
 ## 2. Alles starten (Host + VM)
 
-**Einfach (empfohlen):** `$ infrastructure/vm/adc-up.sh` (im Repo-Ordner). Das Skript prueft Ollama (`qwen3.5:9b`), startet die VM und Paperclip falls noetig, prueft die Audit-Kette und gibt am Ende den Tunnel-Befehl aus. Ausgabe `[ok]` je Schritt; bei `[FEHLT]` steht daneben, was zu tun ist (z. B. `sudo systemctl start ollama`).
+**Einfach (empfohlen):** `$ infrastructure/vm/adc-up.sh` (im Repo-Ordner). Das Skript prueft Ollama (`gemma4:e4b`), startet die VM und Paperclip falls noetig, prueft die Audit-Kette und gibt am Ende den Tunnel-Befehl aus. Ausgabe `[ok]` je Schritt; bei `[FEHLT]` steht daneben, was zu tun ist (z. B. `sudo systemctl start ollama`).
 
 1. Tunnel in einem **eigenen Terminal** (offen lassen!): `$ ssh -i ~/.ssh/adc_vm_key -L 3100:127.0.0.1:3100 -p 2223 deb@127.0.0.1`. Schliesst du es, zeigt der Browser "Failed to fetch".
 2. Browser: `http://127.0.0.1:3100`.

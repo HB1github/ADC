@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# E2E Second Brain im Agentenpfad (Iteration 5 WP4, AK-U): echter Broker, echtes bge-m3 und qwen3.5:9b ueber Host-Ollama, Wegwerf-Schluessel/-Vault.
+# E2E Second Brain im Agentenpfad (Iteration 5 WP4, AK-U): echter Broker, echtes bge-m3 und qwen3.5:4b (Rolle research) ueber Host-Ollama, Wegwerf-Schluessel/-Vault.
 # Aufruf: ADC_CORE_BIN=/pfad/adc-core ./test_agent_brain_e2e.sh
 set -u
 B=${ADC_CORE_BIN:-adc-core}

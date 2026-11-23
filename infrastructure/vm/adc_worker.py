@@ -45,6 +45,31 @@ def route(role: str, title: str, description: str, comments: list[str]) -> tuple
     return "unsupported", ""
 
 
+def followup_kind(title: str, comments: list[str]) -> tuple[str, str]:
+    """Folgekommentar auf eine erledigte Aufgabe: ('verify', 'von bis') fuer Gegenpruefung von Kursdaten, sonst ('unsupported', '')."""
+    last = comments[-1] if comments else ""
+    if re.search(r"verifizier|vergleich|gegenpruef|andere[nr]? quellen|coinmarket|coingecko|binance", last, re.IGNORECASE) \
+            and any("BTC/USD" in c for c in comments) or re.search(r"\b(btc|bitcoin)\b", title, re.IGNORECASE) \
+            and re.search(r"verifizier|gegenpruef|coinmarket|coingecko|binance", last, re.IGNORECASE):
+        m = re.search(r"(20\d\d)\s*(?:-|–|bis)\s*(20\d\d)", title)
+        return "verify", f"{m.group(1)} {m.group(2)}" if m else f"2020 {time.localtime().tm_year}"
+    return "unsupported", ""
+
+
+def is_worker_comment(role: str, body: str) -> bool:
+    return body.startswith(f"**{role} (ADC-Worker")
+
+
+def handle_followup(task: dict) -> tuple[bool, str]:
+    kind, arg = followup_kind(task["title"], task["comments"])
+    if kind == "verify":
+        from adc_marketdata import verify  # lokal, ohne Agentenlauf
+        y1, y2 = (int(x) for x in arg.split())
+        return True, verify(y1, y2)
+    return False, ("Folgefragen verstehe ich nur als **Gegenpruefung von Kursdaten** (z. B. 'Vergleiche und verifiziere mit anderen Quellen'). "
+                   "Fuer etwas Neues bitte eine neue Aufgabe anlegen. " + HINT)
+
+
 def vm(*args: str) -> subprocess.CompletedProcess:
     return subprocess.run([*SSH, *args], capture_output=True, text=True, check=False, timeout=120)
 
@@ -96,7 +121,7 @@ def handle(task: dict) -> tuple[bool, str]:
     return True, out.strip()
 
 
-def post(task: dict, ok: bool, text: str) -> None:
+def post(task: dict, ok: bool, text: str, status: str = "") -> None:
     head = f"**{task['role']} (ADC-Worker, lokal, Entwurf: bitte pruefen)**\n\n" if ok else f"**{task['role']} (ADC-Worker)**\n\n"
     body = head + (text[:MAX_COMMENT] + ("\n\n[gekuerzt]" if len(text) > MAX_COMMENT else ""))
     with tempfile.NamedTemporaryFile("w", suffix=".md", delete=False) as f:
@@ -105,7 +130,7 @@ def post(task: dict, ok: bool, text: str) -> None:
     subprocess.run(["scp", "-q", "-i", KEY, "-P", "2223", f.name, f"deb@127.0.0.1:{remote}"], check=True, timeout=60)
     Path(f.name).unlink()
     vm("python3", "adc-wp1b/infrastructure/vm/adc_tasks.py", "comment", task["id"], remote)
-    vm("python3", "adc-wp1b/infrastructure/vm/adc_tasks.py", "status", task["id"], "done" if ok else "cancelled")
+    vm("python3", "adc-wp1b/infrastructure/vm/adc_tasks.py", "status", task["id"], status or ("done" if ok else "cancelled"))
     vm("rm", "-f", remote)
 
 
@@ -116,16 +141,20 @@ def once() -> int:
         return 1
     state, n = load_state(), 0
     for task in json.loads(r.stdout):
-        if task["role"] not in ROLES or task["id"] in state:
+        if task["role"] not in ROLES:
             continue
-        print(f"{time.strftime('%H:%M:%S')} {task['identifier']} ({task['role']}): {task['title'][:60]}", flush=True)
+        follow = task["id"] in state
+        if follow and (not task["comments"] or is_worker_comment(task["role"], task["comments"][-1])):
+            continue  # schon bearbeitet, kein neuer Kommentar des Nutzers
+        print(f"{time.strftime('%H:%M:%S')} {task['identifier']} ({task['role']}){' Folgefrage' if follow else ''}: {task['title'][:60]}",
+              flush=True)
         state[task["id"]] = time.strftime("%FT%T")
         save_state(state)
         try:
-            ok, text = handle(task)
+            ok, text = handle_followup(task) if follow else handle(task)
         except (OSError, subprocess.SubprocessError, ValueError) as e:
             ok, text = False, f"Interner Fehler im Worker: {e}"
-        post(task, ok, text)
+        post(task, ok, text, "done" if follow else "")
         print(f"  -> {'done' if ok else 'abgelehnt/fehlgeschlagen'}", flush=True)
         n += 1
     return 0

@@ -8,6 +8,9 @@ adc-research "quantum machine learning" ["Wikipedia-Titel"]
 1. `infrastructure/vm/adc_websource.py` holt ueber **offizielle Schnittstellen**: arXiv-API (bis 7 Abstracts je Anfrage) und Wikipedia-API (1 Artikel). Je Quelle eine Markdown-Datei mit Quelle, URL, Abrufdatum, Lizenzhinweis in `~/Projekte/adc-research/<thema>-<Zeit>/` (ausserhalb des Repos).
 2. `adc-task research` fasst die Dateien lokal zusammen (Broker, Klassifizierer, Audit wie immer); Ergebnis `ergebnis.md` im selben Ordner.
 
+## Nachrichten
+`adc-news [Anzahl]` holt Schlagzeilen aus den **offiziellen RSS-Feeds** von Tagesschau (ARD), Deutsche Welle und BBC News World (je bis 10-12 Eintraege mit Kurztext und Link, keine Volltexte), `research` fasst sie lokal zusammen: `~/Projekte/adc-research/nachrichten-<Zeit>/ueberblick.md`. Feeds stehen in `FEEDS` in `adc_websource.py`. Rechte an den Meldungen bleiben bei den Sendern (nur eigene Recherche, nicht weiterveroeffentlichen).
+
 Einzelaufrufe: `adc_websource.py arxiv "<Begriff>" --n 6`, `adc_websource.py wikipedia "<Titel>" --lang de`.
 
 ## Kontrollen

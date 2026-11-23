@@ -12,6 +12,7 @@ SLUG=$(printf '%s' "$TOPIC" | tr 'A-Z' 'a-z' | tr -c 'a-z0-9' '-' | sed 's/--*/-
 OUT=$HOME/Projekte/adc-research/$SLUG-$(date +%Y%m%dT%H%M%S)
 python3 "$HERE/adc_websource.py" arxiv "$TOPIC" --n 7 --out "$OUT" > /dev/null || echo "Hinweis: keine arXiv-Treffer"
 python3 "$HERE/adc_websource.py" wikipedia "$WIKI" --out "$OUT" > /dev/null || echo "Hinweis: kein Wikipedia-Artikel"
+mkdir -p "$OUT"
 mapfile -t FILES < <(find "$OUT" -maxdepth 1 -name '*.md' | sort | head -10)
 [ ${#FILES[@]} -gt 0 ] || { echo "Keine Quellen gefunden."; exit 1; }
 echo "${#FILES[@]} Quellen in $OUT"

@@ -28,5 +28,5 @@ WP1 (ADR-Entwurf + Dauerlast), WP5 (CHANGELOG/README, Lizenz-Rest der Paperclip-
 ## Offen fuer Hakan
 1. ADR-0031 `accepted`? (Option B empfohlen: `gemma4:e4b`, `qwen3.5:4b`, `gemma4:12b`.)
 2. Budget je Rolle: erst sinnvoll, wenn externe Tiers aktiviert werden (Cloud nur Public/synthetisch, Kosten nur auf Hakans Wort).
-3. Optional: 60-Minuten-Dauerlast; neuer Ansatz AK-O mit Holdout 14 (WP3); gitleaks-Fingerprint; Terminal-Token-Test.
-4. GitHub Actions konnte die Jobs zu PR #28 bis #31 wegen fehlgeschlagener Zahlungen oder eines Ausgabenlimits nicht starten. Die vier PRs sind offen.
+3. Offen: Terminal-Token-Test (H6, Hakan); 60-Minuten-Dauerlast fuer `qwen3.5:4b`/`gemma4:12b` optional. gitleaks-Fingerprints sind in `.gitleaksignore` eingetragen; AK-O bleibt akzeptierte Verfehlung.
+4. PR #28-#31 waren vollstaendig in #32 enthalten und sind geschlossen; #32 ist als Squash auf `main` (`2921328`). Die GitHub-CI blieb wegen Abrechnung/Ausgabenlimit ohne Testergebnisse; Reset am 1. des Monats (GitHub Free, privates Repo).

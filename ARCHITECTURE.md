@@ -1,6 +1,6 @@
 # ADC – Zielarchitektur (Iteration 0, Entwurf)
 
-Status: `proposed`. Grundlage: [ANNAHME] ADR-0001 Option D2 (Paperclip + `adc-core` in Rust), Ollama auf dem Host (Tier 0), Linear als Spiegel per Gateway, keine Prozess-Engine im MVP. Quellen: `DECISIONS/ADR-0001-adopt-fork-build.md`, `docs/iteration-0/research/03_MODELL_ROUTING_MATRIX.md`, `05_PROZESS_ENGINE_UND_SECOND_BRAIN.md`, `06_SICHERHEIT_KRYPTO_MATRIX.md`, `ADC_Master_Prompt.md`.
+Status: aktiv (Iteration 8 umgesetzt; ADR-0001 und ADR-0025–0031 `accepted`, ADR-0024 Prototyp). Grundlage: [ANNAHME] ADR-0001 Option D2 (Paperclip + `adc-core` in Rust), Ollama auf dem Host (Tier 0), Linear als Spiegel per Gateway, keine Prozess-Engine im MVP. Quellen: `DECISIONS/ADR-0001-adopt-fork-build.md`, `docs/iteration-0/research/03_MODELL_ROUTING_MATRIX.md`, `05_PROZESS_ENGINE_UND_SECOND_BRAIN.md`, `06_SICHERHEIT_KRYPTO_MATRIX.md`, `ADC_Master_Prompt.md`.
 Mermaid-Validierung: [OFFEN] `mmdc` ist nicht installiert; Syntax manuell geprüft (nur einfache Knoten/Kanten, keine Sonderzeichen in Labels). Vor `accepted` mit `mmdc` oder GitHub-Renderer prüfen.
 
 Leitprinzip [EMPFEHLUNG]: **Durchsetzung außerhalb der Plattform.** Paperclip verwaltet, `adc-core` erzwingt. Jeder Seiteneffekt (Tool, Modell, Kosten, Schreibzugriff) läuft über `adc-core`.

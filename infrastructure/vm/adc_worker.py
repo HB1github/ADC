@@ -1,0 +1,135 @@
+#!/usr/bin/env python3
+"""ADC-Worker (Host, Iteration 8): bearbeitet Paperclip-Aufgaben, die einem ADC-Agenten zugewiesen sind.
+Die VM hat kein Internet; der Worker holt Quellen auf dem Host, laesst den Agenten lokal arbeiten (adc-task, Broker, Audit) und
+schreibt das Ergebnis als Kommentar in die Aufgabe (Status done). Nur Standardbibliothek.
+
+Aufgabentypen (Rolle `research`): Titel mit "Nachrichten/News/Schlagzeilen" -> adc-news;  Titel "Recherche: <Thema>" -> adc-report;
+jede Rolle: Aufgabe mit Beschreibung (>= 80 Zeichen) -> der Agent bearbeitet den Text (Zusammenfassung/Pruefung/Entscheidungsvorlage/Status).
+Alles andere wird mit einer Erklaerung abgelehnt (cancelled), nichts wird geraten.
+Aufruf: adc_worker.py once | loop [Sekunden]      Zustand: ~/Projekte/adc-research/worker-state.json"""
+import json
+import os
+import re
+import subprocess
+import sys
+import tempfile
+import time
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+KEY = os.environ.get("ADC_VM_KEY", str(Path.home() / ".ssh/adc_vm_key"))
+SSH = ["ssh", "-i", KEY, "-p", "2223", "-o", "ConnectTimeout=5", "deb@127.0.0.1"]
+STATE = Path.home() / "Projekte/adc-research/worker-state.json"
+ROLES = {"research", "qm", "ceo", "project_management"}
+MAX_COMMENT = 12000
+HINT = ("Unterstuetzte Aufgaben: **Nachrichten** (Titel mit 'Nachrichten'), **Recherche: <Thema>** (Rolle research) oder eine Aufgabe "
+        "mit ausfuehrlicher Beschreibung (ab 80 Zeichen), die der Agent bearbeitet.")
+
+
+def route(role: str, title: str, description: str, comments: list[str]) -> tuple[str, str]:
+    """Waehlt den Aufgabentyp: ('news'|'report'|'text'|'unsupported', Argument)."""
+    t = title.strip()
+    if role == "research":
+        if re.search(r"nachricht|news|schlagzeile", t, re.IGNORECASE):
+            return "news", ""
+        m = re.match(r"(?:recherche|recherchiere|bericht|report)\s*[:\-]\s*(.{3,80})", t, re.IGNORECASE)
+        if m:
+            return "report", m.group(1).strip()
+    body = "\n\n".join([description.strip(), *[c.strip() for c in comments[-1:]]]).strip()
+    if len(description.strip()) >= 80 or len(body) >= 120:
+        return "text", f"# {t}\n\n{body}\n"
+    return "unsupported", ""
+
+
+def vm(*args: str) -> subprocess.CompletedProcess:
+    return subprocess.run([*SSH, *args], capture_output=True, text=True, check=False, timeout=120)
+
+
+def load_state() -> dict:
+    try:
+        return json.loads(STATE.read_text())
+    except (OSError, ValueError):
+        return {}
+
+
+def save_state(s: dict) -> None:
+    STATE.parent.mkdir(parents=True, exist_ok=True)
+    STATE.write_text(json.dumps(s))
+
+
+def run_script(name: str, *args: str) -> tuple[int, str, str]:
+    p = subprocess.run([str(HERE / name), *args], capture_output=True, text=True, check=False, timeout=1800)
+    return p.returncode, p.stdout, p.stderr
+
+
+def handle(task: dict) -> tuple[bool, str]:
+    kind, arg = route(task["role"], task["title"], task["description"], task["comments"])
+    role = task["role"]
+    if kind == "unsupported":
+        return False, f"Diese Aufgabe kann ich lokal nicht bearbeiten (Rolle {role}). {HINT}"
+    if kind == "news":
+        rc, out, err = run_script("adc-news.sh", "10")
+    elif kind == "report":
+        rc, out, err = run_script("adc-report.sh", arg, arg)
+        m = re.search(r"^Bericht: (.+)$", out, re.MULTILINE)
+        if rc == 0 and m and Path(m.group(1)).is_file():
+            out = Path(m.group(1)).read_text()
+    else:
+        with tempfile.TemporaryDirectory() as d:
+            f = Path(d) / "aufgabe.md"
+            f.write_text(arg)
+            rc, out, err = run_script("adc-task.sh", role, str(f))
+    if rc != 0 or not out.strip():
+        return False, f"Der Lauf ist fehlgeschlagen oder wurde blockiert (z. B. Secret-Erkennung). Details im Audit. {err.strip()[-300:]}"
+    return True, out.strip()
+
+
+def post(task: dict, ok: bool, text: str) -> None:
+    head = f"**{task['role']} (ADC-Worker, lokal, Entwurf: bitte pruefen)**\n\n" if ok else f"**{task['role']} (ADC-Worker)**\n\n"
+    body = head + (text[:MAX_COMMENT] + ("\n\n[gekuerzt]" if len(text) > MAX_COMMENT else ""))
+    with tempfile.NamedTemporaryFile("w", suffix=".md", delete=False) as f:
+        f.write(body)
+    remote = f"/tmp/adc-comment-{task['identifier']}.md"
+    subprocess.run(["scp", "-q", "-i", KEY, "-P", "2223", f.name, f"deb@127.0.0.1:{remote}"], check=True, timeout=60)
+    Path(f.name).unlink()
+    vm("python3", "adc-wp1b/infrastructure/vm/adc_tasks.py", "comment", task["id"], remote)
+    vm("python3", "adc-wp1b/infrastructure/vm/adc_tasks.py", "status", task["id"], "done" if ok else "cancelled")
+    vm("rm", "-f", remote)
+
+
+def once() -> int:
+    r = vm("python3", "adc-wp1b/infrastructure/vm/adc_tasks.py", "list")
+    if r.returncode != 0:
+        print("VM/Paperclip nicht erreichbar:", r.stderr.strip()[-200:], file=sys.stderr)
+        return 1
+    state, n = load_state(), 0
+    for task in json.loads(r.stdout):
+        if task["role"] not in ROLES or task["id"] in state:
+            continue
+        print(f"{time.strftime('%H:%M:%S')} {task['identifier']} ({task['role']}): {task['title'][:60]}", flush=True)
+        state[task["id"]] = time.strftime("%FT%T")
+        save_state(state)
+        try:
+            ok, text = handle(task)
+        except (OSError, subprocess.SubprocessError, ValueError) as e:
+            ok, text = False, f"Interner Fehler im Worker: {e}"
+        post(task, ok, text)
+        print(f"  -> {'done' if ok else 'abgelehnt/fehlgeschlagen'}", flush=True)
+        n += 1
+    return 0
+
+
+def main() -> int:
+    mode = sys.argv[1] if len(sys.argv) > 1 else "once"
+    if mode == "once":
+        return once()
+    if mode == "loop":
+        step = int(sys.argv[2]) if len(sys.argv) > 2 else 30
+        while True:
+            once()
+            time.sleep(step)
+    sys.exit(__doc__)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

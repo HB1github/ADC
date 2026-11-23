@@ -1,0 +1,30 @@
+"""Tests fuer die Aufgaben-Zuordnung des ADC-Workers (ohne VM, ohne Netz)."""
+import unittest
+
+from adc_worker import route
+
+
+class T(unittest.TestCase):
+    def test_news_for_research(self):
+        self.assertEqual(route("research", "Kannst Du mir die heutigen wichtigsten Nachrichten recherchieren?", "", [])[0], "news")
+        self.assertEqual(route("research", "Schlagzeilen von heute", "", [])[0], "news")
+
+    def test_report_with_topic(self):
+        self.assertEqual(route("research", "Recherche: quantum machine learning", "", []), ("report", "quantum machine learning"))
+        self.assertEqual(route("research", "Bericht - post-quantum cryptography", "", [])[0], "report")
+
+    def test_news_only_for_research(self):
+        self.assertEqual(route("qm", "Nachrichten pruefen", "", [])[0], "unsupported")
+
+    def test_text_task_with_description(self):
+        kind, arg = route("ceo", "Lieferantenwechsel", "Der Pilot startet am 3. Dezember und senkt die Stueckkosten um vier Prozent. " * 2, [])
+        self.assertEqual(kind, "text")
+        self.assertIn("Lieferantenwechsel", arg)
+
+    def test_short_task_unsupported(self):
+        self.assertEqual(route("project_management", "Mach mal", "", [])[0], "unsupported")
+        self.assertEqual(route("research", "Hallo", "kurz", [])[0], "unsupported")
+
+
+if __name__ == "__main__":
+    unittest.main()

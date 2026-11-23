@@ -1,7 +1,7 @@
 """Historische BTC/USD-Kurse als Tabelle, Textdiagramm und SVG (Host, Iteration 8). Nur Standardbibliothek, ohne Modell.
 Quelle: Blockchain.com Charts API `market-price` (durchschnittlicher Tageskurs in USD, ca. alle 2 Tage abgetastet, oeffentlich,
 ohne Schluessel). Rechnerisch: Zahlen kommen aus den Daten, nicht aus einem Sprachmodell. Keine Anlageberatung.
-Aufruf: adc_marketdata.py btc [von-jahr] [bis-jahr]"""
+Aufruf: adc_marketdata.py btc|verify [von-jahr] [bis-jahr]   (verify: Gegenpruefung mit Binance und CoinGecko)"""
 import datetime
 import json
 import sys
@@ -41,6 +41,47 @@ def analyze(points: list[tuple[datetime.date, float]], y1: int, y2: int) -> tupl
     return text, pts
 
 
+BINANCE = "https://api.binance.com/api/v3/klines?symbol=BTCUSDT&interval=1M&limit=1000"
+COINGECKO = "https://api.coingecko.com/api/v3/simple/price?ids=bitcoin&vs_currencies=usd"
+
+
+def fetch_json(url: str):
+    with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": UA}), timeout=60) as r:
+        return json.load(r)
+
+
+def compare(points: list[tuple[datetime.date, float]], klines: list[list], y1: int, y2: int, spot: float | None) -> str:
+    """Vergleicht Blockchain.com (Tagesdurchschnitt) mit Binance BTCUSDT (Monatskerzen): Jahresende, Hoch, Tief."""
+    rows = ["| Jahr | Ende Blockchain | Ende Binance | Abweichung | Hoch Blockchain | Hoch Binance | Tief Blockchain | Tief Binance |",
+            "|---|---:|---:|---:|---:|---:|---:|---:|"]
+    for y in range(y1, y2 + 1):
+        bc = [p for d, p in points if d.year == y]
+        kl = [k for k in klines if datetime.datetime.fromtimestamp(k[0] / 1000, datetime.UTC).year == y]
+        if not bc or not kl:
+            continue
+        end_b, end_k = bc[-1], float(kl[-1][4])
+        rows.append(f"| {y} | {end_b:,.0f} | {end_k:,.0f} | {100 * (end_b / end_k - 1):+.1f} % | {max(bc):,.0f} | "
+                    f"{max(float(k[2]) for k in kl):,.0f} | {min(bc):,.0f} | {min(float(k[3]) for k in kl):,.0f} |")
+    now = ""
+    if spot and points:
+        now = (f"\nAktueller Kurs laut CoinGecko: {spot:,.0f} USD; letzter Blockchain.com-Wert ({points[-1][0]}): {points[-1][1]:,.0f} USD "
+               f"({100 * (points[-1][1] / spot - 1):+.1f} %).\n")
+    return ("**Gegenpruefung mit offenen Quellen**: Binance BTCUSDT (Monatskerzen; Hoch/Tief sind Extremwerte, USDT statt USD) und CoinGecko. "
+            "Die Blockchain.com-Werte sind Tagesdurchschnitte, deshalb liegen ihre Hoch-/Tiefwerte erwartungsgemaess **innerhalb** der "
+            "Binance-Extremwerte; beim Jahresende sind kleine Abweichungen normal (Zeitpunkt, USDT/USD).\n\n" + "\n".join(rows) + "\n" + now
+            + "\nCoinMarketCap wurde **nicht** genutzt: Die offizielle API verlangt einen Schluessel, die Webseite wird nicht ausgelesen. "
+              "Mit einem Schluessel (`~/adc-secrets/coinmarketcap.key`) liesse sich die Quelle ergaenzen.\n")
+
+
+def verify(y1: int, y2: int) -> str:
+    points = fetch()
+    try:
+        spot = float(fetch_json(COINGECKO)["bitcoin"]["usd"])
+    except (OSError, ValueError, KeyError):
+        spot = None
+    return compare(points, fetch_json(BINANCE), y1, y2, spot)
+
+
 def svg(pts: list[tuple[datetime.date, float]], title: str) -> str:
     w, h, ml, mb, mt = 900, 380, 70, 40, 30
     t0, t1 = pts[0][0].toordinal(), pts[-1][0].toordinal()
@@ -68,11 +109,11 @@ def btc(y1: int, y2: int) -> tuple[str, Path | None]:
 
 
 def main() -> int:
-    if len(sys.argv) < 2 or sys.argv[1] != "btc":
+    if len(sys.argv) < 2 or sys.argv[1] not in ("btc", "verify"):
         sys.exit(__doc__)
     y1 = int(sys.argv[2]) if len(sys.argv) > 2 else 2020
     y2 = int(sys.argv[3]) if len(sys.argv) > 3 else datetime.date.today().year
-    print(btc(y1, y2)[0])
+    print(verify(y1, y2) if sys.argv[1] == "verify" else btc(y1, y2)[0])
     return 0
 
 

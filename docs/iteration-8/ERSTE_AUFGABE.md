@@ -14,6 +14,9 @@ Kurzanleitung fuer den Einstieg. Alle Agenten laufen lokal (T0, Ollama), mit Rol
 
 In Paperclip: *New task*, Titel und Beschreibung eintragen, bei **Assignee** den Agenten waehlen (die Zuweisung nicht in den Titel schreiben). Kommentare erscheinen unter dem Board-Konto und tragen den Rollennamen im Text. **Chats** werden nicht bearbeitet. Der Worker ist ein Prototyp: eine Aufgabe nach der anderen, Ergebnisse sind Entwuerfe.
 
+### Folgefragen zu einer erledigten Aufgabe
+Ein weiterer Kommentar auf einer erledigten Aufgabe wird vom Worker beantwortet, aber nur als **Gegenpruefung von Kursdaten** (z. B. "Vergleiche und verifiziere mit anderen Quellen"): Er vergleicht die Blockchain.com-Werte mit Binance (Monatskerzen) und CoinGecko (aktueller Kurs). CoinMarketCap wird nicht genutzt (offizielle API braucht einen Schluessel, die Webseite wird nicht ausgelesen). Andere Folgefragen werden mit einem Hinweis beantwortet; dafuer bitte eine neue Aufgabe anlegen. Die roten Hinweise "Trying again ..." in Paperclip erscheinen, solange eine Aufgabe nach einem Kommentar unbeantwortet ist; die Antwort des Workers beendet sie.
+
 ## Hinweis zum Chat in Paperclip
 Ein Chat mit einem Agenten in Paperclip (z. B. "Chat with research") startet keinen Lauf mit deinem Text. Auftraege bitte ueber `adc-task`, `adc-research` oder `adc-report`.
 

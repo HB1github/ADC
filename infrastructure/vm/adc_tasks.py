@@ -48,6 +48,12 @@ def items(r):
     return r if isinstance(r, list) else r.get("items", [])
 
 
+def visible(raw: list[dict]) -> list[str]:
+    """Kommentartexte von Nutzern und Agenten, aelteste zuerst; Systemkommentare von Paperclip (ohne Autor) werden ausgeblendet."""
+    ordered = sorted(raw, key=lambda c: c.get("createdAt", ""))
+    return [c.get("body", "") for c in ordered if c.get("authorUserId") or c.get("authorAgentId")][-3:]
+
+
 def list_tasks(company: str) -> list[dict]:
     agents = {a["id"]: a["name"] for a in call("GET", f"/api/companies/{company}/agents")}
     out = []
@@ -57,7 +63,7 @@ def list_tasks(company: str) -> list[dict]:
         role = agents.get(i.get("assigneeAgentId"))
         if not role:
             continue
-        comments = [c.get("body", "") for c in items(call("GET", f"/api/issues/{i['id']}/comments"))]
+        comments = visible(items(call("GET", f"/api/issues/{i['id']}/comments")))
         out.append({"id": i["id"], "identifier": i.get("identifier"), "title": i.get("title", ""),
                     "description": i.get("description") or "", "role": role, "status": i["status"], "comments": comments[-3:]})
     return out

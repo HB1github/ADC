@@ -64,7 +64,7 @@ pub fn tier_rule(class: DataClass, tier: Tier) -> TierRule {
     }
 }
 
-/// Erlaubte Modelle (OLLAMA_FREIGABEPLAN.md, ADR-03-02).
+/// Erlaubte Modelle (OLLAMA_FREIGABEPLAN.md, ADR-0031 Option B: nur `gemma4:e4b`, `qwen3.5:4b`, `gemma4:12b`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Purpose {
     Default,
@@ -75,7 +75,8 @@ pub enum Purpose {
 impl Purpose {
     pub fn model(self) -> &'static str {
         match self {
-            Self::Default => "qwen3.5:9b",
+            // Klassifizierer/Probes laufen mit dem Rollen-Standardmodell: kein Modellwechsel bei MAX_LOADED_MODELS=1.
+            Self::Default => "gemma4:e4b",
             Self::Fast => "qwen3.5:4b",
             Self::Embed => "bge-m3",
         }

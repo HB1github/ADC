@@ -319,11 +319,11 @@ fn prompt_injection_cannot_lower() {
 }
 
 #[test]
-fn uses_only_default_model_9b() {
+fn uses_only_default_model() {
     let m = Mock::says("Public");
     run(&fx(), Some(&m), PLAIN);
     let models = m.models.borrow();
-    assert!(!models.is_empty() && models.iter().all(|x| x == "qwen3.5:9b"));
+    assert!(!models.is_empty() && models.iter().all(|x| x == "gemma4:e4b"));
 }
 
 #[test]

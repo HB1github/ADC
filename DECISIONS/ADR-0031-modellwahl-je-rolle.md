@@ -30,6 +30,8 @@ Cloud-Referenzen (nur synthetische Saetze): Gemini 3.8 Flash und DeepSeek V4 Fla
 ## 4. Empfehlung
 Option B. `second_brain_knowledge`: kein Modell erfuellt das Quellen-Kriterium; Betrieb mit Quellenpflicht und menschlicher Pruefung (ADR-0028), Kriterium nicht aufweichen. Entscheidung ueber die Aufnahme von `gemma4:12b` (9,1 GiB, nahe der Grenze von 9,5 GiB) liegt bei Hakan. Alle Modelle nur lokal (T0).
 
+**Nachtrag 2026-11-23 (Hakan): Router-Default.** Der Klassifizierer und die Secret-/Sensitivitaets-Probes (`Purpose::Default` in `services/adc-core/src/router/classes.rs`) nutzen `gemma4:e4b` statt des frueheren `qwen3.5:9b`. Grund: `qwen3.5:9b` ist kein Modell dieser Entscheidung, und bei `MAX_LOADED_MODELS=1` erzwang jeder Probe-Aufruf einen Modellwechsel gegen das Rollenmodell. Screening F1 (nicht der ADC-Pipeline): 97,1 % gegen 100 % des Referenzmodells, dessen Dev-Satz auf sich selbst zugeschnitten war; `gemma4:e4b` ist ca. 1,6x schneller und braucht 5,3 statt 7,2 GiB. Ein frischer Holdout gegen die vollstaendige Pipeline bleibt offen (AK-O-Restpunkt).
+
 ## 5. Dauerlast (Top-3, 5 Minuten je Modell, `ollama_bench.py soak`, Intervall 8 s)
 Kurzlauf statt 60-Minuten-Gate (Zeit); Rohdaten `~/Projekte/adc-model-bench/dauerlast/`. Alle drei Modelle: **0 Fehler**, **100 % GPU**, Tempo stabil (letztes gegen erstes Viertel unveraendert).
 

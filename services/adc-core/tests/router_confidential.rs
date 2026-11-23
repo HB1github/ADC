@@ -111,7 +111,7 @@ fn local_classes_route_to_tier0_default_model() {
             r.route(&req(Some(s), None, Tier::T0)),
             Decision::Allow {
                 tier: Tier::T0,
-                model: "qwen3.5:9b",
+                model: "gemma4:e4b",
                 class: c
             }
         );
@@ -261,7 +261,7 @@ fn every_decision_and_call_is_audited_and_signed() {
 fn purpose_maps_to_approved_models_only() {
     let r = Router::default();
     for (p, model) in [
-        (Purpose::Default, "qwen3.5:9b"),
+        (Purpose::Default, "gemma4:e4b"),
         (Purpose::Fast, "qwen3.5:4b"),
         (Purpose::Embed, "bge-m3"),
     ] {

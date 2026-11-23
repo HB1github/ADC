@@ -31,6 +31,7 @@ HELP = """**Das kann ich (lokal, ohne Cloud):**
 - **Recherche:** "Recherchiere zu Quantencomputing und KI" (arXiv-Abstracts und Wikipedia, kein Volltext)
 - **Bitcoin- und Gold-Kurs:** "Bitcoin Kursverlauf 2020 bis 2026", "Gold Preis seit 2020" (Tabelle und Diagramm, rechnerisch). Bei "Vorhersage bis Ende 2026" gibt es keine Prognose, sondern eine **Szenario-Bandbreite** aus der bisherigen Schwankung. Folgefrage fuer Bitcoin: "Vergleiche und verifiziere mit anderen Quellen"
 - **Wetter:** "Wettervorhersage fuer morgen in Hamburg" (Open-Meteo, bis 7 Tage)
+- **Anhaenge und Projektpfade:** Datei anhaengen (Bild, PDF, Text) und/oder einen Pfad wie `/home/hb/Projekte/<Projekt>` nennen, dazu die Frage: der Agent liest das Material lokal und beantwortet die Frage
 - **Eigene Links:** Titel/Beschreibung mit einer Frage und Links (z. B. aus deiner Browsersuche): ich lese genau diese Seiten und beantworte die Frage daraus, ohne Limit und ohne Schluessel
 - **Allgemeine Fragen:** alles andere ("Wer hat gestern ...?", "Silberpreis Entwicklung") per Websuche (Brave) mit Quellenliste; Antworten sind Entwuerfe aus oeffentlichen Seiten
 - **Text bearbeiten:** Text in die Beschreibung (ab 80 Zeichen), Rolle waehlen: research (zusammenfassen), qm (pruefen), ceo (Entscheidungsvorlage), project_management (Projektstatus)
@@ -170,6 +171,58 @@ def links_answer(task: dict, arg: str) -> tuple[bool, str, str]:
     return True, text.strip() + "\n\n**Quellen (von dir genannt, unueberprueft):**\n" + "\n".join(f"- <{u}>" for u in data["urls"]) + note, "done"
 
 
+def material_answer(task: dict, paths: list[Path]) -> tuple[bool, str, str]:
+    """Anhaenge (Bild/PDF/Text) und lokale Projektpfade lesbar machen und die Frage lokal beantworten."""
+    from adc_material import attachment_text, chunks, project_overview, read_text
+    out = Path.home() / "Projekte/adc-research/material" / time.strftime("%Y%m%dT%H%M%S")
+    out.mkdir(parents=True, exist_ok=True)
+    parts: list[tuple[str, str]] = []
+    sources: list[str] = []
+    for a in task.get("attachments", [])[:3]:
+        remote = f"/tmp/adc-att-{a['id']}"
+        vm("python3", "adc-wp1b/infrastructure/vm/adc_tasks.py", "fetch", a["id"], remote)
+        local = out / re.sub(r"[^\w.-]", "_", a["name"])[:60]
+        subprocess.run(["scp", "-q", "-i", KEY, "-P", "2223", f"deb@127.0.0.1:{remote}", str(local)], check=False, timeout=120)
+        vm("rm", "-f", remote)
+        text = attachment_text(local, a["type"], a["name"]) if local.exists() else ""
+        if not text.strip():
+            sources.append(f"Anhang {a['name']} (nicht lesbar: Typ {a['type'] or 'unbekannt'})")
+            continue
+        sources.append(f"Anhang {a['name']}")
+        slug = re.sub(r"\W+", "-", Path(a["name"]).stem.lower())[:30]
+        parts += [(f"anhang-{slug}-teil{i}.md", f"# Anhang {a['name']} (Teil {i})\n\n{c}") for i, c in enumerate(chunks(text)[:4], 1)]
+    for p in paths[:2]:
+        sources.append(f"Pfad {p}")
+        if p.is_dir():
+            parts += [(f"{n}.md" if not n.endswith(".md") else n, t) for n, t in project_overview(p)]
+        else:
+            parts += [(f"projekt-{p.stem}-teil{i}.md", f"# {p.name} (Teil {i})\n\n{c}") for i, c in enumerate(chunks(read_text(p))[:3], 1)]
+    if not parts:
+        return False, "Weder die Anhaenge noch die genannten Pfade liessen sich lesen (nur Bilder, PDF, Text; Pfade nur unter Projekte, Dokumente, Downloads).", "cancelled"
+    frage = out / "00-frage.md"
+    roles = []
+    if any(n.startswith("anhang-") for n, _ in parts):
+        roles.append("- Dateien `anhang-*`: das angehaengte Dokument, auf das sich die Frage bezieht (\"es\", \"das\", \"dieser Vorschlag\").")
+    if any(n.startswith("projekt-") for n, _ in parts):
+        roles.append("- Dateien `projekt-*`: das Projekt des Nutzers (\"unser Projekt\"), das mit dem Anhang verglichen werden soll.")
+    task_note = ("Vorgehen: Lies zuerst den Anhang und fasse in einem Satz zusammen, was er verlangt. Pruefe dann am Projekt, was davon "
+                 "schon vorhanden ist (mit Beleg aus den Projektdateien), was fehlt und welche Risiken es gibt. Antworte zuerst kurz mit "
+                 "ja / teilweise / nein. Nenne ausdruecklich auch, was in den Projektdateien NICHT zu finden ist (Fehlendes); "
+                 "als vorhanden zaehlt nur, was woertlich in den Projektdateien steht. Erfinde keine Dateien, Tabellen oder Funktionen.") if len(roles) == 2 else ""
+    frage.write_text(f"# Frage\n\n{task['title']}\n\n{task['description']}\n\n## Einordnung des Materials\n\n" + "\n".join(roles)
+                     + f"\n\n{task_note}\n\nMaterial: {'; '.join(sources)}\n")
+    files = [frage]
+    for name, text in parts[:9]:
+        f = out / name
+        f.write_text(text[:3900])
+        files.append(f)
+    rc, text, err = run_script("adc-task.sh", task["role"], *map(str, files), env={"ADC_NO_BRAIN": "1", "ADC_MODEL": "gemma4:12b"})
+    if rc != 0 or not text.strip():
+        return False, f"Zusammenfassung fehlgeschlagen oder blockiert (Audit pruefen). {(text + err).strip()[-200:]}", "cancelled"
+    skipped = f"\n\nNur die ersten {min(len(parts), 9)} von {len(parts)} Abschnitten wurden gelesen." if len(parts) > 9 else ""
+    return True, text.strip() + "\n\n**Material (lokal gelesen):** " + "; ".join(sources) + skipped, "done"
+
+
 def dispatch_intent(task: dict, it: dict) -> tuple[bool, str, str] | None:
     """Fuehrt einen erkannten Aufgabentyp aus (ohne feste Syntax). None = nicht zustaendig."""
     role, kind = task["role"], it["intent"]
@@ -208,6 +261,10 @@ def dispatch_intent(task: dict, it: dict) -> tuple[bool, str, str] | None:
 
 
 def handle(task: dict) -> tuple[bool, str, str]:
+    from adc_material import extract_paths
+    paths = extract_paths("\n".join([task["title"], task["description"], *task["comments"][-1:]]))
+    if task.get("attachments") or paths:  # Material vorhanden: lesen und beantworten
+        return material_answer(task, paths)
     kind, arg = route(task["role"], task["title"], task["description"], task["comments"])
     role = task["role"]
     if kind == "unsupported":

@@ -31,7 +31,15 @@ Cloud-Referenzen (nur synthetische Saetze): Gemini 3.8 Flash und DeepSeek V4 Fla
 Option B. `second_brain_knowledge`: kein Modell erfuellt das Quellen-Kriterium; Betrieb mit Quellenpflicht und menschlicher Pruefung (ADR-0028), Kriterium nicht aufweichen. Entscheidung ueber die Aufnahme von `gemma4:12b` (9,1 GiB, nahe der Grenze von 9,5 GiB) liegt bei Hakan. Alle Modelle nur lokal (T0).
 
 ## 5. Dauerlast (Top-3, 5 Minuten je Modell, `ollama_bench.py soak`, Intervall 8 s)
-[Ergebnis folgt nach dem Lauf, Rohdaten `~/Projekte/adc-model-bench/dauerlast/`.]
+Kurzlauf statt 60-Minuten-Gate (Zeit); Rohdaten `~/Projekte/adc-model-bench/dauerlast/`. Alle drei Modelle: **0 Fehler**, **100 % GPU**, Tempo stabil (letztes gegen erstes Viertel unveraendert).
+
+| Modell | Anfragen | tok/s Median | P10 | Min | VRAM (Runde 3) |
+|---|---|---|---|---|---|
+| gemma4:e4b | 31 | 178 | 157 | 112 | 5,2 GiB |
+| qwen3.5:4b | 38 | 143 | 139 | 132 | 4,6 GiB |
+| gemma4:12b | 35 | 125 | 110 | 30 (eine kalte Anfrage) | 9,1 GiB |
+
+Hinweis: Die VRAM-Zahl am Ende des Soak-Laufs (`ps_end`) ist unbrauchbar, weil das Modell dort schon entladen wird; massgeblich sind die Werte aus Runde 3. Grenze: 5 Minuten sind kein Beleg fuer Dauerbetrieb ueber Stunden (Hitze, Speicherfragmentierung); der 60-Minuten-Lauf (`--minutes 60`) bleibt [OFFEN].
 
 ## 6. Entscheidung
 Offen.

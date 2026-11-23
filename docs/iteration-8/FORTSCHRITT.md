@@ -4,7 +4,7 @@ Format: Stand je Arbeitspaket (WP) laut `ITERATION_8_PROMPT.md`.
 
 | WP | Stand | Beleg |
 |---|---|---|
-| WP1 ADR Modellwahl je Rolle | Entwurf `DECISIONS/ADR-0031-modellwahl-je-rolle.md` (`proposed`), Dauerlast der Top-3 laeuft/ist eingetragen | `~/Projekte/adc-model-bench/dauerlast/` |
+| WP1 ADR Modellwahl je Rolle | Entwurf `DECISIONS/ADR-0031-modellwahl-je-rolle.md` (`proposed`), Dauerlast der Top-3 (5 min) eingetragen: 0 Fehler, 100 % GPU, stabil | `~/Projekte/adc-model-bench/dauerlast/` |
 | WP2 Rollen/Budget durchsetzen | **nicht umgesetzt, Befund siehe unten** | `services/adc-core/src/router/mod.rs` (`EXTERNAL_TIERS_ACTIVE = false`), `docs/iteration-6/ABNAHMEPROTOKOLL.md` |
 | WP3 Klassifizierung (optional) | nicht begonnen, wartet auf Hakans Wunsch | - |
 | WP4 Paperclip-Luecke | dokumentiert als akzeptiert (`docs/iteration-7/TESTINSTANZ_ZWEITES_KONTO.md`) | - |

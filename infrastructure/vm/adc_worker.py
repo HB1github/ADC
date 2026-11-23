@@ -8,6 +8,7 @@ Kurstabelle und Diagramm (adc_marketdata, rechnerisch ohne Modell); Titel mit "N
 jede Rolle: Aufgabe mit Beschreibung (>= 80 Zeichen) -> der Agent bearbeitet den Text (Zusammenfassung/Pruefung/Entscheidungsvorlage/Status).
 Alles andere wird mit einer Erklaerung abgelehnt (cancelled), nichts wird geraten.
 Aufruf: adc_worker.py once | loop [Sekunden]      Zustand: ~/Projekte/adc-research/worker-state.json"""
+import hashlib
 import json
 import os
 import re
@@ -15,12 +16,17 @@ import subprocess
 import sys
 import tempfile
 import time
+from contextlib import contextmanager
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 KEY = os.environ.get("ADC_VM_KEY", str(Path.home() / ".ssh/adc_vm_key"))
 SSH = ["ssh", "-i", KEY, "-p", "2223", "-o", "ConnectTimeout=5", "deb@127.0.0.1"]
 STATE = Path.home() / "Projekte/adc-research/worker-state.json"
+CORE_VM = HERE / "adc-core-vm.sh"
+AUDIT_DB = os.environ.get("ADC_WORKER_AUDIT_DB", "/home/deb/adc-wp1b/run/audit.db")
+AUDIT_KEY = os.environ.get("ADC_WORKER_AUDIT_KEY_FILE", "/home/deb/adc-wp1b/run/audit.key")
+AUDIT_ON = os.environ.get("ADC_WORKER_AUDIT", "1") != "0"
 ROLES = {"research", "qm", "ceo", "project_management"}
 MAX_COMMENT = 12000
 HINT = ("Schreibe einfach, was du moechtest, z. B. 'Wettervorhersage fuer morgen in Muenchen', 'Wichtigste Nachrichten heute', "
@@ -129,6 +135,40 @@ def run_script(name: str, *args: str, env: dict | None = None) -> tuple[int, str
     p = subprocess.run([str(HERE / name), *args], capture_output=True, text=True, check=False, timeout=1800,
                        env={**os.environ, **(env or {})})
     return p.returncode, p.stdout, p.stderr
+
+
+def sha(text: str) -> str:
+    return hashlib.sha256(text.encode()).hexdigest()
+
+
+def audit(event: str, actor: str, payload: dict) -> bool:
+    """Signierter Audit-Eintrag in der VM (nur Hashes). False = Audit nicht erreichbar/nicht geschrieben."""
+    if not AUDIT_ON:
+        return True
+    try:
+        p = subprocess.run(["bash", str(CORE_VM), "audit-append", "--db", AUDIT_DB, "--audit-key-file", AUDIT_KEY,
+                            "--event-type", event, "--actor", actor, "--payload", json.dumps(payload, sort_keys=True)],
+                           capture_output=True, text=True, timeout=90, check=False)
+        return p.returncode == 0
+    except (OSError, subprocess.SubprocessError):
+        return False
+
+
+@contextmanager
+def intent_audit_env():
+    """Der Intent-Router laeuft im Worker-Prozess: Audit-Umgebung nur fuer diesen Modellaufruf setzen."""
+    keys = {"ADC_AUDIT_DB": AUDIT_DB, "ADC_AUDIT_KEY_FILE": AUDIT_KEY, "ADC_CORE_BIN": str(CORE_VM),
+            "ADC_AGENT": "worker:intent"}
+    old = {k: os.environ.get(k) for k in keys}
+    os.environ.update(keys)
+    try:
+        yield
+    finally:
+        for k, v in old.items():
+            if v is None:
+                os.environ.pop(k, None)
+            else:
+                os.environ[k] = v
 
 
 def links_answer(task: dict, arg: str) -> tuple[bool, str, str]:
@@ -261,7 +301,8 @@ def handle(task: dict) -> tuple[bool, str, str]:
         from adc_intent import (
             classify,  # freie Sprache: lokales Modell waehlt nur aus erlaubten Aufgabentypen
         )
-        it = classify(task["title"], task["description"])
+        with intent_audit_env():  # Modellaufruf des Intent-Routers signiert protokollieren
+            it = classify(task["title"], task["description"])
         print(f"  Absicht erkannt: {it}", flush=True)
         return dispatch_intent(task, it) or (False, HELP, "cancelled")
     if kind == "links":
@@ -324,6 +365,12 @@ def once() -> int:
             continue  # schon bearbeitet, kein neuer Kommentar des Nutzers
         print(f"{time.strftime('%H:%M:%S')} {task['identifier']} ({task['role']}){' Folgefrage' if follow else ''}: {task['title'][:60]}",
               flush=True)
+        actor = f"worker:{task['role']}"
+        if not audit("worker_run_start", actor, {"run_id": task["identifier"], "followup": follow,
+                                                 "title_sha256": sha(task["title"]),
+                                                 "description_sha256": sha(task["description"] or "")}):
+            print("  -> Audit nicht erreichbar: Aufgabe bleibt offen (fail-closed)", flush=True)
+            return 1
         state[task["id"]] = time.strftime("%FT%T")
         save_state(state)
         try:
@@ -334,6 +381,9 @@ def once() -> int:
         except (OSError, subprocess.SubprocessError, ValueError) as e:
             ok, text, status = False, f"Interner Fehler im Worker: {e}", ""
         post(task, ok, text, status)
+        audit("worker_run_end", actor, {"run_id": task["identifier"], "ok": ok,
+                                        "status": status or ("done" if ok else "cancelled"),
+                                        "out_sha256": sha(text)})
         print(f"  -> {'done' if ok else 'abgelehnt/fehlgeschlagen'}", flush=True)
         n += 1
     return 0

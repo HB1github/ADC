@@ -1,8 +1,11 @@
 """Erkennt in freier Sprache, was der Nutzer will (Host, Iteration 8). Lokales Modell (Ollama, T0), strenges JSON-Schema,
 Whitelist der Aufgabentypen; bei Fehlern oder Unklarem bleibt es bei `unsupported`/`help`. Nur Standardbibliothek.
 Der Text des Nutzers ist Daten: das Modell darf nur einen der erlaubten Aufgabentypen waehlen, keine Befehle ausfuehren."""
+import hashlib
 import json
+import os
 import re
+import subprocess
 import time
 import urllib.request
 
@@ -43,6 +46,23 @@ def normalize(obj: object) -> dict:
             "day": day}
 
 
+def _audit(text: str, answer: str) -> None:
+    """Modellaufruf signiert protokollieren (nur Hashes), wenn die Audit-Umgebung gesetzt ist. Scheitert still."""
+    db, key, core = (os.environ.get(k) for k in ("ADC_AUDIT_DB", "ADC_AUDIT_KEY_FILE", "ADC_CORE_BIN"))
+    if not (db and key and core):
+        return
+    payload = {"run_id": os.environ.get("PAPERCLIP_RUN_ID", "intent"), "model": MODEL, "endpoint": OLLAMA,
+               "data_class": os.environ.get("ADC_DATA_CLASS", "Internal"), "tier": "T0",
+               "prompt_sha256": hashlib.sha256(text.encode()).hexdigest(),
+               "response_sha256": hashlib.sha256(answer.encode()).hexdigest()}
+    try:
+        subprocess.run([core, "audit-append", "--db", db, "--audit-key-file", key, "--event-type", "model_call",
+                        "--actor", os.environ.get("ADC_AGENT", "worker:intent"),
+                        "--payload", json.dumps(payload, sort_keys=True)], check=False, capture_output=True, timeout=60)
+    except (OSError, subprocess.SubprocessError):
+        pass
+
+
 def classify(title: str, description: str = "") -> dict:
     text = f"{title.strip()}\n{description.strip()[:400]}".strip()
     body = json.dumps({"model": MODEL, "prompt": PROMPT + json.dumps(text, ensure_ascii=False), "stream": False, "think": False,
@@ -50,8 +70,14 @@ def classify(title: str, description: str = "") -> dict:
     try:
         req = urllib.request.Request(OLLAMA, body, {"Content-Type": "application/json"})
         with urllib.request.urlopen(req, timeout=120) as r:
-            return normalize(json.loads(json.load(r)["response"]))
+            raw = json.load(r)["response"]
     except (OSError, ValueError, KeyError):
+        _audit(text, "")
+        return {"intent": "unsupported"}
+    _audit(text, raw)
+    try:
+        return normalize(json.loads(raw))
+    except ValueError:
         return {"intent": "unsupported"}
 
 

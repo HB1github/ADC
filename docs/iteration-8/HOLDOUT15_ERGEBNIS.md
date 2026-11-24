@@ -4,7 +4,7 @@ Gemessen am 2026-11-24, genau einmal, gegen die volle Pipeline in der VM.
 
 - Fallset: `h15-texts.jsonl`, Seal `HOLDOUT15_SEAL.md`, sha256 `29fec49d…d12c`, Git-Stand `a1c0335`
 - Lauf: `tools/holdout_pipeline.py --cases h15-texts.jsonl --out h15-ergebnis.json --db ~/h15.db --key ~/h14/h14.key --vm --binary ~/adc-build-it8/target/debug/adc-core --gate`
-- Binary: sha256 `95230046…79f6` (Neu-Build mit dem Prompt-Fix aus Commit `46412b5`, **noch nicht deployt**; produktiv liegt `2913adee…2493`)
+- Binary: sha256 `95230046…79f6` (Neu-Build mit dem Prompt-Fix aus Commit `46412b5`), **seit 2026-11-24 19:05 deployt**; produktiv lag vorher `2913adee…2493` (Backup `adc-core.pre-sync-20261124`)
 - Modell: `gemma4:e4b` (Router-Default, ADR-0031)
 
 ## Ergebnis

@@ -57,7 +57,6 @@ done
 [ -n "$SHORT" ] && exit 0
 
 b "3. Deine Punkte (brauchen dich, nicht mich)"
-todo "Deploy Klassifizierer-Fix (Binary 95230046) nach Freigabe" "Holdout 15 Gate bestanden; produktiv laeuft noch 2913adee"
 todo "Public-Marker und Bilanz-Regel nachziehen" "Kandidaten 1+2 in docs/iteration-8/HOLDOUT15_ERGEBNIS.md"
 todo "Holdout 14: unabhaengige Zweitlabels (echter Soll-Zustand)" "Einzellabel jetzt: docs/iteration-8/HOLDOUT14_ERSTELLUNG.md"
 
@@ -72,6 +71,7 @@ printf '  [x] Transitive npm-Lizenzen aufgenommen (1413 Pakete, keine GPL im Pfl
 printf '  [x] Doku-Sweep: nur historische Stellen nennen alte Modelle (bewusst)\n'
 printf '  [x] Holdout 14 erzeugt und versiegelt (600 Faelle, Seal V2 sha256 2c27678a)\n'
 printf '  [x] Holdout 15 nach Prompt-Fix: Sicherheits-Gate bestanden (Seal 29fec49d)\n'
+printf '  [x] Klassifizierer-Fix deployt (95230046, Kette OK 601, Live-Pfad Confidential)\n'
 
 b "5. Wartet auf extern"
 todo "GitHub-CI auf main nachziehen" "Reset 2026-12-01 01:00 Berlin; dann: gh run list --branch main --limit 5"

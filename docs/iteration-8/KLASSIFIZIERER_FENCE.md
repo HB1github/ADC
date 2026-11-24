@@ -34,6 +34,12 @@ case 2: {"class":"Public","reason":"no_rule","tier":"T0"}
 case 3: {"class":"Public","reason":"no_rule","tier":"T0"}
 ```
 
-**Offen:** Das Binary in `~/adc-wp1b/bin` ist noch der Stand ohne diese Korrektur. Deploy erst nach Hakans Freigabe (Nachtlauf-Leitplanke: kein Deploy). Bis dahin laeuft der Broker weiter fail-closed auf `Restricted`.
+**Offen:** ~~Das Binary in `~/adc-wp1b/bin` ist noch der Stand ohne diese Korrektur.~~ **Erledigt 2026-11-24:** deployt nach Freigabe durch Hakan.
+
+- Backup: `~/adc-wp1b/bin/adc-core.pre-sync-20261124`.
+- Hash identisch an beiden Stellen: `2913adeea8343997` (`~/adc-wp1b/bin/adc-core` = VM-Build = Host-`target/debug/adc-core`).
+- Audit-Kette danach `OK: 571 entries verified`, Broker neu gestartet (`pid 73620`).
+- Live-Beleg mit dem deployten Binary (VM, Wegwerf-Key): Public-Fall -> `{"class":"Public","reason":"no_rule"}`, Passwortfall -> `{"class":"Secret","reason":"rule_secret"}`.
+- Voller Agentenpfad (`adc_audited_run.py --role research`, 8 Audit-Eintraege, Kette `OK`): `classify_decision` mit `class: Internal`, `class_reason: model_raised`, `run_end exit 0`. Vor dem Fix waere hier `Restricted/model_unparsable` gestanden.
 
 **Grenze:** Andere Antwortformate (Fließtext mit Klassenwort, mehrere JSON-Objekte) sind nicht abgedeckt; mehrere Objekte wuerden weiterhin als unparsbar gelten.

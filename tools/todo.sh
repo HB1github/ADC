@@ -1,0 +1,71 @@
+#!/usr/bin/env bash
+# Offene Punkte und Live-Status von ADC. Nur lesend, kein Deploy, keine Aenderung.
+# Aufruf: tools/todo.sh [--kurz]
+set -u
+ROOT=$(cd "$(dirname "$0")/.." && pwd)
+SHORT=${1:-}
+KEY=${ADC_VM_KEY:-$HOME/.ssh/adc_vm_key}
+SSH=(ssh -i "$KEY" -p 2223 -o ConnectTimeout=4 -o BatchMode=yes deb@127.0.0.1)
+
+b() { printf '\n\033[1m%s\033[0m\n' "$1"; }
+ok() { printf '  [ok]     %s\n' "$1"; }
+warn() { printf '  [hinweis] %s\n' "$1"; }
+bad() { printf '  [FEHLT]  %s\n' "$1"; }
+todo() { printf '  [ ] %s\n      -> %s\n' "$1" "$2"; }
+
+cd "$ROOT" || exit 1
+
+b "1. Arbeitsstand"
+printf '  Branch: %s\n' "$(git rev-parse --abbrev-ref HEAD)"
+if [ -z "$(git status --porcelain)" ]; then ok "Arbeitsbaum sauber"
+else warn "uncommittet: $(git status --porcelain | wc -l) Datei(en)"; fi
+printf '  HEAD: %s\n' "$(git log --oneline -1)"
+
+b "2. Umgebung"
+if "${SSH[@]}" true 2>/dev/null; then
+  ok "VM erreichbar (:2223)"
+  if "${SSH[@]}" 'curl -s -m3 -o /dev/null -w "%{http_code}" http://127.0.0.1:3100/api/health' 2>/dev/null | grep -qx 200; then
+    ok "Paperclip Health 200"
+  else
+    bad "Paperclip antwortet nicht -> infrastructure/vm/adc-up.sh"
+  fi
+  if "${SSH[@]}" 'test -S ~/adc-wp1b/run/broker/b.sock' 2>/dev/null; then
+    ok "Broker-Socket vorhanden"
+  else
+    bad "Broker-Socket fehlt -> adc-broker.sh start"
+  fi
+  v=$("${SSH[@]}" '~/adc-wp1b/bin/adc-core verify --db ~/adc-wp1b/run/audit.db --pubkey-file ~/adc-wp1b/run/audit.pub 2>&1 | tail -1' 2>/dev/null)
+  case "$v" in OK*) ok "Audit-Kette: ${v#OK: }";; *) bad "Audit-Kette: ${v:-keine Antwort}";; esac
+  vmhash=$("${SSH[@]}" 'sha256sum ~/adc-wp1b/bin/adc-core | cut -c1-16' 2>/dev/null)
+  hosthash=$(sha256sum target/debug/adc-core 2>/dev/null | cut -c1-16)
+  if [ -n "$vmhash" ] && [ "$vmhash" = "$hosthash" ]; then ok "adc-core identisch (${vmhash})"
+  else warn "adc-core abweichend: VM=$vmhash Host=$hosthash"; fi
+else
+  bad "VM nicht erreichbar -> infrastructure/vm/adc-up.sh"
+fi
+
+if curl -s -m3 http://127.0.0.1:11434/api/tags 2>/dev/null | grep -q 'gemma4:e4b'; then
+  ok "Ollama mit gemma4:e4b"
+else
+  bad "Ollama/gemma4:e4b nicht erreichbar -> sudo systemctl start ollama"
+fi
+
+for s in adc-worker.service adc-bridge.service; do
+  if systemctl --user is-active --quiet "$s" 2>/dev/null; then ok "$s aktiv"; else bad "$s inaktiv"; fi
+done
+
+[ -n "$SHORT" ] && exit 0
+
+b "3. Deine Punkte (brauchen dich, nicht mich)"
+todo "H6: Terminal-Token-Test" "eigener Schritt mit deinem Schluessel; letzter AK-R-Rest"
+todo "Holdout 14: Umfang + Labeler festlegen" "Vorschlag 500-800 Faelle, Verteilung wie Holdout 13; danach tools/holdout-seal.sh"
+todo "ADR-0031 bleibt accepted? Router-Default gemma4:e4b bestaetigen" "Doku sagt accepted; nur noetig, falls du zurueck willst"
+
+b "4. Automatisch machbar (ohne dich)"
+todo "Holdout 14 versiegeln, sobald die Datei existiert" "tools/holdout-seal.sh <datei> --seal docs/iteration-8/HOLDOUT14_SEAL.md"
+todo "60-Minuten-Dauerlast fuer qwen3.5:4b / gemma4:12b" "ADR-0031 Restpunkt, ~1 h Ollama je Modell, kein Internet"
+todo "Doku-Sweep ueber weitere Iterationen (Modellnamen/Pfade)" "nur nicht-historische Stellen"
+
+b "5. Wartet auf extern"
+todo "GitHub-CI auf main nachziehen" "Reset 2026-12-01 01:00 Berlin; dann: gh run list --branch main --limit 5"
+todo "Budget je Rolle" "sinnlos solange EXTERNAL_TIERS_ACTIVE = false"

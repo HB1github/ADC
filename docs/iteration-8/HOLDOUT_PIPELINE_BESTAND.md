@@ -58,5 +58,6 @@ Beleg in dieser Nacht: Regellauf auf `tests/benchmark/cases_classify.jsonl` (68 
 ## Empfehlung
 
 1. Hakan legt Umfang und Labeler fuer Holdout 14 fest (Vorschlag: 500-800 Faelle, gleiche Verteilung wie Holdout 13).
-2. Vor dem versiegelten Lauf: das korrigierte `adc-core` (Fence-Fix) in die VM deployen, sonst misst der Holdout den Parser-Fehler statt des Modells.
-3. Erst dann `gate_classify.py` auf das versiegelte Ergebnis anwenden – einmalig.
+2. Set versiegeln: `tools/holdout-seal.sh <faelle.jsonl> --seal docs/iteration-8/HOLDOUT14_SEAL.md` (verweigert einen zweiten Seal, prueft Pflichtfelder, Labels, eindeutige IDs).
+3. Vor dem versiegelten Lauf: `tools/todo.sh` pruefen – Binaries muessen identisch sein und die Audit-Kette `OK` zeigen.
+4. Lauf einmalig: `tools/holdout_pipeline.py … --vm --gate`; Ergebnis und Gate-Ausgabe in den Seal-Nachtrag.

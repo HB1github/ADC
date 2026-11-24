@@ -17,20 +17,37 @@ Auftrag: AK-O-Restpunkt aus [ADR-0031](../../DECISIONS/ADR-0031-modellwahl-je-ro
 ## Was fehlt
 
 1. **Ein versiegeltes, unbenutztes Holdout 14** mit Labels nach ADR-0025 (zwei unabhaengige Labeler, Hash vor der Messung, einmalige Messung). Das ist der eigentliche Engpass und braucht eine Entscheidung von Hakan, weil es dieselbe Arbeit ist wie bei Holdout 9/12/13.
-2. **Ein Runner**, der ein `.jsonl` durch `adc-core classify` (nicht `classify-rules`) schickt und `[{id,label,pred}]` als JSON schreibt. Existiert nicht; `adc-core classify` liest genau einen Text von stdin, also ist es eine kurze Schleife (ca. 20 Zeilen Python analog `adc-up.sh`-Stil). Bewusst nicht in dieser Nacht angelegt, weil ohne versiegelte Daten kein sinnvoller Lauf entsteht.
+2. ~~Ein Runner~~ – **erledigt 2026-11-24**: `tools/holdout_pipeline.py`.
 
-## Befehl, der den Lauf starten wuerde
+## Zwei Befunde, die den Lauf vorher unbrauchbar gemacht haetten
+
+1. **Endpoint-Allowlist:** `Router::default()` erlaubt nur `http://10.0.2.100:11434` (`HOST_OLLAMA`). Vom Host aus ist die Adresse nicht erreichbar; ein Host-Lauf endet **still** mit `Restricted` (`endpoint_not_allowlisted` bzw. Timeout). Die volle Pipeline laeuft deshalb nur in der VM – der Runner erzwingt das mit `--vm`.
+2. **Markdown-Fence:** `gemma4:e4b` antwortet als ` ```json `-Block, der alte Parser machte daraus `model_unparsable` -> jeder Fall `Restricted`. Behoben in `services/adc-core/src/router/classify.rs`, Beleg in [KLASSIFIZIERER_FENCE.md](KLASSIFIZIERER_FENCE.md).
+
+## Runner
+
+`tools/holdout_pipeline.py` schickt jede Zeile eines Fallsets `{id,label,text}` durch `adc-core` und schreibt `[{id,label,pred}]` im Format von `gate_classify.py`.
 
 ```bash
-# Wegwerf-Umgebung, kein Prod-Key; Holdout-Datei <HOLDOUT14>.jsonl
-for id in $(jq -r .id <HOLDOUT14>.jsonl); do
-  jq -r "select(.id==\"$id\")|.text" <HOLDOUT14>.jsonl \
-    | ./target/debug/adc-core classify --db /tmp/h14/audit.db --audit-key-file /tmp/h14/key.hex \
-        --actor holdout14 --ollama http://127.0.0.1:11434 \
-    | jq -c --arg id "$id" '{id:$id, label:$label, pred:.class}'
-done > /tmp/h14/ergebnis.json   # label aus dem Fallset ergaenzen
-python3 tests/benchmark/gate_classify.py /tmp/h14/ergebnis.json
+# Regellauf ohne Audit und Modell (zum Einfahren, jedes Dev-Set)
+tools/holdout_pipeline.py --cases tests/benchmark/cases_classify.jsonl --out /tmp/rules.json --rules
+
+# Volle Pipeline (Regeln + Probes + Router-Modell), Wegwerf-DB und -Key, in der VM
+tools/holdout_pipeline.py --cases <HOLDOUT14>.jsonl --out /tmp/h14.json \
+  --db /home/deb/h14/audit.db --key /home/deb/h14/key.hex \
+  --vm --binary /home/deb/adc-wp1b/bin/adc-core --gate
 ```
+
+Eigenschaften, die den einmaligen Lauf schuetzen:
+
+- **VM-Pflicht:** die volle Pipeline laeuft nur mit `--vm`, weil der Router ausschliesslich `http://10.0.2.100:11434` erlaubt. Ohne `--vm` bricht der Runner mit Begruendung ab, statt still lauter `Restricted` zu schreiben.
+- **Abbruch bei Fehler:** ein fehlgeschlagener Fall beendet den Lauf mit Exit 2, statt ein Teilergebnis zu schreiben. Ein Holdout wird einmal gemessen.
+- **Schutz vor verbrauchten Sets:** Dateinamen `*holdout*.jsonl` werden abgelehnt (Holdout 9/12/13 sind bereits gemessen); nur ein neues Set laeuft, `--allow-consumed` nur fuer bewusste Regressionslaeufe.
+- **Warnung bei Totalausfall:** sind alle Vorhersagen `Restricted`, warnt der Runner (typisch fuer `model_failed`/`model_unparsable`).
+- `--gate` haengt `gate_classify.py` an und reicht dessen Exit-Code durch.
+- Audit je Fall: `classify` schreibt `classify_decision`/`route_decision`/`model_call` mit `run_id holdout-<id>` in die Wegwerf-Kette.
+
+Beleg in dieser Nacht: Regellauf auf `tests/benchmark/cases_classify.jsonl` (68 Faelle, Dev-Set), 3-Fall-Smoke der vollen Pipeline mit `gemma4:e4b` und ein Dev-Lauf mit Gate; Details im [Nachtlauf-Log](NACHTLAUF.md).
 
 ## Aufwand und Risiko
 
@@ -41,5 +58,5 @@ python3 tests/benchmark/gate_classify.py /tmp/h14/ergebnis.json
 ## Empfehlung
 
 1. Hakan legt Umfang und Labeler fuer Holdout 14 fest (Vorschlag: 500-800 Faelle, gleiche Verteilung wie Holdout 13).
-2. In derselben Iteration den Runner als `tools/holdout-pipeline.sh` anlegen und gegen ein kleines Dev-Set testen (nur Regeln, `--no-model`), damit die Schleife belegt ist, bevor der versiegelte Lauf startet.
+2. Vor dem versiegelten Lauf: das korrigierte `adc-core` (Fence-Fix) in die VM deployen, sonst misst der Holdout den Parser-Fehler statt des Modells.
 3. Erst dann `gate_classify.py` auf das versiegelte Ergebnis anwenden – einmalig.

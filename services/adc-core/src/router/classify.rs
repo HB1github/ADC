@@ -812,9 +812,9 @@ fn flag_probe(
     match Router::default().generate(log, signer, client, &req, &p) {
         Err(RouterError::Audit(e)) => Err(RouterError::Audit(e)),
         Err(_) => Ok(None),
-        Ok(raw) => Ok(serde_json::from_str::<serde_json::Value>(raw.trim())
-            .ok()
-            .and_then(|v| v.get(key).and_then(serde_json::Value::as_bool))),
+        Ok(raw) => {
+            Ok(json_object(&raw).and_then(|v| v.get(key).and_then(serde_json::Value::as_bool)))
+        }
     }
 }
 
@@ -846,14 +846,29 @@ enum ModelAnswer {
     Unparsable,
 }
 
+/// JSON-Objekt aus der Modellantwort, auch wenn sie in Markdown-Fences steht
+/// (` ```json\n{...}\n``` `) oder Vor-/Nachtext enthaelt.
+fn json_object(raw: &str) -> Option<serde_json::Value> {
+    let raw = raw.trim();
+    if let Ok(v) = serde_json::from_str::<serde_json::Value>(raw) {
+        return Some(v);
+    }
+    let start = raw.find('{')?;
+    let end = raw.rfind('}')?;
+    if end <= start {
+        return None;
+    }
+    serde_json::from_str::<serde_json::Value>(&raw[start..=end]).ok()
+}
+
 fn parse_answer(raw: &str) -> ModelAnswer {
     let raw = raw.trim();
-    let word = match serde_json::from_str::<serde_json::Value>(raw) {
-        Ok(v) => match v.get("class").and_then(|c| c.as_str()) {
+    let word = match json_object(raw) {
+        Some(v) => match v.get("class").and_then(|c| c.as_str()) {
             Some(c) => c.to_string(),
             None => return ModelAnswer::Unparsable,
         },
-        Err(_) => raw.trim_matches(|c: char| !c.is_alphanumeric()).to_string(),
+        None => raw.trim_matches(|c: char| !c.is_alphanumeric()).to_string(),
     };
     match DataClass::parse(&word) {
         Some(c) => ModelAnswer::Class(c),

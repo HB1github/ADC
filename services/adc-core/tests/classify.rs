@@ -399,6 +399,29 @@ fn measure_cases() {
 }
 
 #[test]
+fn markdown_fenced_json_answer_is_parsed() {
+    // gemma4:e4b (Router-Default seit ADR-0031) antwortet oft als ```json-Block.
+    let m = Mock::says("```json\n{\n\"class\": \"Public\"\n}\n```")
+        .with_secret_probe("```json\n{\"secret\": false}\n```")
+        .with_sensitive("```json\n{\"sensitive\": false}\n```");
+    let c = run(
+        &fx(),
+        Some(&m),
+        "Pressemitteilung: Die Beispiel GmbH eroeffnet ein Buero.",
+    );
+    assert_eq!(c.class, DataClass::Public);
+    assert_eq!(c.model_class, Some(DataClass::Public));
+
+    let m = Mock::says("Kurz:\n```json\n{\"class\": \"Confidential\"}\n```\nDas war es.")
+        .with_secret_probe("```json\n{\"secret\": false}\n```")
+        .with_sensitive("```json\n{\"sensitive\": true}\n```");
+    assert_eq!(
+        class_of(&m, "Angebot fuer Kunde A."),
+        DataClass::Confidential
+    );
+}
+
+#[test]
 fn route_uses_classification_as_floor() {
     use adc_core::router::{RouteRequest, Router, RouterError};
     let f = fx();

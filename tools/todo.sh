@@ -62,13 +62,13 @@ done
 
 b "3. Deine Punkte (brauchen dich, nicht mich)"
 todo "Pilot waehlen: A Wissen, B Triage, C Rechnung, D Vertrag" "docs/iteration-8/USE_CASE_KATALOG.md - A ist heute ohne Fremdsystem messbar"
-todo "ADR-0032: eigener Harness statt Framework begruenden" "Kandidat in docs/iteration-8/RECHERCHE_ABGLEICH.md Abschnitt L6"
+todo "ADR-0032 annehmen oder ablehnen (eigener Harness statt Framework)" "Entwurf: DECISIONS/ADR-0032-eigener-harness-statt-framework.md"
 
 todo "Klassifizierer: Preisliste/Vergabe mit Veroeffentlichungsmarker" "Kandidat in docs/iteration-8/RSI_RUNDE_18.md; 4 Fehler public->confidential, schwaecht eine Confidential-Regel"
 todo "Holdout 14: unabhaengige Zweitlabels (echter Soll-Zustand)" "Einzellabel jetzt: docs/iteration-8/HOLDOUT14_ERSTELLUNG.md"
 
 b "4. Automatisch machbar (ohne dich)"
-todo "Agentische Kennzahlen (Akzeptanz, Eskalation, Dauer) erfassen" "P2 in docs/iteration-8/RECHERCHE_ABGLEICH.md; additiv, kein neues Gate"
+todo "P3: Tool-Registry mit Risikoklasse, allowed_tools im laufenden Pfad erzwingen" "offen in ADR-0029 Par. 4; kleine echte Luecke nach MCP"
 todo "Deploy-Stand gegen HEAD pruefen" "tools/autonom.sh --run; dann VM-Binary-Hash gegen frischen Build von HEAD vergleichen"
 todo "RSI-Runde nur bei anstehender Aenderung" "tools/rsi_loop.py --round; ohne Codeaenderung nur eine weitere Messung desselben Stands"
 

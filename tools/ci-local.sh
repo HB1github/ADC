@@ -43,6 +43,7 @@ run "$PY" -m pytest -q services/linear-bridge tests/schema tests/brain tests/rol
 run "$PY" tests/roles/build_roles.py --check
 run "$PY" tests/brain/check_vault.py second-brain
 run "$PY" -I PROCESSES/validate_bpmn.py PROCESSES/*.bpmn
+run "$PY" PROCESSES/validate_kpis.py
 
 printf '\n'
 [ "$fail" = 0 ] && echo "ALLES GRUEN" || echo "MIT FEHLERN (siehe oben)"

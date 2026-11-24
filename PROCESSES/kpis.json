@@ -1,0 +1,213 @@
+{
+  "version": 1,
+  "hinweis": "KPIs je Prozessschritt und je Pilot. 'quelle: audit' heisst: aus der signierten Audit-Kette berechenbar (tools/kpi_report.py). 'quelle: stichprobe' heisst: braucht einen Menschen und echte Faelle; der Wert wird nicht geschaetzt.",
+  "prozesse": [
+    {
+      "id": "kpi-triage-laeufe",
+      "name": "Gestartete Agentenlaeufe je Zeitraum",
+      "bpmn": "PROCESSES/adc_master_process.bpmn",
+      "element": "Task_Triage",
+      "definition": "Wie viele Aufgaben das System tatsaechlich bearbeitet; Basiszahl fuer alle anderen Quoten.",
+      "formel": "Anzahl run_start",
+      "quelle": "audit",
+      "metrik": "runs_started",
+      "ziel": "Startwert messen, dann Volumen je Woche berichten",
+      "owner": "Operations"
+    },
+    {
+      "id": "kpi-adr-durchlaufzeit",
+      "name": "Dauer bis zur Entscheidungsvorlage",
+      "bpmn": "PROCESSES/adc_master_process.bpmn",
+      "element": "Task_ADR",
+      "definition": "Zeit von Laufbeginn bis Ende der Vorlage; ersetzt die Schaetzung '<= 2 Tage' durch Messung.",
+      "formel": "Median und p90 der Laufdauer",
+      "quelle": "audit",
+      "metrik": "run_duration_p50_sec",
+      "ziel": "Startwert messen; Ziel nach 4 Wochen festlegen",
+      "owner": "CEO-Agent / Hakan"
+    },
+    {
+      "id": "kpi-adr-durchlaufzeit-p90",
+      "name": "Dauer bis zur Entscheidungsvorlage (Ausreisser)",
+      "bpmn": "PROCESSES/adc_master_process.bpmn",
+      "element": "Task_ADR",
+      "definition": "p90 zeigt Haenger, die der Median verdeckt.",
+      "formel": "90-Prozent-Perzentil der Laufdauer",
+      "quelle": "audit",
+      "metrik": "run_duration_p90_sec",
+      "ziel": "Startwert messen; p90 <= 3x Median anstreben",
+      "owner": "CEO-Agent / Hakan"
+    },
+    {
+      "id": "kpi-hitl-anfragen",
+      "name": "Freigabeanfragen an den Menschen",
+      "bpmn": "PROCESSES/adc_master_process.bpmn",
+      "element": "Call_HITL1",
+      "definition": "Wie oft das System bewusst an den Menschen uebergibt. Zu niedrig = zu viel Automatik, zu hoch = unnuetze Belastung.",
+      "formel": "Anzahl hitl_request",
+      "quelle": "audit",
+      "metrik": "hitl_requests",
+      "ziel": "Startwert messen; jede Anfrage muss eine Entscheidung brauchen",
+      "owner": "Hakan"
+    },
+    {
+      "id": "kpi-hitl-annahme",
+      "name": "Angenommene Freigaben",
+      "bpmn": "PROCESSES/adc_master_process.bpmn",
+      "element": "Call_HITL1",
+      "definition": "Anteil der Freigabeanfragen, die ohne Ablehnung durchgehen. Hohe Quote bei vielen Anfragen = Vorlage passt; sehr hohe Quote bei wenigen = Pruefung wird zur Formalie.",
+      "formel": "hitl_approved / (hitl_approved + hitl_rejected)",
+      "quelle": "audit",
+      "metrik": "hitl_approved",
+      "ziel": "Startwert messen; 60-90 % anstreben",
+      "owner": "Hakan"
+    },
+    {
+      "id": "kpi-modellfehler",
+      "name": "Fehlerquote der Modellaufrufe",
+      "bpmn": "PROCESSES/adc_master_process.bpmn",
+      "element": "Task_Telem",
+      "definition": "Anteil fehlgeschlagener Modellaufrufe (Zeitlimit, Endpoint, unlesbare Antwort).",
+      "formel": "model_call mit ok=false oder error / alle model_call",
+      "quelle": "audit",
+      "metrik": "model_call_error_rate",
+      "ziel": "<= 2 %",
+      "owner": "Operations"
+    },
+    {
+      "id": "kpi-broker-ablehnungen",
+      "name": "Vom Broker abgelehnte Aufrufe",
+      "bpmn": "PROCESSES/adc_master_process.bpmn",
+      "element": "Task_Sec",
+      "definition": "Ablehnungen sind zuerst ein Sicherheitsbefund: falsche Rolle, zu hohe Klasse, unbekanntes Tool. Ein Anstieg ist ein Alarm, keine Kennzahl zum Schoenen.",
+      "formel": "broker_call mit decision=deny / alle broker_call",
+      "quelle": "audit",
+      "metrik": "broker_denied_rate",
+      "ziel": "0 % im Regelbetrieb; jeder Grund einzeln pruefen",
+      "owner": "Admin & Security"
+    },
+    {
+      "id": "kpi-broker-ablehnungsgruende",
+      "name": "Ablehnungsgruende im Broker",
+      "bpmn": "PROCESSES/adc_master_process.bpmn",
+      "element": "Task_Sec",
+      "definition": "Verteilung der Gruende (role_missing, class_exceeds_role, tool_not_in_role, ...). Zeigt, ob die Rollen zu eng oder die Aufrufer falsch sind.",
+      "formel": "Anzahl je reason",
+      "quelle": "audit",
+      "metrik": "broker_denied_reasons",
+      "ziel": "Jeder Grund ist erklarbar oder ein Fehler",
+      "owner": "Admin & Security"
+    },
+    {
+      "id": "kpi-klassenverteilung",
+      "name": "Verteilung der Datenklassen",
+      "bpmn": "PROCESSES/adc_master_process.bpmn",
+      "element": "Task_Telem",
+      "definition": "Wie oft welche Klasse erkannt wird. Ein Sprung nach oben kann Fehlalarm oder echtes Risiko sein; beides muss angesehen werden.",
+      "formel": "Anzahl classify_decision je class",
+      "quelle": "audit",
+      "metrik": "class_distribution",
+      "ziel": "Stabil; jede Aenderung > 5 Prozentpunkte pruefen",
+      "owner": "QM & Testing"
+    },
+    {
+      "id": "kpi-fehlerhafte-laeufe",
+      "name": "Fehlgeschlagene Laeufe",
+      "bpmn": "PROCESSES/adc_master_process.bpmn",
+      "element": "Task_Tests",
+      "definition": "Laeufe, die mit Fehler enden (Modell, Klassifizierung, Broker, Eingabe). Grundlage fuer Stabilitaet.",
+      "formel": "Anzahl run_failed",
+      "quelle": "audit",
+      "metrik": "runs_failed",
+      "ziel": "Startwert messen; jeder Fehlschlag mit Grund im Bericht",
+      "owner": "QM & Testing"
+    },
+    {
+      "id": "kpi-wissensluecken",
+      "name": "Wissenssuchen ohne Treffer",
+      "bpmn": "PROCESSES/adc_master_process.bpmn",
+      "element": "Task_Lessons",
+      "definition": "Anteil Suchen, die innerhalb der Rollenfreigabe nichts finden. Hoch ist nicht schlecht: es zeigt fehlende Quellen statt erfundener Antworten.",
+      "formel": "brain_search mit hits=0 / alle brain_search",
+      "quelle": "audit",
+      "metrik": "brain_searches_without_hits_rate",
+      "ziel": "Startwert messen; Trefferluecken als Doku-Aufgaben zurueckfuehren",
+      "owner": "Second Brain"
+    },
+    {
+      "id": "kpi-research-quellen",
+      "name": "Vorschlaege mit vollstaendiger Quelle",
+      "bpmn": "PROCESSES/adc_master_process.bpmn",
+      "element": "Task_Research",
+      "definition": "Anteil Recherche-Ergebnisse mit Quelle und Abrufdatum. Nicht aus dem Audit ableitbar, weil der Text nicht gespeichert wird.",
+      "formel": "Stichprobe: 20 Ergebnisse, je Quelle vorhanden ja/nein",
+      "quelle": "stichprobe",
+      "ziel": "100 %",
+      "owner": "Research & Innovation"
+    },
+    {
+      "id": "kpi-qm-halluzination",
+      "name": "Nicht belegte Aussagen",
+      "bpmn": "PROCESSES/adc_master_process.bpmn",
+      "element": "Task_QM",
+      "definition": "Anteil Aussagen ohne Quelle in geprueften Ergebnissen. Nur mit Soll-Ergebnis und Mensch messbar.",
+      "formel": "Stichprobe: 20 Ergebnisse, Aussagen ohne Quelle / alle Aussagen",
+      "quelle": "stichprobe",
+      "ziel": "<= 2 %",
+      "owner": "QM & Testing"
+    }
+  ],
+  "piloten": [
+    {
+      "id": "kpi-pilot-a-antwortzeit",
+      "name": "Zeit bis zur belastbaren Antwort",
+      "pilot": "A",
+      "definition": "Zeit vom Fragebeginn bis zur Antwort mit Quelle; vorher von Hand gestoppt, nachher aus dem Lauf.",
+      "formel": "Median aus 30 echten Fragen vorher und nachher",
+      "quelle": "stichprobe",
+      "ziel": ">= 30 % schneller als die Vorher-Messung",
+      "owner": "Pilot-Owner"
+    },
+    {
+      "id": "kpi-pilot-a-quellenquote",
+      "name": "Antworten mit Quelle",
+      "pilot": "A",
+      "definition": "Anteil Antworten, die eine Fundstelle nennen. Antworten ohne Quelle gelten als Nicht-Antwort.",
+      "formel": "Stichprobe: Antworten mit Pfad / alle Antworten",
+      "quelle": "stichprobe",
+      "ziel": "100 %; lieber 'keine Quelle' als eine erfundene",
+      "owner": "Pilot-Owner"
+    },
+    {
+      "id": "kpi-pilot-a-luecken",
+      "name": "Wissensluecken",
+      "pilot": "A",
+      "definition": "Anteil Fragen ohne ausreichende Quelle. Wird als Doku-Aufgabe protokolliert, nicht als Fehler beschoenigt.",
+      "formel": "brain_search ohne Treffer + Rueckfragen",
+      "quelle": "audit",
+      "metrik": "brain_searches_without_hits_rate",
+      "ziel": "Startwert messen; Lueckenliste woechentlich abarbeiten",
+      "owner": "Pilot-Owner"
+    },
+    {
+      "id": "kpi-pilot-b-zuordnung",
+      "name": "Korrekt zugeordnete Tickets",
+      "pilot": "B",
+      "definition": "Anteil Tickets, die beim richtigen Team landen (Soll aus der Nachbearbeitung).",
+      "formel": "Stichprobe: 50 Tickets, korrekt ja/nein",
+      "quelle": "stichprobe",
+      "ziel": ">= 90 %",
+      "owner": "Pilot-Owner"
+    },
+    {
+      "id": "kpi-pilot-c-rechnung",
+      "name": "Minuten je Rechnung",
+      "pilot": "C",
+      "definition": "Bearbeitungszeit je Rechnung inklusive Ausnahmen; vorher und nachher an denselben Falltypen.",
+      "formel": "Median aus 30 Rechnungen vorher und nachher",
+      "quelle": "stichprobe",
+      "ziel": ">= 40 % schneller ohne neue Fehler",
+      "owner": "Pilot-Owner"
+    }
+  ]
+}

@@ -25,8 +25,10 @@ Lücke zu „wirkliche, reale Lösungen“.
 
 | Thema aus der Recherche | Stand in ADC | Beleg |
 |---|---|---|
+| Interne Wissensdatenbank und -assistenz | Obsidian-Vault in Git, indexiert, klassen­gefiltert, nur ueber den Broker | `ADR-0028`, `second-brain/`, `services/adc-core/src/brain.rs`, `broker.rs` |
+| Prozesslandkarte und Ablaufsicht | BPMN 2.0 in Git, Camunda Modeler als Editor; bewusst keine Engine im MVP | `PROCESSES/*.bpmn`, `docs/iteration-0/research/05_PROZESS_ENGINE_UND_SECOND_BRAIN.md` §1.6 |
 | Harness als Betriebsschicht (Identität, Tool-Gateway, Policy, Eval, Audit, HITL, Lifecycle) | vorhanden, in Betrieb | `ADR-0024`, `ADR-0029`, `services/adc-core/src/broker.rs`, `hitl/`, `audit/` |
-| Audit-Log unveränderlich, jede Aktion nachvollziehbar | stärker als gefordert: Hash-Kette + Ed25519 + Anker | `verify` → `OK: 614 entries verified`, `docs/iteration-8/NACHTLAUF.md` |
+| Audit-Log unveränderlich, jede Aktion nachvollziehbar | stärker als gefordert: Hash-Kette + Ed25519 + Anker | `verify` → `OK: 617 entries verified`, `docs/iteration-8/NACHTLAUF.md` |
 | „KI schlägt vor, Mensch entscheidet", Freigabe mit Signatur | Passkey und Terminal-Token, Replay-Schutz | `ADR-0027`, seq 591/593, `docs/iteration-8/HOWTO_DEINE_PUNKTE.md` §1.7 |
 | Identität + Least Privilege je Agent | Rollen aus `AGENTS/*.yaml`, im Broker erzwungen | `ADR-0029`, `services/adc-core/src/roles.rs` |
 | Berechtigungen **vor** der Kontextzusammenstellung filtern | umgesetzt: Klassengrenze im Vektor-Index | `services/adc-core/src/brain.rs` (`class_rank <= ?`) |
@@ -134,3 +136,24 @@ sollte sofort passieren; P2 macht den ersten Piloten überhaupt beurteilbar.
 `USE_CASE_KATALOG.md` (P1) ist angelegt: drei Piloten mit Eingaben, Ausnahmen, KPI, AI-Act-Einstufung
 und einer ehrlichen Spalte „was ADC dafür noch fehlt". Danach entscheidet Hakan, welcher Pilot
 zuerst gemessen wird.
+
+## 8. Nachtrag 2026-11-24 (nach Rückfrage: Obsidian, BPMN, MCP)
+
+Drei Punkte waren im Abgleich zu grob oder falsch gewichtet:
+
+1. **Obsidian war nicht vergessen, aber unterbeleuchtet.** Der Vault ist die interne
+   Wissensdatenbank (`second-brain/`, `ADR-0028`), indexiert mit `bge-m3` in SQLite, Suche
+   ausschließlich über den Broker mit Klassengrenze vor dem Laden. Pilot A im Use-Case-Katalog
+   baut darauf auf; die fehlende Hybridsuche (L4) bleibt der technische Ausbau.
+2. **BPMN/Camunda ist entschieden, aber ohne KPI-Anbindung.** `ADR-005` (in
+   `docs/iteration-0/research/05_...`) legt fest: BPMN in Git, Camunda Modeler als Editor, keine
+   Engine im MVP. Was fehlte, war die Verbindung von Prozessschritt zu Kennzahl – jetzt
+   `PROCESSES/kpis.json` mit Prüfskript in der CI.
+3. **MCP war wirklich nicht da** – nur analysiert und in `AGENTS/README.md` als `[OFFEN]`
+   geführt. Jetzt gibt es einen read-only MCP-Server (`infrastructure/vm/adc_mcp_server.py`)
+   für `brain.search`, `brain.read` und `classify`, mit Rollen-/Klassengrenze aus der Umgebung.
+   E2E in der VM belegt (Audit 614 → 617, `verify` OK). Details: `MCP_UND_KPIS.md`.
+
+Damit sind L1 (Katalog), L2 (Prozess-KPIs), L3 (MCP, halb) und L6 (Begründung unten) adressiert.
+Offen bleiben: Tool-Registry und `allowed_tools`-Erzwingung im laufenden Pfad (P3), Hybridsuche
+(P5), Token-/Kostenmessung (P6), Fremdmandanten-Betrieb (L7) und der erste gemessene Pilot.

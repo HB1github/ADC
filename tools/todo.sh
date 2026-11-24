@@ -59,14 +59,13 @@ done
 b "3. Deine Punkte (brauchen dich, nicht mich)"
 todo "Holdout 14: 600 Texte in h14-texts.jsonl fuellen" "Geruest liegt bereit; tools/holdout14.py check zeigt den Fortschritt"
 todo "Holdout 14: zwei Labelings (h14-labels-A/B) anlegen" "danach tools/holdout-merge-labels.py; Ablauf: docs/iteration-8/HOLDOUT14_LABELING.md"
-todo "H6: Terminal-Token-Notfallweg abnehmen (optional)" "Passkey-Freigabe ist bestanden (seq 591); Token-Weg nur mit Wegwerf-Keys belegt"
 
 b "4. Automatisch machbar (ohne dich)"
 todo "Holdout 14 versiegeln, sobald die Datei existiert" "tools/holdout-seal.sh <datei> --seal docs/iteration-8/HOLDOUT14_SEAL.md"
 
 b "Erledigt 2026-11-24"
 printf '  [x] Doku-Drift (Modelle, 10.0.2.100), Klassifizierer-Fence-Fix deployed\n'
-printf '  [x] H6 per Passkey abgenommen (h6-token-test, seq 591)\n'
+printf '  [x] H6 abgenommen: Passkey (seq 591) und Terminal-Token inkl. Replay (seq 593)\n'
 printf '  [x] ADR-0031 bestaetigt; 60-Min-Dauerlast fuer alle drei Modelle (0 Fehler)\n'
 printf '  [x] Transitive npm-Lizenzen aufgenommen (1413 Pakete, keine GPL im Pflichtbaum)\n'
 printf '  [x] Doku-Sweep: nur historische Stellen nennen alte Modelle (bewusst)\n'

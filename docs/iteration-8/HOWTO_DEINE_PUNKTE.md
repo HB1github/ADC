@@ -102,6 +102,20 @@ ssh -i ~/.ssh/adc_vm_key -p 2223 deb@127.0.0.1 \
 
 Erwartung `APPROVED: h6-token-test`. Der Browser-Test bleibt der eigentliche Abnahmeschritt, weil er die Oberfläche mitprüft.
 
+### 1.7 Ergebnis 2026-11-24 (abgenommen, Terminal-Token)
+
+| Prüfung | Beleg |
+|---|---|
+| Anfrage | seq 592 `hitl_request`, `h6-token-test-2`, `diff_hash sha256:69c3b0ff…` |
+| Token signiert | `sign-approval … --key-stdin < ~/adc-secrets/hakan_approver.seed`, `nonce 3cb9eb87…` |
+| Freigabe | seq 593 `hitl_approved`, `actor hakan`, gleicher `diff_hash`, gleicher `nonce` |
+| Replay | zweiter `approve` mit demselben Token -> `REJECTED: replay`, Exit 1, seq 594 `hitl_rejected` (nur als abgewiesener Versuch gelistet, Status bleibt „freigegeben") |
+| Kette | `OK: 594 entries verified` |
+
+Damit sind **beide** Wege abgenommen: Passkey (`h6-token-test`, seq 591) und Terminal-Token (`h6-token-test-2`, seq 593). Unterscheidungsmerkmal in der Kette: der Token-Weg schreibt `nonce`, der Passkey-Weg `method: "passkey"`.
+
+**Bequemer Weg für das nächste Mal:** `tools/h6-approve.sh <issue_id>` erledigt Suchen, Signieren, Freigeben, Replay-Probe und Kettenprüfung in einem Aufruf (`--nur-token` zeigt nur den Token für den Browser).
+
 ---
 
 ## Punkt 2 – Holdout 14
@@ -110,8 +124,8 @@ Erwartung `APPROVED: h6-token-test`. Der Browser-Test bleibt der eigentliche Abn
 
 ### 2.1 Umfang und Labeler festlegen (deine Entscheidung)
 
-- Vorschlag: **500–800 Fälle**, Verteilung wie Holdout 13 (`docs/iteration-4/HOLDOUT13_SEAL.md`).
-- Zwei Labeler nach ADR-0025, strittige Fälle werden vorab ausgeschlossen und separat berichtet.
+- **Entschieden (Hakan, 2026-11-24): 600 Fälle**, Quoten und Ablauf in `HOLDOUT14_LABELING.md`.
+- Zwei Labeler nach ADR-0025, strittige Fälle werden vorab ausgeschlossen und separat berichtet (`tools/holdout-merge-labels.py`).
 - Wichtig: Der Satz darf **nicht** aus vorhandenen Dev-Sets zusammengesetzt werden (`cases_classify*.jsonl` sind alle verbraucht).
 
 ### 2.2 Falldatei schreiben
@@ -123,6 +137,7 @@ Eine Zeile pro Fall, JSONL:
 ```
 
 Pflichtfelder: `id` (eindeutig), `label` (Public/Internal/Confidential/Restricted/Secret), `text`.
+Gerüst und Fortschrittsprüfung: `tools/holdout14.py scaffold` bzw. `tools/holdout14.py check <datei> --labels`.
 
 ### 2.3 Versiegeln (vor der Messung, verpflichtend)
 

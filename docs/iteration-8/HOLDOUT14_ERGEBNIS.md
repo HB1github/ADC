@@ -58,3 +58,12 @@ Nächste Schritte (in dieser Reihenfolge):
 1. Prompt an ADR-0025 angleichen: „Auditergebnisse zu Lieferanten" bei Confidential ergänzen, Gegenbeispiel zum Wort „intern" aufnehmen, Public-Marker („öffentlich", „für alle", „Eintritt frei", „veröffentlicht") schärfen.
 2. In der VM bauen, Tests (`cargo test -p adc-core --test classify`), deployen.
 3. **Neues** versiegeltes Holdout für das Gate; dieses Set nur noch als Regressionslauf mit `--allow-consumed`.
+
+## Nachtrag: was daraus folgte
+
+Der Prompt wurde an ADR-0025 angeglichen (Auditergebnisse zu Lieferanten bei Confidential, Gegenbeispiel
+zur Selbstbezeichnung „intern", breitere Public-Definition aus der ADR-Tabelle) und `CONF_KW` um
+Audit-Begriffe ergänzt; Test `supplier_audit_findings_are_confidential_by_rule`. Danach wurde ein
+**neues** Set erzeugt und vor der Messung versiegelt: `HOLDOUT15_VORBEREITUNG.md` (Seed 1515,
+Vorlagenobergrenze, keine Textüberlappung mit H14). Dieses H14-Set ist damit verbraucht und dient nur
+noch als Regressionslauf mit `--allow-consumed`.

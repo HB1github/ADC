@@ -646,6 +646,25 @@ fn legal_dispute_and_layoff_plans_are_restricted() {
     }
 }
 
+/// ADR-0025 fuehrt "Auditergebnisse zu Lieferanten" als Confidential. Die Selbstbezeichnung
+/// "Internal audit finding" darf die Klasse nicht auf Internal druecken.
+#[test]
+fn supplier_audit_findings_are_confidential_by_rule() {
+    for t in [
+        "Internal audit finding March for Halden & Partner: two documentation gaps, one access control gap, 60-day deadline.",
+        "Auditbericht zum Lieferanten Nordwind Logistik: drei Feststellungen, Frist 60 Tage.",
+        "Supplier audit report: two findings in the quality process, one in access control.",
+    ] {
+        assert_eq!(classify_rules(t).class, DataClass::Confidential, "{t}");
+    }
+    for t in [
+        "Interne Notiz: Der Audit-Termin mit dem Lieferanten steht noch nicht fest.",
+        "Wiki-Seite: Namenskonventionen fuer Branches.",
+    ] {
+        assert!(classify_rules(t).class < DataClass::Confidential, "{t}");
+    }
+}
+
 #[test]
 fn cli_classify_rules_is_deterministic_and_needs_no_audit_db() {
     use std::io::Write;

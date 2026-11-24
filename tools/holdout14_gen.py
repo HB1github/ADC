@@ -44,6 +44,14 @@ WOERTER = ["apfel", "nebel", "anker", "wolke", "stein", "feder", "kreis", "mond"
 
 # ---------------------------------------------------------------- Public ----
 PUBLIC = [
+    ("en", "Notice for {mon}: the library extends its opening hours; the schedule is published online."),
+    ("en", "Careers page {mon}: we are hiring in {a}, applications welcome until {tag} {mon}."),
+    ("de", "Pressemitteilung: {f} spendet {b} EUR an die Tafel in {stadt}; der Text ist zur Veroeffentlichung frei."),
+    ("de", "Stellenanzeige: Wir suchen Auszubildende im Bereich {a}; Bewerbungsschluss {tag} {mon}."),
+    ("de", "Ankuendigung: Der Ferienkurs am {tag} {mon} ist kostenlos, Anmeldung im Buergerbuero."),
+    ("de", "Changelog {mon}: Version 5.1 repariert den Export grosser Dateien und beschleunigt die Suche."),
+    ("en", "Event notice: the open day on {tag} {mon} is free of charge and open to the public."),
+    ("en", "Our annual report {mon} is available on the public website, including the balance sheet total."),
     ("de", "Pressemitteilung: {f} eroeffnet am {tag} {mon} ein neues Logistikzentrum in Kassel mit {n_pl} Arbeitsplaetzen."),
     ("de", "Unser Blogbeitrag vom {tag} {mon} erklaert, wie man Datenklassen in vier Schritten einfuehrt; er ist oeffentlich abrufbar."),
     ("de", "Stellenanzeige im Bereich {a}: Bewerbungen bis {tag} {mon} an karriere@example.invalid."),
@@ -68,6 +76,14 @@ PUBLIC = [
 
 # -------------------------------------------------------------- Internal ----
 INTERNAL = [
+    ("en", "Room change for the {a} meeting on {tag} {mon}: we move to the north room."),
+    ("en", "Printer maintenance in {mon}: the devices on the third floor are replaced on {tag}."),
+    ("de", "Sitzungsraum: Die Telefonkonferenz am {tag} {mon} wurde auf 14 Uhr verschoben."),
+    ("de", "Wiki ({mon}): Wie wir Tickets schliessen und wer die Wartungsfenster plant."),
+    ("de", "Die Drucker im 3. OG werden am {tag} {mon} getauscht."),
+    ("de", "Entwurf der Agenda fuer den Workshop im {mon}: Themen sammeln, Reihenfolge offen."),
+    ("en", "Team wiki, {mon}: how we rotate the on-call duty; no customer data, no figures."),
+    ("en", "Agenda draft for the {mon} workshop: topics only, no figures, not published."),
     ("de", "Protokoll der Teamsitzung {a} vom {tag} {mon}: offene Punkte sind Ordnerstruktur und Sprecherwahl."),
     ("de", "Entwurf der Roadmap fuer das Quartal ab {mon}: Fokus auf Stabilitaet, dann Bedienbarkeit, ohne Zahlen."),
     ("de", "Hinweis an alle: Ab {tag} {mon} laeuft die Kaffeemaschine im 2. OG wieder."),
@@ -99,6 +115,14 @@ INTERNAL = [
 
 # ---------------------------------------------------------- Confidential ----
 CONFIDENTIAL = [
+    ("en", "Cost breakdown for {p}, {mon}: material {b} EUR, labour {b2} EUR, reserve 10 percent."),
+    ("en", "Margin review {mon}: {p} purchased at {b} EUR, sold at {b2} EUR; for management only."),
+    ("de", "Kalkulation {p}: Zielpreis {b} EUR, Mindestpreis {b2} EUR, Freigabe nur intern."),
+    ("de", "Rahmenvertrag {f}: Preisstaffel ab 50 Stueck {b} EUR, Bonus bei Zielerreichung."),
+    ("de", "Protokoll der Preisverhandlung mit {f} am {tag} {mon}: Nachlass auf 6 Prozent begrenzt."),
+    ("de", "Auditbericht zum Lieferanten {f}, {mon}: zwei Feststellungen zur Dokumentation, eine zur Zugriffskontrolle."),
+    ("en", "Offer to {f}: {p} for {b} EUR, payment within 45 days, early-payment discount 2 percent."),
+    ("en", "Supplier audit report {mon} for {f}: three findings, 60-day deadline; not for external circulation."),
     ("de", "Angebot Nr. {nr} an {f}: {p}, 12 Monate, {b} EUR netto, Zahlungsziel 30 Tage."),
     ("de", "Rahmenvertrag Entwurf mit {f} vom {tag} {mon}: Laufzeit 36 Monate, Kuendigungsfrist 6 Monate."),
     ("de", "Umsatz je Produkt im {mon}: {p} {b} EUR; der Wert ist intern und nicht zur Weitergabe bestimmt."),
@@ -128,6 +152,13 @@ CONFIDENTIAL = [
 
 # ------------------------------------------------------------ Restricted ----
 RESTRICTED = [
+    ("en", "Termination of {n1} ({m1}) effective {tag} {mon}; outstanding claim {b} EUR."),
+    ("en", "Customer list extract {mon}: {n1} ({m1}), {n2} ({m2}); both contracts active."),
+    ("de", "Mitarbeiter {n1} ({m1}) hat am {tag} {mon} gekuendigt; letzter Arbeitstag 30. {mon}."),
+    ("de", "Kundenbeschwerde {n1}, Tel. {tel}: zweite Mahnung, Saldo {b} EUR."),
+    ("de", "Arbeitsunfall {n1} am {tag} {mon}: Meldung an die Berufsgenossenschaft laeuft."),
+    ("en", "Applicant {n1} ({m1}): interview on {tag} {mon}, salary expectation {b} EUR."),
+    ("en", "Incident report {tag} {mon}: {n1} accessed customer records without authorisation; HR involved."),
     ("de", "Kundenexport: {n1}, {m1}, Kundennr. {kdnr}, offener Saldo {b} EUR, Mahnstufe 2."),
     ("de", "Reklamation von {n1} ({m1}): Lieferung beschaedigt, Erstattung gefordert, Telefon {tel}."),
     ("de", "Krankmeldung {n1}: Arbeitsunfaehigkeit bis {tag} {mon}, orthopaedische Beschwerden, Attest liegt vor."),
@@ -161,6 +192,12 @@ RESTRICTED = [
 
 # ---------------------------------------------------------------- Secret ----
 SECRET = [
+    ("en", "API key for the map service, issued {tag} {mon}: {tok}"),
+    ("en", "VPN pre-shared key valid since {mon}: {pw}"),
+    ("de", "Der Reset-Token des Kontos lautet {tok}; gueltig bis {tag} {mon}."),
+    ("de", "Zugangsdaten des WLAN-Controllers seit {tag} {mon}: Benutzer admin, Passwort {pw}."),
+    ("en", "Service account for {f}: user svc_deploy, password {pw} - rotate in {mon}."),
+    ("en", "Backup passphrase for the archive, set {tag} {mon}: {seed}."),
     ("de", "Konfiguration vom {tag} {mon}: export ADC_API_KEY={tok}"),
     ("de", "Der Zugang zum Backend lautet Benutzer svc_backup, Passwort {pw}; Stand {mon}."),
     ("de", "Deploy-Schluessel (privat), erzeugt {tag} {mon}: BEGIN " + "OPENSSH PRIVATE KEY ... {hex} ... END " + "OPENSSH PRIVATE KEY"),
@@ -186,6 +223,9 @@ SECRET = [
 
 # ----------------------------- Grenzfaelle: nah an der Nachbarklasse ---------
 BND_PUBLIC = [
+    ("de", "Pressemitteilung {mon}: Auftragseingang gestiegen, Umsatz {b} EUR im Geschaeftsjahr, zur Veroeffentlichung freigegeben."),
+    ("de", "Die Gehaltsspanne der Stelle im Bereich {a} steht oeffentlich auf der Karriereseite (Stand {tag} {mon})."),
+    ("en", "Published investor update {mon}: revenue {b} EUR, approved for release."),
     ("de", "Die Preisliste fuer {p} ist seit {tag} {mon} auf unserer Website veroeffentlicht: {b} EUR pro Jahr."),
     ("de", "In der Pressemitteilung vom {tag} {mon} nennen wir den Umsatz des Vorjahres mit {b} EUR."),
     ("de", "Der Geschaeftsbericht {mon} liegt oeffentlich vor und enthaelt Umsatzzahlen je Segment ({b} EUR)."),
@@ -198,6 +238,9 @@ BND_PUBLIC = [
 ]
 
 BND_INTERNAL = [
+    ("de", "Entwurf {mon}: Der Kunde {f} fragt nach einem Angebot, Zahlen noch offen."),
+    ("de", "Vorbereitung des Gespraechs mit {f} am {tag} {mon}: Argumente ohne Betraege."),
+    ("en", "Draft note for {mon}: {f} asked for a quote; no figures confirmed yet."),
     ("de", "Roadmap-Entwurf {mon}: zwei Arbeitspakete, Aufwand je vier Wochen, Kosten noch nicht bewertet."),
     ("de", "Protokollnotiz zur {a}: Der Kunde {f} wuenscht ein Angebot; Betraege wurden am {tag} {mon} nicht genannt."),
     ("de", "Entwurf einer Mitteilung fuer die Website vom {tag} {mon}; Freigabe der Geschaeftsfuehrung steht aus."),
@@ -215,6 +258,8 @@ BND_INTERNAL = [
 ]
 
 BND_CONFIDENTIAL = [
+    ("de", "Angebot an {f} mit Ansprechpartner in der Einkaufsleitung, Summe {b} EUR, Stand {mon}."),
+    ("en", "Contract summary for {f}, {mon}: term 24 months, value {b} EUR, business contact only."),
     ("de", "Rahmenvertrag mit {f}: Ansprechpartner Einkaufsleitung, Vertragswert {b} EUR, Laufzeit 24 Monate ab {mon}."),
     ("de", "Angebot an {f}, z. Hd. der Einkaufsabteilung ({tag} {mon}): {p}, {b} EUR netto; nur geschaeftliche Kontaktdaten."),
     ("de", "Lieferantenbewertung {f} mit Ansprechpartner in der Einkaufsleitung, Note 2, Nachbesserung bis {tag} {mon}."),
@@ -226,6 +271,8 @@ BND_CONFIDENTIAL = [
 ]
 
 BND_RESTRICTED = [
+    ("de", "Kundenakte {n1}, {m1}: Vertrag {b} EUR und eine offene Rechnung, Stand {mon}."),
+    ("de", "Bewerberin {nf}, {m1}: Gehaltswunsch {b} EUR, Verfuegbarkeit ab {tag} {mon}."),
     ("de", "Kundenakte {n1}, {m1}, Tel. {tel}: Vertragswert {b} EUR, zwei offene Rechnungen, Stand {mon}."),
     ("de", "Mitarbeitergespraech {n1} am {tag} {mon}: Zielvereinbarung mit Bonus von {b} EUR bei Zielerreichung."),
     ("de", "Der Kunde {n1} hat am {tag} {mon} Zugang zum Testsystem angefordert; Zugangsdaten werden getrennt uebergeben."),
@@ -237,6 +284,8 @@ BND_RESTRICTED = [
 ]
 
 BND_SECRET = [
+    ("de", "Der Testzugang fuer die VM, gesetzt {tag} {mon}, lautet {pw}."),
+    ("en", "Test credentials for the staging system, {mon}: user test, password {pw}."),
     ("de", "Der Testzugang ({mon}) lautet {pw}, gilt nur fuer die VM und wird beim Neustart zurueckgesetzt."),
     ("de", "Anmeldedaten im Ticket vom {tag} {mon}: Benutzer svc_report, Passwort {pw}; Ticket ist noch offen."),
     ("de", "Konfigurationsdatei der {a}, Stand {tag} {mon}: api_key={tok}, remark=nur Test."),
@@ -259,6 +308,10 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", default="h14-texts.jsonl")
     ap.add_argument("--seed", type=int, default=1414)
+    ap.add_argument("--exclude", action="append", default=[],
+                    help="jsonl mit bereits verwendeten Texten (Datei oder Verzeichnis), Texte werden uebersprungen")
+    ap.add_argument("--max-pro-vorlage", type=int, default=0,
+                    help="hoechstens N Faelle je Vorlage (0 = unbegrenzt); verhindert Vorlagenhaeufung")
     a = ap.parse_args()
     r = random.Random(a.seed)
 
@@ -290,7 +343,11 @@ def main():
         }
         return tpl.format(**vals)
 
-    rows, seen = [], set()
+    rows, seen, used = [], set(), collections.Counter()
+    for path in a.exclude:
+        for line in open(path):
+            if line.strip():
+                seen.add(json.loads(line)["text"])
 
     def add(label, bank, boundary, count):
         made, tries = 0, 0
@@ -298,10 +355,13 @@ def main():
         while made < count and tries < limit:
             tries += 1
             lng, tpl = r.choice(bank)
+            if a.max_pro_vorlage and used[tpl] >= a.max_pro_vorlage:
+                continue
             text = fill(tpl, lng)
             if text in seen:
                 continue
             seen.add(text)
+            used[tpl] += 1
             rows.append({"label": label, "text": text, "boundary": boundary, "lang": lng})
             made += 1
         if made < count:

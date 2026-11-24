@@ -57,7 +57,7 @@ done
 [ -n "$SHORT" ] && exit 0
 
 b "3. Deine Punkte (brauchen dich, nicht mich)"
-todo "Klassifizierer: Platzhalter-Regel und Entwurfs-Deckel pruefen" "Kandidaten in docs/iteration-8/HOLDOUT16_ERGEBNIS.md; 24 Fehler intern->confidential"
+todo "Klassifizierer: Preisliste/Vergabe mit Veroeffentlichungsmarker" "Kandidat in docs/iteration-8/HOLDOUT17_ERGEBNIS.md; 4 Fehler public->confidential"
 todo "Holdout 14: unabhaengige Zweitlabels (echter Soll-Zustand)" "Einzellabel jetzt: docs/iteration-8/HOLDOUT14_ERSTELLUNG.md"
 
 b "4. Automatisch machbar (ohne dich)"
@@ -74,6 +74,8 @@ printf '  [x] Holdout 15 nach Prompt-Fix: Sicherheits-Gate bestanden (Seal 29fec
 printf '  [x] Klassifizierer-Fix deployt (95230046, Kette OK 601, Live-Pfad Confidential)\n'
 printf '  [x] Public-Marker + Bilanz-Regel: Holdout 16 Gate bestanden, 93,7 % exakt\n'
 printf '  [x] Zweiter Fix deployt (f81b9de8, Kette OK 606, Live-Pfad Public/Restricted)\n'
+printf '  [x] Platzhalter/Entwurf-Deckel + Secret-Regel: Holdout 17 Gate bestanden, 96,2 % exakt\n'
+printf '  [x] Dritter Fix deployt (c10c6b5c, Kette OK 613, Live-Pfad Internal/Secret)\n'
 
 b "5. Wartet auf extern"
 todo "GitHub-CI auf main nachziehen" "Reset 2026-12-01 01:00 Berlin; dann: gh run list --branch main --limit 5"

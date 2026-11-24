@@ -52,13 +52,15 @@ def call(cmd, text, timeout=300):
     try:
         r = subprocess.run(cmd, input=text, capture_output=True, text=True, timeout=timeout)
     except subprocess.TimeoutExpired:
-        return None, f"Zeitueberschreitung nach {timeout}s"
+        return None, f"Zeitueberschreitung nach {timeout}s", {}
     if r.returncode != 0:
-        return None, (r.stderr or r.stdout).strip()
+        return None, (r.stderr or r.stdout).strip(), {}
     try:
-        return json.loads(r.stdout)["class"], None
+        d = json.loads(r.stdout)
+        extra = {k: d[k] for k in ("rule", "reason", "model", "tier") if k in d}
+        return d["class"], None, extra
     except (ValueError, KeyError) as e:
-        return None, f"unparsbare Ausgabe: {e}: {r.stdout[:200]}"
+        return None, f"unparsbare Ausgabe: {e}: {r.stdout[:200]}", {}
 
 
 def main():
@@ -122,10 +124,10 @@ def main():
                 "--ollama", a.ollama,
             ]
         cmd = pre + base if a.vm else base
-        pred, err = call(cmd, c["text"])
+        pred, err, extra = call(cmd, c["text"])
         if err:
             sys.exit(f"Fall {c['id']} fehlgeschlagen, Lauf abgebrochen: {err}")
-        rows.append({"id": c["id"], "label": c["label"], "pred": pred})
+        rows.append({"id": c["id"], "label": c["label"], "pred": pred, **extra})
         if i % 25 == 0:
             print(f"{i}/{len(cases)}", file=sys.stderr)
 

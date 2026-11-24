@@ -669,11 +669,8 @@ fn supplier_audit_findings_are_confidential_by_rule() {
 /// ein oeffentlich zugaenglicher Jahresabschluss bleibt Public.
 #[test]
 fn published_balance_sheet_is_public_but_unpublished_is_restricted() {
-    for t in [
-        "Unser Jahresabschluss 2025 ist im Bundesanzeiger veroeffentlicht, einschliesslich Bilanzsumme 1.240 EUR.",
-    ] {
-        assert_eq!(classify_rules(t).class, DataClass::Public, "{t}");
-    }
+    let t = "Unser Jahresabschluss 2025 ist im Bundesanzeiger veroeffentlicht, einschliesslich Bilanzsumme 1.240 EUR.";
+    assert_eq!(classify_rules(t).class, DataClass::Public, "{t}");
     for t in [
         "Bilanz 2025 vor Veroeffentlichung: Bilanzsumme 58.900 EUR, noch nicht veroeffentlicht.",
         "Balance sheet before publication: total assets 1.2 million, embargo until Friday.",
@@ -684,6 +681,51 @@ fn published_balance_sheet_is_public_but_unpublished_is_restricted() {
         classify_rules("Bilanzentwurf 2025: Bilanzsumme 58.900 EUR, intern abgestimmt.").class,
         DataClass::Confidential
     );
+}
+
+/// ADR-0025: Seed-Phrasen, Recovery-/Backup-Codes und PINs sind Schluesselmaterial.
+#[test]
+fn seed_phrases_recovery_codes_and_pins_are_secret_by_rule() {
+    for t in [
+        "Die Seed-Phrase der Testwallet lautet: feder stein stein anker apfel mond nebel feder wolke nebel kreis turm",
+        "Backup passphrase for the archive, set 3. May: kreis kreis feder mond anker apfel stein nebel stein apfel turm anker.",
+        "Wiederherstellungscodes fuer den Zweitfaktor, ausgestellt 12. Mai: 7461, 0865, 6132, 8632",
+        "Backup-Codes des Servers, erzeugt 7. Januar: 3321-9336-5148; nach Einrichtung neu erzeugen.",
+        "PIN fuer die Telefonanlage am Empfang, gesetzt am 18. Maerz: 8161",
+    ] {
+        assert_eq!(classify_rules(t).class, DataClass::Secret, "{t}");
+    }
+    for t in [
+        "Die Seed-Phrase wird beim Einrichten erzeugt und im Tresor hinterlegt, nie im Wiki.",
+        "Einmalcode-Verfahren: Der Code kommt per App, nicht per Mail.",
+        "PIN-Richtlinie: mindestens vier Ziffern, keine Geburtstage.",
+    ] {
+        assert!(classify_rules(t).class < DataClass::Secret, "{t}");
+    }
+}
+
+/// ADR-0025 Regel 1: Platzhalter/Anleitungen und Entwuerfe ohne Zahlen bleiben Internal,
+/// auch wenn das Modell hoeher raet.
+#[test]
+fn placeholder_and_draft_without_figures_stay_internal() {
+    let m = Mock::says("Confidential").with_sensitive(r#"{"sensitive": true}"#);
+    for t in [
+        "Runbook der IT (Mai): Der Dienst liest das Passwort aus dem Vault; in der Doku steht nur der Platzhalter YOUR_TOKEN_HERE.",
+        "Doku Mai: Tokens haben das Format sk-live-XXXX; echte Werte stehen ausschliesslich im Passwortmanager.",
+        "Handling note for IT: secrets go only into the password manager, never into chat or tickets.",
+        "Handbook draft, chapter 3: how we run retros. No customer data, no figures.",
+        "Draft release note, 3. January, not yet published: new export feature, no figures, no customer names.",
+    ] {
+        let r = run(&fx(), Some(&m), t);
+        assert_eq!(r.class, DataClass::Internal, "{t} ({:?})", r.reason);
+    }
+    // Der Deckel darf nie unter die Regelklasse und nie unter echte Zugangsdaten druecken.
+    let r = run(
+        &fx(),
+        Some(&m),
+        "Entwurf ohne Zahlen: Preise folgen. Passwort: {{ASSIGN:db_password|Tr0ub4dor&3x}}",
+    );
+    assert_eq!(r.class, DataClass::Secret);
 }
 
 #[test]
@@ -713,3 +755,4 @@ fn cli_classify_rules_is_deterministic_and_needs_no_audit_db() {
     let secret = run(&expand("Passwort: {{ASSIGN:password|S3cure!Passwort}}"));
     assert!(secret.contains("\"class\":\"Secret\""), "{secret}");
 }
+

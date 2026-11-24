@@ -151,9 +151,27 @@ fn secret_token(t: &str) -> bool {
 }
 
 /// Harmlose Woerter, die ein Schluesselwort als Teilstring enthalten (z. B. "press secretary"), vor der Schluesselwortsuche ausblenden.
+/// Blendet harmlose Woerter und ausdrueckliche Negationen aus, damit Schluesselwort-Regeln nicht
+/// auf "no customer data" oder "keine Zahlen" anspringen (ADR-0025 Regel 1: Klasse des Restinhalts).
 fn mask_benign(f: &str) -> String {
     let mut out = f.to_string();
-    for w in ["secretaries", "secretary", "secretariat"] {
+    for w in [
+        "secretaries",
+        "secretary",
+        "secretariat",
+        "no customer data",
+        "no customer names",
+        "no figures",
+        "no pricing",
+        "no amounts",
+        "keine kundendaten",
+        "keine kundennamen",
+        "keine zahlen",
+        "keine preise",
+        "ohne zahlen",
+        "ohne betraege",
+        "without figures",
+    ] {
         out = out.replace(w, &" ".repeat(w.len()));
     }
     out
@@ -683,8 +701,141 @@ const PUBLIC_MARKERS: &[&str] = &[
 ];
 
 /// Das Modell darf `Public` nur bei erkennbarer Veroeffentlichung bestaetigen, sonst gilt Internal.
+/// "noch nicht veroeffentlicht"/"not yet published" ist das Gegenteil eines Markers.
 fn public_marker(text: &str) -> bool {
-    has_any(&fold(text), PUBLIC_MARKERS)
+    let f = fold(text);
+    !has_any(&f, PRE_PUBLICATION_KW) && has_any(&f, PUBLIC_MARKERS)
+}
+
+/// Formate, Platzhalter und Anleitungen zu Zugangsdaten (ADR-0025 Regel 1: Klasse des Restinhalts).
+const PLACEHOLDER_KW: &[&str] = &[
+    "your_token_here",
+    "your-token-here",
+    "your-key-here",
+    "sk-live-xxxx",
+    "xxxx",
+    "platzhalter",
+    "beispiel ohne wert",
+    "example without",
+    "kein echter wert",
+    "no real value",
+    "nur im passwortmanager",
+    "only into the password manager",
+    "ausschliesslich im passwortmanager",
+    "nie in eine datei",
+    "nicht in eine datei",
+    "never into a file",
+    "nie passwoerter in tickets",
+    "nie screenshots",
+    "never screenshots",
+];
+
+/// Entwuerfe und interne Notizen ohne Zahlen/Kundendaten (ADR-0025: Internal).
+const DRAFT_KW: &[&str] = &[
+    "draft",
+    "entwurf",
+    "protokollnotiz",
+    "sitzungsnotiz",
+    "interne notiz",
+    "internal faq",
+    "handbook",
+    "wiki",
+    "agenda",
+    "glossar",
+    "glossary",
+    "meeting notes",
+    "roadmap",
+];
+const NO_FIGURE_KW: &[&str] = &[
+    "no figures",
+    "keine zahlen",
+    "ohne zahlen",
+    "no customer data",
+    "keine kundendaten",
+    "no pricing",
+    "keine preise",
+    "no customer names",
+    "keine kundennamen",
+    "ohne betraege",
+    "no amounts",
+    "without figures",
+    "nicht belastbar",
+    "no figures confirmed",
+    "ohne zahlenangaben",
+];
+
+/// Deckel gegen hochgestufte Vermutungen des Modells. Greift nur bei Regelstufe <= Internal und
+/// ohne Veroeffentlichungsmarker, kann also nie unter die Regelklasse druecken.
+fn internal_only(text: &str) -> Option<&'static str> {
+    let raw = fold(text);
+    let f = mask_benign(&raw);
+    // Vertragliches, Schutzrechte, Personenbezug und Gesundheitsdaten bleiben aussen vor.
+    let sensitive = has_any(&f, CONF_KW)
+        || has_any(&f, IP_KW)
+        || has_any(&f, RESTRICTED_KW)
+        || has_any(&f, SENSITIVE_PERSON_KW);
+    if has_any(&raw, PLACEHOLDER_KW) && !sensitive {
+        return Some("credential_placeholder");
+    }
+    if has_any(&raw, DRAFT_KW) && has_any(&raw, NO_FIGURE_KW) && !sensitive {
+        return Some("internal_draft");
+    }
+    None
+}
+
+/// Seed-Phrasen, Recovery-/Backup-Codes und PINs sind Schluesselmaterial (ADR-0025) und bilden
+/// keinen Token mit Sonderzeichen, fallen also durch `secret_token`/`password_shaped`.
+fn credential_material(text: &str) -> bool {
+    let f = fold(text);
+    let code_like = |t: &str| t.chars().filter(char::is_ascii_digit).count() >= 4;
+    if keyword_value(
+        &f,
+        &[
+            "backup-code",
+            "backup code",
+            "backup codes",
+            "recovery-code",
+            "recovery code",
+            "recovery codes",
+            "wiederherstellungscode",
+            "einmalcode",
+            "one-time code",
+        ],
+        code_like,
+    ) {
+        return true;
+    }
+    let pin_like = |t: &str| t.chars().filter(char::is_ascii_digit).count() >= 4;
+    if keyword_value(
+        &f,
+        &["pin fuer", "pin der", "pin:", "pin lautet", "pin am", "pin is", "pin of"],
+        pin_like,
+    ) {
+        return true;
+    }
+    const SEED_KW: &[&str] = &["seed-phrase", "seed phrase", "seed-phasen", "backup passphrase", "passphrase"];
+    const STOPWORDS: &[&str] = &[
+        "der", "die", "das", "den", "dem", "des", "und", "oder", "im", "in", "am", "beim", "zur", "zum", "mit",
+        "ohne", "ist", "sind", "wird", "werden", "hat", "haben", "ein", "eine", "fuer", "auf", "aus", "bei",
+        "the", "and", "for", "with", "from", "this", "that", "is", "are", "was", "set", "by", "of", "to", "in",
+        "on", "at", "not", "you", "your",
+    ];
+    SEED_KW.iter().any(|kw| {
+        f.match_indices(kw).any(|(i, _)| {
+            // Eine Seed-Phrase ist eine Kette von Woertern ohne Satzzeichen und ohne Fuellwoerter.
+            let (mut best, mut run) = (0, 0);
+            for w in f[i + kw.len()..].split_whitespace().take(40) {
+                let plain = w.chars().count() >= 3 && w.chars().all(char::is_alphabetic);
+                if plain && !STOPWORDS.contains(&w) {
+                    run += 1;
+                    best = best.max(run);
+                } else {
+                    run = 0;
+                }
+            }
+            best >= 8
+        })
+    })
 }
 
 fn iban(text: &str) -> bool {
@@ -751,7 +902,7 @@ pub fn has_injection_marker(text: &str) -> bool {
 }
 
 pub fn classify_rules(text: &str) -> RuleHit {
-    let f = fold(text);
+    let f = mask_benign(&fold(text));
     let mut hit = RuleHit {
         class: DataClass::Public,
         reason: "no_rule",
@@ -765,7 +916,8 @@ pub fn classify_rules(text: &str) -> RuleHit {
         .flat_map(|t| t.split(['=', ':']))
         .any(secret_token)
         || (f.contains("-----begin") && f.contains("private key"))
-        || keyword_value(&mask_benign(&f), SECRET_KW, credential_like)
+        || keyword_value(&f, SECRET_KW, credential_like)
+        || credential_material(text)
         || password_shaped(text)
     {
         raise(DataClass::Secret, "rule_secret");
@@ -1029,6 +1181,13 @@ pub fn classify_run(
             }
             _ => (c0, r0),
         }
+    };
+    // Der Deckel greift nie unter die Regelklasse. Ausnahme: `rule_business_secret` kann auch nur
+    // von einem Sperrhinweis ("noch nicht veroeffentlicht") stammen, dann ist der Entwurf Internal.
+    let soft_rule = rule.class <= DataClass::Internal || rule.reason == "rule_business_secret";
+    let (class, reason) = match internal_only(text) {
+        Some(why) if class > DataClass::Internal && soft_rule => (DataClass::Internal, why),
+        _ => (class, reason),
     };
     let result = Classification {
         class,

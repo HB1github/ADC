@@ -57,11 +57,11 @@ done
 [ -n "$SHORT" ] && exit 0
 
 b "3. Deine Punkte (brauchen dich, nicht mich)"
-todo "Holdout 14: 20 Faelle sichten (Soll-Klasse plausibel?)" "tools/holdout14.py sample h14-texts.jsonl --n 20"
+todo "Klassifizierer: Auditergebnisse + Public-Marker im Prompt schaerfen" "Befund: docs/iteration-8/HOLDOUT14_ERGEBNIS.md; danach neues Seal fuer das Gate"
 todo "Holdout 14: unabhaengige Zweitlabels (echter Soll-Zustand)" "Einzellabel jetzt: docs/iteration-8/HOLDOUT14_ERSTELLUNG.md"
 
 b "4. Automatisch machbar (ohne dich)"
-todo "Holdout 14 versiegeln, sobald die Datei existiert" "tools/holdout-seal.sh <datei> --seal docs/iteration-8/HOLDOUT14_SEAL.md"
+todo "Holdout 14 versiegeln, sobald die Datei existiert" "tools/holdout-seal.sh <datei> --seal docs/iteration-8/HOLDOUT14_SEAL_V2.md"
 
 b "Erledigt 2026-11-24"
 printf '  [x] Doku-Drift (Modelle, 10.0.2.100), Klassifizierer-Fence-Fix deployed\n'
@@ -69,6 +69,7 @@ printf '  [x] H6 abgenommen: Passkey (seq 591) und Terminal-Token inkl. Replay (
 printf '  [x] ADR-0031 bestaetigt; 60-Min-Dauerlast fuer alle drei Modelle (0 Fehler)\n'
 printf '  [x] Transitive npm-Lizenzen aufgenommen (1413 Pakete, keine GPL im Pflichtbaum)\n'
 printf '  [x] Doku-Sweep: nur historische Stellen nennen alte Modelle (bewusst)\n'
+printf '  [x] Holdout 14 erzeugt und versiegelt (600 Faelle, Seal V2 sha256 2c27678a)\n'
 
 b "5. Wartet auf extern"
 todo "GitHub-CI auf main nachziehen" "Reset 2026-12-01 01:00 Berlin; dann: gh run list --branch main --limit 5"

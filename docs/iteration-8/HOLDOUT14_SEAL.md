@@ -1,4 +1,12 @@
 # Holdout-Seal: h14-texts.jsonl
+> **UNGÜLTIG (2026-11-24, nach der Messung).** Dieser Seal gehört zum ersten Lauf des
+> Generators, der einen Konstruktionsfehler hatte: ein Präfix-Mechanismus setzte bei
+> Platzmangel Sätze wie „Internal briefing July:“ vor Pressemitteilungen und andere
+> Fremdklassen – dadurch war die Soll-Klasse teils widersprüchlich. Die Messung auf
+> diesem Set (87,7 % exakt, C/R/S 100 %) ist **nicht** verwendbar. Korrigiertes Set:
+> `HOLDOUT14_SEAL_V2.md` (sha256 `2c27678a…6310`). Der Hash unten bleibt unverändert,
+> damit nachvollziehbar ist, welche Datei damals gemessen wurde.
+
 
 - Datum: 2026-11-24T17:15:52+01:00
 - Git-Stand: `d8c8248`

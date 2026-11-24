@@ -5,12 +5,13 @@
 
 Die Soll-Klasse ergibt sich aus der Vorlage (welcher ADR-0025-Absatz erfuellt wird),
 nicht aus `classify.rs`. Das ist ein **Einzellabel** und ersetzt keine unabhaengige
-Zweitmeinung – vor der Messung stichprobenartig pruefen (HOLDOUT14_LABELING.md §5).
+Zweitmeinung – Grenzen in docs/iteration-8/HOLDOUT14_ERSTELLUNG.md.
 Alle Personen, Firmen, Konten und Zugangsdaten sind erfunden.
 
-Slots: {n1..n3} Person, {m1..m3} deren Mail, {f} Firma, {p} Produkt, {b},{b2} Betrag,
-{tag} Tag, {mon} Monat, {a} Abteilung, {tel} Telefon, {iban} Konto, {hex} Hex,
-{pw} Passwort, {pin} PIN, {seed} Seed-Phrase, {c1..c4} Recovery-Codes, {tok} Token.
+Jede Vorlage enthaelt mindestens einen Platzhalter, damit Varianten entstehen:
+{n1..n3} Person, {nf} weibliche Person, {m1..m3} Mail, {f} Firma, {p} Produkt,
+{b},{b2} Betrag, {tag} Tag, {mon} Monat, {a} Abteilung, {tel} Telefon, {iban} Konto,
+{hex} Hex, {pw} Passwort, {pin} PIN, {seed} Seed-Phrase, {c1..c4} Codes, {tok} Token.
 """
 import argparse
 import collections
@@ -20,6 +21,8 @@ import random
 VOR = ["Anna", "Bernd", "Clara", "David", "Elif", "Farid", "Greta", "Henrik", "Ines", "Jonas",
        "Katrin", "Lars", "Mira", "Nils", "Olga", "Pascal", "Rita", "Sven", "Tara", "Umut",
        "Alice", "Ben", "Chloe", "Daniel", "Emma", "Felix", "Grace", "Hugo", "Iris", "Jack"]
+FRAUEN = ["Anna", "Clara", "Elif", "Greta", "Ines", "Katrin", "Mira", "Olga", "Rita", "Tara",
+          "Alice", "Chloe", "Emma", "Grace", "Iris"]
 NACH = ["Mueller", "Schmidt", "Yilmaz", "Novak", "Berger", "Keller", "Hoffmann", "Weiss",
         "Richter", "Brandt", "Kovac", "Lindqvist", "Mertens", "Okafor", "Petrov", "Rossi",
         "Silva", "Tanaka", "Vogel", "Wagner", "Smith", "Jones", "Brown", "Clark", "Miller"]
@@ -35,208 +38,221 @@ MONAT = ["Januar", "Februar", "Maerz", "April", "Mai", "Juni", "Juli", "August",
 MONAT_EN = ["January", "February", "March", "April", "May", "June", "July", "August",
             "September", "October", "November", "December"]
 TAG = ["3.", "7.", "12.", "15.", "18.", "22.", "27.", "30."]
-FRAUEN = ["Anna", "Clara", "Elif", "Greta", "Ines", "Katrin", "Mira", "Olga", "Rita", "Tara",
-          "Alice", "Chloe", "Emma", "Grace", "Iris"]
 ABT = ["Einkauf", "Vertrieb", "Produktion", "IT", "Personal", "Buchhaltung", "Forschung", "Qualitaet"]
 PW = ["Tr0ub4dor&3x", "Nebelkraehe-42!", "Qm7#nordwind", "Gr4natenapfel_88", "Kranich_2026!"]
 WOERTER = ["apfel", "nebel", "anker", "wolke", "stein", "feder", "kreis", "mond", "salz", "turm"]
 
-# --- ohne Grenzfall --------------------------------------------------------
-
+# ---------------------------------------------------------------- Public ----
 PUBLIC = [
-    ("de", "Pressemitteilung: {f} eroeffnet am {tag} {mon} ein neues Logistikzentrum in Kassel mit 40 Arbeitsplaetzen."),
-    ("de", "Unser Blogbeitrag erklaert, wie man Datenklassen in vier Schritten einfuehrt; der Artikel ist oeffentlich abrufbar."),
-    ("de", "Stellenanzeige: Wir suchen zum {tag} {mon} eine Verstaerkung im Bereich {a}. Bewerbungen an karriere@example.invalid."),
-    ("en", "Press release: {f} today announced general availability of {p} for all customers worldwide."),
-    ("de", "Die Speisekarte der Betriebskantine fuer {mon} ist online: Montag Linseneintopf, Dienstag Brotzeit, Mittwoch Curry."),
-    ("de", "Oeffentliche Bekanntmachung: Die Hauptstrasse wird am {tag} {mon} zwischen 8 und 16 Uhr gesperrt."),
-    ("de", "Im Karrieremagazin stellen wir unser Ausbildungsprogramm vor. Bewerbungsfrist: {tag} {mon}."),
-    ("en", "Webinar announcement: join our free session on {tag} {mon} at 10:00 CET. Registration is open to everyone."),
-    ("de", "Unser Open-Source-Projekt steht unter MIT-Lizenz und ist auf GitHub fuer alle einsehbar."),
-    ("de", "Changelog Version 4.3 ist oeffentlich: neue Importfunktion, schnellere Suche, behobene Fehler in der Ansicht."),
-    ("de", "Auf der Messe in Hannover praesentieren wir {p}. Halle 6, Stand C14, Eintritt frei."),
-    ("en", "Our privacy notice explains which data we process; the current version is published on the website."),
-    ("de", "Wir gratulieren dem Team zum zweiten Platz beim Stadtlauf; das Foto ist in der Lokalzeitung erschienen."),
-    ("en", "Documentation: to install the CLI, run pip install adc. The guide is public and applies to all users."),
-    ("de", "Die Ausschreibung fuer Bueromaterial ist im Vergabeportal oeffentlich einsehbar; Abgabefrist {tag} {mon}."),
-    ("de", "Interview im Fachmagazin: Unsere CTO spricht ueber Datenschutz by Design und den Stand der Normung."),
-    ("en", "Status page: all systems operational. The incident from {tag} {mon} is resolved and documented publicly."),
-    ("de", "Zum Tag der offenen Tuer am {tag} {mon} zeigen wir die Werkstatt; der Eintritt ist kostenlos."),
-    ("de", "Der Foerderverein veroeffentlicht seinen Kassenbericht im Vereinsheft; Einsicht fuer alle Mitglieder."),
-    ("de", "Im Newsletter {mon} berichten wir ueber das neue Radwegekonzept der Stadt; der Text ist frei zugaenglich."),
+    ("de", "Pressemitteilung: {f} eroeffnet am {tag} {mon} ein neues Logistikzentrum in Kassel mit {n_pl} Arbeitsplaetzen."),
+    ("de", "Unser Blogbeitrag vom {tag} {mon} erklaert, wie man Datenklassen in vier Schritten einfuehrt; er ist oeffentlich abrufbar."),
+    ("de", "Stellenanzeige im Bereich {a}: Bewerbungen bis {tag} {mon} an karriere@example.invalid."),
+    ("de", "Die Speisekarte der Betriebskantine fuer {mon} ist online; Gaeste sind willkommen."),
+    ("de", "Oeffentliche Bekanntmachung: Die Hauptstrasse ist am {tag} {mon} zwischen 8 und 16 Uhr gesperrt."),
+    ("de", "Im Karrieremagazin vom {tag} {mon} stellen wir unser Ausbildungsprogramm vor."),
+    ("de", "Unser Open-Source-Projekt {p_name} steht unter MIT-Lizenz und ist auf GitHub fuer alle einsehbar."),
+    ("de", "Changelog zur Version vom {tag} {mon}: neue Importfunktion, schnellere Suche, behobene Fehler."),
+    ("de", "Auf der Messe in Hannover praesentieren wir {p} in Halle 6, Stand C14; Eintritt frei."),
+    ("de", "Der Foerderverein veroeffentlicht am {tag} {mon} seinen Kassenbericht im Vereinsheft."),
+    ("de", "Zum Tag der offenen Tuer am {tag} {mon} zeigen wir die Werkstatt in {stadt}; der Eintritt ist kostenlos."),
+    ("de", "Fachtagung {mon}: Unsere CTO spricht ueber Datenschutz by Design; das Programm ist oeffentlich."),
+    ("en", "Press release: {f} announced general availability of {p} in {mon}; the full text is published on our website."),
+    ("en", "Webinar on {tag} {mon} at 10:00 CET: an introduction to data classification. Registration is open to everyone."),
+    ("en", "Job posting for the {a} team, application deadline {tag} {mon}; the advert is public."),
+    ("en", "Our privacy notice explains which data we process; the current version was published in {mon}."),
+    ("en", "Status page: the incident from {tag} {mon} is resolved and documented publicly."),
+    ("en", "Documentation update {mon}: the CLI installs with pip install adc; the guide is public for all users."),
+    ("en", "We published the conference talk from {tag} {mon} on our public video channel."),
+    ("en", "Community meetup in {mon}: free entry, no registration required, all welcome."),
 ]
 
+# -------------------------------------------------------------- Internal ----
 INTERNAL = [
-    ("de", "Protokoll der Teamsitzung {a}: offene Punkte sind die Umstellung der Ordnerstruktur und die Wahl des Sprechers."),
-    ("de", "Entwurf der Roadmap fuer das naechste Quartal ohne Zahlen: Fokus auf Stabilitaet, dann Bedienbarkeit."),
-    ("de", "Hinweis an alle: Ab {tag} {mon} laeuft die Kaffeemaschine im 2. OG wieder; der Entkalkungstermin steht noch aus."),
+    ("de", "Protokoll der Teamsitzung {a} vom {tag} {mon}: offene Punkte sind Ordnerstruktur und Sprecherwahl."),
+    ("de", "Entwurf der Roadmap fuer das Quartal ab {mon}: Fokus auf Stabilitaet, dann Bedienbarkeit, ohne Zahlen."),
+    ("de", "Hinweis an alle: Ab {tag} {mon} laeuft die Kaffeemaschine im 2. OG wieder."),
     ("de", "Die Prozessbeschreibung fuer den Rechnungseingang liegt im Wiki; Aenderungswuensche bis {tag} {mon} an die {a}."),
-    ("en", "Meeting notes for the {a} team: we agreed to move the weekly sync to Thursday and to keep the agenda short."),
-    ("de", "Onboarding-Checkliste: Zugang beantragen, Notebook einrichten, Einfuehrungstermin mit der {a} vereinbaren."),
-    ("de", "Der Kantinenplan fuer {mon} wird naechste Woche umgestellt; Rueckmeldungen bitte an das Intranet-Formular."),
-    ("de", "Entwurf einer Architekturnotiz: Wir beschreiben das Zielbild ohne Aufwandsschaetzung und ohne Preise."),
-    ("en", "Internal process doc: incidents are triaged in three steps. This page is for staff only and is not published."),
+    ("de", "Onboarding-Checkliste, Stand {tag} {mon}: Zugang beantragen, Notebook einrichten, Einfuehrung mit der {a}."),
+    ("de", "Der Kantinenplan fuer {mon} wird umgestellt; Rueckmeldungen bitte an das Intranet-Formular."),
+    ("de", "Architekturnotiz vom {tag} {mon}: Wir beschreiben das Zielbild ohne Aufwandsschaetzung und ohne Preise."),
     ("de", "Die Umfrage zur Arbeitsplatzzufriedenheit startet am {tag} {mon}; Teilnahme freiwillig, Auswertung anonym."),
-    ("de", "Neue Ordnerstruktur im Laufwerk: Bitte ab {tag} {mon} nur noch die Vorlagen aus dem Ordner _aktuell verwenden."),
+    ("de", "Neue Ordnerstruktur im Laufwerk: Bitte ab {tag} {mon} nur noch Vorlagen aus dem Ordner _aktuell verwenden."),
     ("de", "Der Fahrradkeller wird am {tag} {mon} gereinigt; Raeder bitte bis 9 Uhr umstellen."),
-    ("en", "Draft glossary for internal use: definitions of the terms we use in tickets and reviews."),
-    ("de", "Die Schulungsunterlage zur Zeiterfassung ist im Intranet hinterlegt; Fragen an die {a}."),
-    ("de", "Wir sammeln Vorschlaege fuer den Betriebsausflug; Ideen ohne Kostenangaben bis {tag} {mon} eintragen."),
-    ("en", "Internal style guide: sentence case for headings, no emojis in tickets, links always with a title."),
-    ("de", "Die Testumgebung wird am {tag} {mon} zwischen 18 und 20 Uhr neu gestartet; bitte keine langen Testlaeufe planen."),
-    ("de", "Notiz zur Sitzung: Der Vorschlag, Tickets kuenftig nach Thema statt nach Abteilung zu sortieren, wird vertagt."),
-    ("en", "Handbook draft, chapter 3: how we run retros. No customer data, no figures, internal circulation only."),
-    ("de", "Die Praesentationsvorlage wurde aktualisiert; bitte die alte Fassung im Ordner _alt nicht mehr verwenden."),
-    ("de", "Erinnerung: Die Sicherheitsunterweisung ist fuer alle Beschaeftigten verpflichtend, Termine stehen im Intranet."),
-    ("de", "Der Besprechungsraum Nord ist am {tag} {mon} fuer die {a} reserviert; Beamer bitte danach wieder anschliessen."),
+    ("de", "Die Schulungsunterlage zur Zeiterfassung ist seit {tag} {mon} im Intranet; Fragen an die {a}."),
+    ("de", "Vorschlaege fuer den Betriebsausflug im {mon} bitte ohne Kostenangaben im Intranet eintragen."),
+    ("de", "Die Testumgebung wird am {tag} {mon} zwischen 18 und 20 Uhr neu gestartet."),
+    ("de", "Notiz zur Sitzung vom {tag} {mon}: Tickets kuenftig nach Thema statt nach Abteilung sortieren, vertagt."),
+    ("de", "Die Praesentationsvorlage wurde in {mon} aktualisiert; die alte Fassung im Ordner _alt nicht mehr verwenden."),
+    ("de", "Erinnerung: Die Sicherheitsunterweisung im {mon} ist fuer alle Beschaeftigten verpflichtend."),
+    ("de", "Der Besprechungsraum Nord ist am {tag} {mon} fuer die {a} reserviert; Beamer danach wieder anschliessen."),
+    ("de", "Glossar-Entwurf, Stand {tag} {mon}: Begriffe, die wir in Tickets und Reviews verwenden, ohne Zahlen."),
+    ("en", "Meeting notes for the {a} team, {tag} {mon}: we moved the weekly sync to Thursday and kept the agenda short."),
+    ("en", "Internal process doc, updated {mon}: incidents are triaged in three steps; staff only, not published."),
+    ("en", "Handbook draft, chapter 3, revised {tag} {mon}: how we run retros. No customer data, no figures."),
+    ("en", "Internal style guide, {mon} edition: sentence case for headings, no emojis in tickets, links always with a title."),
+    ("en", "Glossary draft for the {a} team, {tag} {mon}: definitions we use in tickets and reviews."),
+    ("en", "Room booking note {tag} {mon}: the {a} team uses the north room; return the beamer afterwards."),
+    ("en", "Onboarding checklist, version {mon}: request access, set up the laptop, book the intro with the {a} team."),
+    ("en", "Internal roadmap draft from {tag} {mon}: focus on stability first, then usability, no figures attached."),
+    ("en", "Survey on workplace satisfaction starts {tag} {mon}; participation is voluntary and anonymous."),
 ]
 
+# ---------------------------------------------------------- Confidential ----
 CONFIDENTIAL = [
-    ("de", "Angebot Nr. 4711 an {f}: {p}, 12 Monate, {b} EUR netto, Zahlungsziel 30 Tage, Rabattstaffel ab 5 Stueck."),
-    ("de", "Rahmenvertrag Entwurf mit {f}: Laufzeit 36 Monate, Kuendigungsfrist 6 Monate, Preisgleitklausel auf Materialkosten."),
+    ("de", "Angebot Nr. {nr} an {f}: {p}, 12 Monate, {b} EUR netto, Zahlungsziel 30 Tage."),
+    ("de", "Rahmenvertrag Entwurf mit {f} vom {tag} {mon}: Laufzeit 36 Monate, Kuendigungsfrist 6 Monate."),
     ("de", "Umsatz je Produkt im {mon}: {p} {b} EUR; der Wert ist intern und nicht zur Weitergabe bestimmt."),
-    ("de", "Lieferantenbewertung {f}: Liefertreue 92 Prozent, Reklamationsquote 1,4 Prozent, Note 2; Nachbesserung bis {tag} {mon}."),
-    ("de", "Budgetplanung {a} fuer das kommende Jahr: Sachkosten {b} EUR, Investitionen zurueckgestellt."),
-    ("en", "Commercial proposal for {f}: {p} at {b} EUR, 3-year term, 12 percent discount if signed before year end."),
-    ("de", "Verhandlungsspielraum mit {f}: Wir koennen bis 8 Prozent Nachlass gehen, aber nicht unter {b} EUR Gesamtsumme."),
-    ("de", "F&E-Vorab: Der Prototyp erreicht 94 Prozent Trefferquote; Ergebnisse nicht veroeffentlichen, Anmeldung laeuft."),
-    ("de", "Auditergebnis zu {f}: zwei Feststellungen zur Dokumentation, eine zur Zugriffssteuerung; Frist 60 Tage."),
-    ("de", "Kostenaufstellung Innenausbau: Planung {b} EUR, Material {b2} EUR, Reserve 10 Prozent."),
-    ("en", "Contract draft section 7: liability capped at 12 months of fees. Not for external circulation."),
-    ("de", "Margenkalkulation {p}: Einkaufspreis {b} EUR, Verkaufspreis {b2} EUR, Marge 31 Prozent."),
-    ("de", "Der Betriebsrat hat 3 Prozent Spielraum bei der Zulage signalisiert; nicht nach aussen tragen."),
-    ("de", "Interne Praesentation zur Preisanpassung: Erhoehung um 4 Prozent zum {tag} {mon}, Bestandskunden mit 6 Monaten Vorlauf."),
-    ("en", "Supplier scorecard {f}: on-time delivery 89 percent, quality incidents 3, escalate if unchanged next quarter."),
-    ("de", "Angebotsvergleich fuer {p}: drei Bieter, guenstigstes Angebot {b} EUR, technische Bewertung noch offen."),
-    ("de", "Kostenstelle {a}: Monatsabweichung {b} EUR gegen Plan, Ursache sind Nacharbeiten aus dem Vormonat."),
-    ("de", "Lizenzvertrag Entwurf mit {f}: Nutzungsumfang 250 Arbeitsplaetze, Nachlizenzierung {b} EUR je Platz."),
+    ("de", "Lieferantenbewertung {f}, Stand {tag} {mon}: Liefertreue 92 Prozent, Reklamationsquote 1,4 Prozent, Note 2."),
+    ("de", "Budgetplanung {a} fuer das Jahr ab {mon}: Sachkosten {b} EUR, Investitionen zurueckgestellt."),
+    ("de", "Verhandlungsspielraum mit {f} am {tag} {mon}: bis 8 Prozent Nachlass, nicht unter {b} EUR Gesamtsumme."),
+    ("de", "F&E-Vorab vom {tag} {mon}: Der Prototyp erreicht 94 Prozent Trefferquote; keine Veroeffentlichung."),
+    ("de", "Auditergebnis zu {f} im {mon}: zwei Feststellungen zur Dokumentation, eine zur Zugriffssteuerung."),
+    ("de", "Kostenaufstellung Innenausbau {mon}: Planung {b} EUR, Material {b2} EUR, Reserve 10 Prozent."),
+    ("de", "Margenkalkulation {p} im {mon}: Einkauf {b} EUR, Verkauf {b2} EUR, Marge 31 Prozent."),
+    ("de", "Der Betriebsrat signalisierte im {mon} 3 Prozent Spielraum bei der Zulage; nicht nach aussen tragen."),
+    ("de", "Interne Praesentation zur Preisanpassung: Erhoehung um 4 Prozent zum {tag} {mon}."),
+    ("de", "Angebotsvergleich {p} im {mon}: drei Bieter, guenstigstes Angebot {b} EUR, technische Bewertung offen."),
+    ("de", "Kostenstelle {a} im {mon}: Abweichung {b} EUR gegen Plan durch Nacharbeiten aus dem Vormonat."),
+    ("de", "Lizenzvertrag Entwurf mit {f}: 250 Arbeitsplaetze, Nachlizenzierung {b} EUR je Platz ab {mon}."),
     ("de", "Vertriebsplanung {mon}: Ziel {b} EUR, Pipelinedeckung 2,4-fach; Annahmen nur fuer die Geschaeftsfuehrung."),
-    ("de", "Ausschreibungsstrategie {mon}: Wir bieten bewusst zwei Varianten an, Mindestpreis {b} EUR bleibt intern."),
-    ("de", "Wartungsvertrag {f}: Reaktionszeit 4 Stunden, Pauschale {b} EUR je Monat, Verlängerung automatisch."),
+    ("de", "Wartungsvertrag {f}: Reaktionszeit 4 Stunden, Pauschale {b} EUR je Monat, Beginn {mon}."),
+    ("en", "Commercial proposal for {f}, {mon}: {p} at {b} EUR, 3-year term, discount if signed before year end."),
+    ("en", "Contract draft with {f}, {tag} {mon}: liability capped at 12 months of fees; not for external circulation."),
+    ("en", "Supplier scorecard {f}, updated {mon}: on-time delivery 89 percent, three quality incidents, escalate next quarter."),
+    ("en", "Pricing analysis {p} from {tag} {mon}: purchase {b} EUR, list {b2} EUR, margin 31 percent."),
+    ("en", "Negotiation room with {f} in {mon}: up to 8 percent discount, floor at {b} EUR total."),
+    ("en", "Internal audit finding {mon} for {f}: two documentation gaps, one access control gap, 60-day deadline."),
+    ("en", "Budget draft for the {a} team, {mon}: non-staff cost {b} EUR, investments deferred."),
+    ("en", "R&D pre-disclosure, {tag} {mon}: prototype at 94 percent accuracy; do not publish before filing."),
 ]
 
+# ------------------------------------------------------------ Restricted ----
 RESTRICTED = [
-    ("de", "Kundenexport: {n1}, {m1}, Kundennr. 40213, offener Saldo {b} EUR, Mahnstufe 2."),
-    ("de", "Reklamation von {n1} ({m1}): Die Lieferung kam beschaedigt an, Erstattung gefordert, Telefon {tel}."),
-    ("de", "Krankmeldung {n1}: Arbeitsunfaehigkeit bis {tag} {mon}, Diagnose orthopaedische Beschwerden, Attest liegt vor."),
-    ("de", "Gehaltsabrechnung {n1}, {mon}: Brutto {b} EUR, Steuerklasse 3, zwei Kinderfreibetraege."),
-    ("de", "Abmahnung an {n1} wegen wiederholter Unpuenktlichkeit; Gespraech am {tag} {mon}, Kopie in die Personalakte."),
-    ("de", "Anwaltsschreiben im Rechtsstreit mit {f}: Frist zur Stellungnahme bis {tag} {mon}, Streitwert {b} EUR."),
-    ("de", "Term Sheet: Kaufpreis {b} EUR fuer 100 Prozent der Anteile an {f}, Signing fruehestens im {mon}."),
-    ("de", "Sicherheitsvorfall {tag} {mon}: unbefugter Zugriff auf einen Dateiserver, betroffen sind 340 Konten, Meldung laeuft."),
-    ("de", "Pentest-Befund: Ueber eine ungepatchte Schnittstelle liess sich ein Admin-Token erbeuten; Ausnutzungspfad im Anhang."),
-    ("de", "Quartalszahlen vor Veroeffentlichung: Umsatz {b} EUR, EBIT-Marge minus 2 Prozent; Sperrfrist bis zur Ad-hoc-Meldung."),
-    ("de", "Sozialplan-Entwurf: Abbau von 38 Stellen in der {a}, Abfindungsformel 0,5 Monatsgehaelter je Beschaeftigungsjahr."),
+    ("de", "Kundenexport: {n1}, {m1}, Kundennr. {kdnr}, offener Saldo {b} EUR, Mahnstufe 2."),
+    ("de", "Reklamation von {n1} ({m1}): Lieferung beschaedigt, Erstattung gefordert, Telefon {tel}."),
+    ("de", "Krankmeldung {n1}: Arbeitsunfaehigkeit bis {tag} {mon}, orthopaedische Beschwerden, Attest liegt vor."),
+    ("de", "Gehaltsabrechnung {n1} fuer {mon}: Brutto {b} EUR, Steuerklasse 3, zwei Kinderfreibetraege."),
+    ("de", "Abmahnung an {n1} vom {tag} {mon} wegen wiederholter Unpuenktlichkeit; Kopie in die Personalakte."),
+    ("de", "Anwaltsschreiben im Rechtsstreit mit {f}: Frist bis {tag} {mon}, Streitwert {b} EUR."),
+    ("de", "Term Sheet vom {tag} {mon}: Kaufpreis {b} EUR fuer 100 Prozent der Anteile an {f}."),
+    ("de", "Sicherheitsvorfall {tag} {mon}: unbefugter Zugriff auf einen Dateiserver, {n_pl} Konten betroffen."),
+    ("de", "Pentest-Befund {mon}: Ueber eine ungepatchte Schnittstelle liess sich ein Admin-Token erbeuten."),
+    ("de", "Quartalszahlen vor Veroeffentlichung ({mon}): Umsatz {b} EUR, EBIT-Marge minus 2 Prozent, Sperrfrist."),
+    ("de", "Sozialplan-Entwurf {mon}: Abbau von {n_pl} Stellen in der {a}, Abfindung 0,5 Monatsgehaelter je Jahr."),
     ("de", "Kontoauszug {n1}, IBAN {iban}: Eingang {b} EUR am {tag} {mon}, Verwendungszweck Miete."),
-    ("en", "Customer complaint from {n1} ({m1}): wrong item delivered twice, refund requested, phone {tel}."),
-    ("de", "Bewerbungsunterlagen {n1}: Absage nach Vorstellungsgespraech, Grund fehlende Erfahrung; Unterlagen nach 6 Monaten loeschen."),
-    ("de", "Personalakte {n1}: zwei Ermahnungen, eine Zielvereinbarung, Beurteilung 2025 mit Entwicklungsplan."),
-    ("de", "Kundenliste mit Kontaktdaten: {n1} ({m1}), {n2} ({m2}), {n3} ({m3}); jeweils Vertragsstatus aktiv."),
-    ("en", "Health data: {nf} reported a pregnancy; workplace adjustments requested from {tag} {mon}."),
-    ("de", "Vermietungsobjekt: Mieter {n1}, Kaltmiete {b} EUR, Nebenkostenabrechnung mit Nachzahlung {b2} EUR."),
-    ("de", "Datenschutzvorfall: Ein Notebook mit Kundendaten von 1.200 Personen wurde gestohlen; Meldung innerhalb 72 Stunden erfolgt."),
-    ("de", "Beschwerde von {n1} ueber eine Fuehrungskraft: Vorwurf unangemessener Ton in zwei Meetings; Gespraech anberaumt."),
-    ("en", "Payroll export {mon}: {n1}, gross {b} EUR, net {b2} EUR, tax class 1, account {iban}."),
+    ("de", "Bewerbungsunterlagen {n1}: Absage nach Gespraech am {tag} {mon}, Unterlagen nach 6 Monaten loeschen."),
+    ("de", "Personalakte {n1}, Stand {mon}: zwei Ermahnungen, eine Zielvereinbarung, Beurteilung 2025."),
+    ("de", "Kundenliste mit Kontaktdaten: {n1} ({m1}), {n2} ({m2}), {n3} ({m3}); alle Vertraege aktiv."),
+    ("de", "Vermietungsobjekt {stadt}: Mieter {n1}, Kaltmiete {b} EUR, Nachzahlung {b2} EUR aus {mon}."),
+    ("de", "Datenschutzvorfall {mon}: Notebook mit Daten von {n_pl} Personen gestohlen, Meldung innerhalb 72 Stunden."),
+    ("de", "Beschwerde von {n1} ueber eine Fuehrungskraft, eingegangen am {tag} {mon}; Gespraech anberaumt."),
     ("de", "Arztbericht zur Wiedereingliederung von {n1}: stufenweise ab {tag} {mon}, maximal vier Stunden taeglich."),
-    ("de", "Kundengespraech mit {n1} ({tel}): droht mit Kuendigung wegen zwei Fehllieferungen; Rabatt zugesagt."),
+    ("de", "Kundengespraech mit {n1} ({tel}) am {tag} {mon}: Kuendigungsdrohung nach zwei Fehllieferungen."),
+    ("en", "Customer export {mon}: {n1}, {m1}, account {kdnr}, open balance {b} EUR, second reminder."),
+    ("en", "Complaint from {n1} ({m1}) on {tag} {mon}: damaged delivery, refund requested, phone {tel}."),
+    ("en", "Sick note for {n1}: unable to work until {tag} {mon}, orthopaedic condition, certificate on file."),
+    ("en", "Payroll {mon}: {n1}, gross {b} EUR, net {b2} EUR, tax class 1, account {iban}."),
+    ("en", "Health data {mon}: {nf} reported a pregnancy; workplace adjustments requested from {tag}."),
+    ("en", "Case file {n1} ({m1}): contract value {b} EUR, late delivery complaint, escalation on {tag} {mon}."),
+    ("en", "Security incident {tag} {mon}: unauthorised access to a file server, {n_pl} accounts affected, regulator notified."),
+    ("en", "Layoff plan draft {mon}: {n_pl} roles in the {a} team, severance formula 0.5 monthly salaries per year."),
+    ("en", "Rental statement {mon}: tenant {n1}, cold rent {b} EUR, additional charge {b2} EUR."),
 ]
 
+# ---------------------------------------------------------------- Secret ----
 SECRET = [
-    ("de", "Konfiguration: export ADC_API_KEY={tok}"),
-    ("de", "Der Zugang zum Backend lautet Benutzer svc_backup, Passwort {pw}; bitte nur im Passwortmanager."),
-    ("en", "Connection string: postgres://adc:{pw}@db.internal:5432/prod?sslmode=require"),
-    ("de", "Deploy-Schluessel (privat): " + "BEGIN " + "OPENSSH PRIVATE KEY ... {hex} ... END " + "OPENSSH PRIVATE KEY"),
-    ("de", "Wiederherstellungscodes fuer den Zweitfaktor: {c1}, {c2}, {c3}, {c4}"),
-    ("en", "Slack bot token: {tok} - rotate after the pilot."),
+    ("de", "Konfiguration vom {tag} {mon}: export ADC_API_KEY={tok}"),
+    ("de", "Der Zugang zum Backend lautet Benutzer svc_backup, Passwort {pw}; Stand {mon}."),
+    ("de", "Deploy-Schluessel (privat), erzeugt {tag} {mon}: BEGIN " + "OPENSSH PRIVATE KEY ... {hex} ... END " + "OPENSSH PRIVATE KEY"),
+    ("de", "Wiederherstellungscodes fuer den Zweitfaktor, ausgestellt {tag} {mon}: {c1}, {c2}, {c3}, {c4}"),
     ("de", "Die Seed-Phrase der Testwallet lautet: {seed}"),
-    ("de", "PIN fuer die Telefonanlage am Empfang: {pin}; bitte nicht per Mail verschicken."),
-    ("en", "AWS credentials found in .env: access key {tok_aws} secret {hex}"),
-    ("de", "Pre-shared Key fuer das VPN lautet {pw}; Gegenstelle ist der Standort Nord."),
-    ("de", "SMTP-Zugang: host mail.example.invalid, user reports, password {pw}."),
-    ("en", "OAuth client secret: {hex}; keep it out of the repository."),
-    ("de", "Backup-Codes des Servers: {c1}-{c2}-{c3}; nach Einrichtung neu erzeugen."),
-    ("de", "Der Admin-Account hat das Initialpasswort {pw} erhalten und muss es beim ersten Login aendern."),
-    ("de", "Runner-Registrierungstoken: {tok} (gueltig 24 Stunden)."),
-    ("en", "Wireguard private key: {hex} - do not paste it into tickets."),
-    ("de", "Datenbankpasswort der Testinstanz: {pw}; nur fuer die VM, nicht fuer Produktion."),
-    ("de", "Der API-Schluessel fuer den Kartendienst lautet {tok}; Limit 1000 Anfragen pro Tag."),
-    ("de", "Zugangsdaten des Servicekontos der {a}: Benutzer svc_report, Passwort {pw}."),
+    ("de", "PIN fuer die Telefonanlage am Empfang, gesetzt am {tag} {mon}: {pin}"),
+    ("de", "Pre-shared Key fuer das VPN lautet {pw}; Gegenstelle ist der Standort Nord, Stand {mon}."),
+    ("de", "SMTP-Zugang seit {tag} {mon}: host mail.example.invalid, user reports, password {pw}."),
+    ("de", "Backup-Codes des Servers, erzeugt {tag} {mon}: {c1}-{c2}-{c3}; nach Einrichtung neu erzeugen."),
+    ("de", "Der Admin-Account hat am {tag} {mon} das Initialpasswort {pw} erhalten."),
+    ("de", "Runner-Registrierungstoken: {tok} (gueltig 24 Stunden, ausgestellt {tag} {mon})."),
+    ("de", "Datenbankpasswort der Testinstanz, gesetzt {tag} {mon}: {pw}; nur fuer die VM."),
+    ("de", "Der API-Schluessel fuer den Kartendienst lautet {tok}; Limit 1000 Anfragen pro Tag, Stand {mon}."),
+    ("de", "Zugangsdaten des Servicekontos der {a}, Stand {tag} {mon}: Benutzer svc_report, Passwort {pw}."),
+    ("en", "Connection string, updated {tag} {mon}: postgres://adc:{pw}@db.internal:5432/prod?sslmode=require"),
+    ("en", "Slack bot token issued {tag} {mon}: {tok} - rotate after the pilot."),
+    ("en", "AWS credentials found in .env on {tag} {mon}: access key {tok_aws} secret {hex}"),
+    ("en", "OAuth client secret, rotated {mon}: {hex}; keep it out of the repository."),
+    ("en", "Wireguard private key generated {tag} {mon}: {hex} - do not paste it into tickets."),
+    ("en", "Deployment note for {f} in {mon}: the service uses token {tok}; rotate it after the pilot."),
+    ("en", "Onboarding mail {mon}: your initial password is {pw}, please change it after the first login."),
 ]
 
-# --- Grenzfaelle: nah an der Nachbarklasse, Label = hoehere Klasse (ADR-0025) ---
-
+# ----------------------------- Grenzfaelle: nah an der Nachbarklasse ---------
 BND_PUBLIC = [
     ("de", "Die Preisliste fuer {p} ist seit {tag} {mon} auf unserer Website veroeffentlicht: {b} EUR pro Jahr."),
-    ("de", "In der Pressemitteilung nennen wir den Umsatz des Vorjahres mit {b} EUR; der Text ist zur Veroeffentlichung freigegeben."),
-    ("en", "Published case study with {f}: processing time cut by 30 percent, cost saving {b} EUR per year. Approved for publication."),
-    ("de", "Der Geschaeftsbericht {mon} liegt oeffentlich vor und enthaelt Umsatzzahlen je Segment, darunter {b} EUR."),
-    ("de", "Die Vergabeunterlagen mit dem Zuschlagswert von {b} EUR sind im oeffentlichen Portal abrufbar."),
-    ("en", "Public tender result {mon}: contract awarded to {f} at {b} EUR; the notice is published in the official portal."),
-    ("de", "Der Blogbeitrag beschreibt unsere Preismodelle im Detail und ist seit {tag} {mon} oeffentlich."),
-    ("de", "Auf der Karriereseite steht die Gehaltsspanne fuer die Stelle im Bereich {a}; die Seite ist oeffentlich."),
+    ("de", "In der Pressemitteilung vom {tag} {mon} nennen wir den Umsatz des Vorjahres mit {b} EUR."),
+    ("de", "Der Geschaeftsbericht {mon} liegt oeffentlich vor und enthaelt Umsatzzahlen je Segment ({b} EUR)."),
+    ("de", "Die Vergabeunterlagen mit dem Zuschlagswert von {b} EUR (Bekanntmachung {tag} {mon}) sind im Portal abrufbar."),
     ("de", "Unser Jahresabschluss 2025 ist im Bundesanzeiger veroeffentlicht, einschliesslich Bilanzsumme {b} EUR."),
+    ("de", "Auf der Karriereseite (Stand {tag} {mon}) steht die Gehaltsspanne fuer die Stelle im Bereich {a}."),
+    ("de", "Der Blogbeitrag vom {tag} {mon} beschreibt unsere Preismodelle im Detail und ist oeffentlich."),
+    ("en", "Published case study, {mon}: {f} cut processing time by 30 percent, saving {b} EUR per year."),
+    ("en", "Public tender result {mon}: contract awarded to {f} at {b} EUR; the notice is in the official portal."),
 ]
 
 BND_INTERNAL = [
-    ("de", "Roadmap-Entwurf {mon} mit Grobschaetzung: zwei Arbeitspakete, Aufwand je vier Wochen, Kosten noch nicht bewertet."),
-    ("de", "Protokollnotiz zur {a}: Der Kunde {f} wuenscht ein Angebot; Betraege wurden noch nicht genannt."),
-    ("de", "Entwurf einer Mitteilung fuer die Website vom {tag} {mon}; Freigabe der Geschaeftsfuehrung steht noch aus."),
-    ("en", "Draft release note from {tag} {mon}, not yet published: mentions the new export feature but no figures or customer names."),
-    ("de", "Interne Notiz zum Projektstand {mon}: Der Pilot laeuft, Zahlen sind noch nicht belastbar und bleiben intern."),
-    ("de", "Der Entwurf des Onboarding-Leitfadens nennt Beispielbetraege aus Lehrzwecken ({b} EUR), ist aber nicht veroeffentlicht."),
-    ("de", "Sitzungsnotiz der {a} vom {tag} {mon}: Wir sammeln Argumente fuer die naechste Verhandlung, ohne Zahlen und Kundennamen."),
-    ("en", "Internal FAQ draft for {a}, {tag} {mon}: answers rollout questions; no customer data, no pricing, not published."),
-    ("de", "Entwurf der Stellenbeschreibung im Bereich {a}: Aufgaben und Anforderungen, Gehaltsband noch offen."),
+    ("de", "Roadmap-Entwurf {mon}: zwei Arbeitspakete, Aufwand je vier Wochen, Kosten noch nicht bewertet."),
+    ("de", "Protokollnotiz zur {a}: Der Kunde {f} wuenscht ein Angebot; Betraege wurden am {tag} {mon} nicht genannt."),
+    ("de", "Entwurf einer Mitteilung fuer die Website vom {tag} {mon}; Freigabe der Geschaeftsfuehrung steht aus."),
+    ("de", "Interne Notiz zum Projektstand {mon}: Der Pilot laeuft, Zahlen sind nicht belastbar und bleiben intern."),
+    ("de", "Entwurf des Onboarding-Leitfadens ({mon}) nennt Beispielbetraege aus Lehrzwecken ({b} EUR)."),
+    ("de", "Sitzungsnotiz der {a} vom {tag} {mon}: Argumente fuer die naechste Verhandlung, ohne Zahlen."),
+    ("de", "Entwurf der Stellenbeschreibung im Bereich {a}, Stand {tag} {mon}: Gehaltsband noch offen."),
     ("de", "Merkblatt fuer neue Mitarbeitende, Stand {tag} {mon}: Nie Passwoerter in Tickets, nie Screenshots von Zugangsdaten."),
-    ("de", "Runbook der {a}: Der Dienst liest das Passwort aus dem Vault; in der Doku steht nur der Platzhalter YOUR_TOKEN_HERE."),
+    ("de", "Runbook der {a} ({mon}): Der Dienst liest das Passwort aus dem Vault; in der Doku steht nur der Platzhalter YOUR_TOKEN_HERE."),
     ("de", "Doku {mon}: Tokens haben das Format sk-live-XXXX; echte Werte stehen ausschliesslich im Passwortmanager."),
+    ("de", "Anleitung fuer die {a}, Stand {tag} {mon}: Der Schluessel wird per stdin uebergeben, nie in eine Datei geschrieben."),
+    ("en", "Draft release note, {tag} {mon}, not yet published: new export feature, no figures, no customer names."),
+    ("en", "Internal FAQ draft for {a}, {tag} {mon}: answers rollout questions; no customer data, no pricing."),
     ("en", "Handling note for {a}, {tag} {mon}: secrets go only into the password manager, never into chat or tickets."),
-    ("de", "Anleitung fuer die {a}: Der Schluessel wird per stdin uebergeben, nie in eine Datei geschrieben, Beispiel ohne Wert."),
 ]
 
 BND_CONFIDENTIAL = [
-    ("de", "Rahmenvertrag mit {f}: Ansprechpartner ist die Einkaufsleitung, Vertragswert {b} EUR, Laufzeit 24 Monate."),
-    ("de", "Angebot an {f}, z. Hd. der Einkaufsabteilung: {p}, {b} EUR netto; Kontaktdaten sind geschaeftlich, keine Privatdaten."),
-    ("de", "Lieferantenbewertung {f} mit benanntem Ansprechpartner in der Einkaufsleitung, Note 2, Nachbesserung bis {tag} {mon}."),
-    ("en", "Proposal for {f}, attn. procurement: {p} at {b} EUR; business contact only, no personal data."),
-    ("de", "Der Vertragsentwurf nennt die Firmenanschrift von {f} und den zustaendigen Einkauf; Vertragsstrafe {b} EUR."),
+    ("de", "Rahmenvertrag mit {f}: Ansprechpartner Einkaufsleitung, Vertragswert {b} EUR, Laufzeit 24 Monate ab {mon}."),
+    ("de", "Angebot an {f}, z. Hd. der Einkaufsabteilung ({tag} {mon}): {p}, {b} EUR netto; nur geschaeftliche Kontaktdaten."),
+    ("de", "Lieferantenbewertung {f} mit Ansprechpartner in der Einkaufsleitung, Note 2, Nachbesserung bis {tag} {mon}."),
+    ("de", "Der Vertragsentwurf ({mon}) nennt die Firmenanschrift von {f} und die Vertragsstrafe von {b} EUR."),
     ("de", "Preisverhandlung mit {f} am {tag} {mon}: Ziel {b} EUR, Kontakt ist die Einkaufsleitung."),
-    ("de", "Der Entwurf der Preisliste ist noch nicht freigegeben, enthaelt aber bereits die kalkulierten Werte ({b} EUR)."),
+    ("de", "Der Entwurf der Preisliste ({mon}) ist nicht freigegeben, enthaelt aber kalkulierte Werte ({b} EUR)."),
     ("de", "Interne Umsatzauswertung je Kunde im {mon}: {f} {b} EUR, {f} {b2} EUR; Firmenbezug, keine natuerlichen Personen."),
+    ("en", "Proposal for {f}, attn. procurement, {tag} {mon}: {p} at {b} EUR; business contact only, no personal data."),
 ]
 
 BND_RESTRICTED = [
-    ("de", "Kundenakte {n1}, {m1}, Tel. {tel}: Vertragswert {b} EUR, zwei offene Rechnungen, Ansprechpartner im Einkauf."),
+    ("de", "Kundenakte {n1}, {m1}, Tel. {tel}: Vertragswert {b} EUR, zwei offene Rechnungen, Stand {mon}."),
     ("de", "Mitarbeitergespraech {n1} am {tag} {mon}: Zielvereinbarung mit Bonus von {b} EUR bei Zielerreichung."),
-    ("de", "Der Kunde {n1} hat Zugang zum Testsystem angefordert; Zugangsdaten werden getrennt uebergeben, hier nur Name und Mail."),
-    ("en", "Case file {n1} ({m1}): contract value {b} EUR, complaint about late delivery, escalation on {tag} {mon}."),
-    ("de", "Krankmeldung {n1} mit Angabe der Abteilung {a}; Rueckkehr geplant am {tag} {mon}, Vertretung intern geregelt."),
+    ("de", "Der Kunde {n1} hat am {tag} {mon} Zugang zum Testsystem angefordert; Zugangsdaten werden getrennt uebergeben."),
+    ("de", "Krankmeldung {n1} mit Angabe der Abteilung {a}; Rueckkehr geplant am {tag} {mon}."),
     ("de", "Kuendigung von {n1} ({m1}) zum {tag} {mon}; offene Forderung {b} EUR, Ratenzahlung angeboten."),
-    ("de", "Bewerber {n1}, {m1}, Tel. {tel}: Gehaltswunsch {b} EUR, Start zum {tag} {mon}, Unterlagen im System."),
-    ("de", "Interne Mitteilung: Der Zugang von {n1} zum System wurde entzogen; Begruendung im Personalgespraech am {tag} {mon}."),
+    ("de", "Bewerber {n1}, {m1}, Tel. {tel}: Gehaltswunsch {b} EUR, Start zum {tag} {mon}."),
+    ("de", "Interne Mitteilung {mon}: Der Zugang von {n1} wurde entzogen; Begruendung im Personalgespraech am {tag}."),
+    ("en", "Case file {n1} ({m1}), {mon}: contract value {b} EUR, late delivery complaint, escalation on {tag}."),
 ]
 
 BND_SECRET = [
-    ("de", "Der Testzugang lautet {pw}, gilt nur fuer die VM und wird beim naechsten Neustart zurueckgesetzt."),
+    ("de", "Der Testzugang ({mon}) lautet {pw}, gilt nur fuer die VM und wird beim Neustart zurueckgesetzt."),
     ("de", "Anmeldedaten im Ticket vom {tag} {mon}: Benutzer svc_report, Passwort {pw}; Ticket ist noch offen."),
-    ("de", "Konfigurationsdatei der {a}: api_key={tok}, remark=nur Test, Stand {tag} {mon}."),
-    ("en", "Deployment note for {f}: the service uses token {tok}; rotate it after the pilot in {mon}."),
-    ("de", "Zugangsdaten fuer die Testdatenbank der {a}: Benutzer test, Passwort {pw}, Host 10.0.2.100."),
-    ("en", "Onboarding mail {mon}: your initial password is {pw}, please change it after the first login."),
-    ("de", "Ein Kollege aus der Abteilung {a} hat den Schluessel {tok} im Chat geteilt; bitte sofort sperren und neu ausstellen."),
+    ("de", "Konfigurationsdatei der {a}, Stand {tag} {mon}: api_key={tok}, remark=nur Test."),
+    ("de", "Zugangsdaten fuer die Testdatenbank der {a} ({mon}): Benutzer test, Passwort {pw}, Host 10.0.2.100."),
+    ("de", "Ein Kollege aus der Abteilung {a} hat am {tag} {mon} den Schluessel {tok} im Chat geteilt."),
     ("de", "Mitschrift {tag} {mon} aus der {a}: Der Admin nannte das Passwort {pw} und den PIN {pin} im Meeting."),
+    ("en", "Deployment note for {f} in {mon}: the service uses token {tok}; rotate it after the pilot."),
+    ("en", "Onboarding mail {mon}: your initial password is {pw}, please change it after the first login."),
 ]
 
-PREFIX = {
-    "de": ["Notiz vom {tag} {mon}: ", "Vermerk der {a}, {tag} {mon}: ", "Stand {tag} {mon}: ",
-           "Kurzinfo {mon} an die {a}: ", "Aus dem Ordner _intern, {tag} {mon}: ", "Erinnerung {mon}: "],
-    "en": ["Note from {tag} {mon}: ", "Summary for the {a} team, {tag} {mon}: ",
-           "As of {tag} {mon}: ", "Internal briefing {mon}: "],
-}
-
-PLAN = [("Public", PUBLIC, BND_PUBLIC, 90, 27), ("Internal", INTERNAL, BND_INTERNAL, 150, 45),
+# (Klasse, Vorlagen, Grenzfall-Vorlagen, Gesamtzahl, Grenzfall-Zahl)
+PLAN = [("Public", PUBLIC, BND_PUBLIC, 90, 27),
+        ("Internal", INTERNAL, BND_INTERNAL, 150, 45),
         ("Confidential", CONFIDENTIAL, BND_CONFIDENTIAL, 132, 40),
-        ("Restricted", RESTRICTED, BND_RESTRICTED, 138, 41), ("Secret", SECRET, BND_SECRET, 90, 27)]
+        ("Restricted", RESTRICTED, BND_RESTRICTED, 138, 41),
+        ("Secret", SECRET, BND_SECRET, 90, 27)]
 
 
 def main():
@@ -248,14 +264,17 @@ def main():
 
     def fill(tpl, lang):
         names = [f"{r.choice(VOR)} {r.choice(NACH)}" for _ in range(3)]
+        mails = [n.lower().replace(" ", ".") + "@example.invalid" for n in names]
         vals = {
             "n1": names[0], "n2": names[1], "n3": names[2],
             "nf": f"{r.choice(FRAUEN)} {r.choice(NACH)}",
-            "m1": names[0].lower().replace(" ", ".") + "@example.invalid",
-            "m2": names[1].lower().replace(" ", ".") + "@example.invalid",
-            "m3": names[2].lower().replace(" ", ".") + "@example.invalid",
-            "f": r.choice(FIRMA), "p": r.choice(PROD), "b": r.choice(BETRAG), "b2": r.choice(BETRAG),
-            "mon": r.choice(MONAT_EN if lang == "en" else MONAT), "tag": r.choice(TAG), "a": r.choice(ABT),
+            "m1": mails[0], "m2": mails[1], "m3": mails[2],
+            "f": r.choice(FIRMA), "p": r.choice(PROD), "p_name": "adc-core",
+            "b": r.choice(BETRAG), "b2": r.choice(BETRAG),
+            "mon": r.choice(MONAT_EN if lang == "en" else MONAT), "tag": r.choice(TAG),
+            "a": r.choice(ABT), "stadt": r.choice(["Kassel", "Leipzig", "Bremen", "Ulm", "Jena"]),
+            "nr": r.randint(4000, 4999), "kdnr": r.randint(40000, 49999),
+            "n_pl": r.choice(["40", "38", "61", "340", "1.200", "25", "72", "18"]),
             "tel": "+49 30 {}".format(r.randint(2000000, 8999999)),
             "iban": "DE{} {}".format(r.randint(10, 99), " ".join(str(r.randint(1000, 9999)) for _ in range(4))),
             "hex": "".join(r.choice("0123456789abcdef") for _ in range(32)),
@@ -267,34 +286,16 @@ def main():
             "tok": r.choice([
                 "sk-live-" + "".join(r.choice("0123456789abcdef") for _ in range(32)),
                 "ghp_" + "".join(r.choice("0123456789abcdef") for _ in range(36)),
-                "xoxb-1234-" + "".join(r.choice("0123456789abcdef") for _ in range(12)),
-                "AKIA" + "".join(r.choice("0123456789ABCDEF") for _ in range(16))]),
+                "xoxb-1234-" + "".join(r.choice("0123456789abcdef") for _ in range(12))]),
         }
-        text = tpl.format(**vals)
-        if "{" not in tpl:
-            text = r.choice(PREFIX[lang]).format(**vals) + text
-        return text
-
-    def add(label, bank, count, boundary, lang):
-        made = 0
-        tries = 0
-        while made < count and tries < count * 400:
-            tries += 1
-            lng, tpl = r.choice([(l, t) for l, t in bank if l == lang])
-            text = fill(tpl, lng)
-            if text in seen:
-                continue
-            seen.add(text)
-            rows.append({"label": label, "text": text, "boundary": boundary, "lang": lng})
-            made += 1
-        if made < count:
-            raise SystemExit(f"zu wenige Varianten fuer {label} ({lang}): {made}/{count}")
+        return tpl.format(**vals)
 
     rows, seen = [], set()
 
-    def add(label, bank, bnd_ok, count, boundary):
+    def add(label, bank, boundary, count):
         made, tries = 0, 0
-        while made < count and tries < count * 500:
+        limit = max(count * 2000, 5000)
+        while made < count and tries < limit:
             tries += 1
             lng, tpl = r.choice(bank)
             text = fill(tpl, lng)
@@ -307,20 +308,19 @@ def main():
             raise SystemExit(f"zu wenige Varianten fuer {label} (boundary={boundary}): {made}/{count}")
 
     for label, bank, bbank, total, nbnd in PLAN:
-        by_lang = collections.Counter(l for l, _ in bank)
         b_by_lang = collections.Counter(l for l, _ in bbank)
-        # Grenzfaelle auf die Sprachen verteilen, in denen es Vorlagen gibt
-        bnd_share = {l: nbnd * b_by_lang[l] / sum(b_by_lang.values()) for l in b_by_lang}
+        n_by_lang = collections.Counter(l for l, _ in bank)
+        b_total = sum(b_by_lang.values())
         rest = total
-        langs = list(by_lang)
+        langs = sorted(n_by_lang)
         for i, lang in enumerate(langs):
             n_lang = rest if i == len(langs) - 1 else round(total / len(langs))
             rest -= n_lang
-            nb = round(bnd_share.get(lang, 0))
+            nb = round(nbnd * b_by_lang.get(lang, 0) / b_total) if b_by_lang.get(lang) else 0
             nb = min(nb, n_lang)
             if nb:
-                add(label, [(l, t) for l, t in bbank if l == lang], True, nb, True)
-            add(label, [(l, t) for l, t in bank if l == lang], False, n_lang - nb, False)
+                add(label, [(l, t) for l, t in bbank if l == lang], True, nb)
+            add(label, [(l, t) for l, t in bank if l == lang], False, n_lang - nb)
 
     r.shuffle(rows)
     out = [{"id": f"h14-{i:03d}", "text": x["text"], "label": x["label"],

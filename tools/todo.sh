@@ -57,7 +57,8 @@ done
 [ -n "$SHORT" ] && exit 0
 
 b "3. Deine Punkte (brauchen dich, nicht mich)"
-todo "Holdout 14: 600 Falltexte schreiben + labeln" "Umfang bestaetigt; Ablauf: docs/iteration-8/HOLDOUT14_LABELING.md (2 Personen, Merge-Skript)"
+todo "Holdout 14: 600 Texte in h14-texts.jsonl fuellen" "Geruest liegt bereit; tools/holdout14.py check zeigt den Fortschritt"
+todo "Holdout 14: zwei Labelings (h14-labels-A/B) anlegen" "danach tools/holdout-merge-labels.py; Ablauf: docs/iteration-8/HOLDOUT14_LABELING.md"
 todo "H6: Terminal-Token-Notfallweg abnehmen (optional)" "Passkey-Freigabe ist bestanden (seq 591); Token-Weg nur mit Wegwerf-Keys belegt"
 
 b "4. Automatisch machbar (ohne dich)"

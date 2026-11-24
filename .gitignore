@@ -16,3 +16,7 @@ __pycache__/
 adc-vision-models/
 adc-vision-data*/
 second-brain/09-Research/QuantumAI.pdf
+
+# Holdout-Inhalt bleibt bis zur Messung ausserhalb von Git (Seal enthaelt nur sha256)
+h14-*.jsonl
+h14-*.md

@@ -36,9 +36,18 @@ Zusätzlich: mindestens **30 % Grenzfälle** (`boundary: true`), Deutsch und Eng
 
 ## 4. Ablauf in vier Schritten
 
+Die `h14-*.jsonl`-Dateien sind per `.gitignore` ausgeschlossen – Holdout-Inhalt gehört erst nach der Messung ins Repo, und auch dann nur der Seal (Hash), nicht die Fälle.
+
 ### Schritt 1 – Falltexte (einmal, von einer Person)
 
-600 Zeilen JSONL **ohne** Label, in der Zielreihenfolge:
+Gerüst mit den 600 ids erzeugen (verweigert Überschreiben, damit nichts verloren geht):
+
+```bash
+tools/holdout14.py scaffold          # -> h14-texts.jsonl, 600 Zeilen {"id": "...", "text": ""}
+tools/holdout14.py check h14-texts.jsonl   # zeigt, wie viele Texte noch offen sind
+```
+
+Dann `text` in einem Editor füllen. Format je Zeile:
 
 ```json
 {"id": "h14-001", "text": "Angebot Nr. 4711: 12 Monate Lizenzen, 18.400 EUR netto, Zahlungsziel 30 Tage."}
@@ -57,7 +66,14 @@ cp h14-texts.jsonl h14-labels-B.jsonl   # Person B
 
 Ergebnis je Zeile: `{"id": "h14-001", "text": "…", "label": "Confidential", "boundary": false}`
 
-Reihenfolge und `text` müssen unverändert bleiben, nur `label` kommt dazu.
+Reihenfolge und `text` müssen unverändert bleiben, nur `label` (und `boundary`) kommt dazu.
+Fortschritt und Quoten prüfen:
+
+```bash
+tools/holdout14.py check h14-labels-A.jsonl --labels
+```
+
+Zeigt offene Texte, Verteilung gegen die Zielquote (Abweichung über 20 % als Hinweis) und den Grenzfall-Anteil.
 
 ### Schritt 3 – Zusammenführen und Streitfälle sichtbar machen
 

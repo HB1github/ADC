@@ -57,14 +57,17 @@ done
 [ -n "$SHORT" ] && exit 0
 
 b "3. Deine Punkte (brauchen dich, nicht mich)"
-todo "H6: Terminal-Token-Test" "eigener Schritt mit deinem Schluessel; letzter AK-R-Rest"
 todo "Holdout 14: Umfang + Labeler festlegen" "Briefing: docs/iteration-8/HOLDOUT14_VORBEREITUNG.md; danach tools/holdout-seal.sh"
-todo "ADR-0031 bleibt accepted? Router-Default gemma4:e4b bestaetigen" "Doku sagt accepted; nur noetig, falls du zurueck willst"
+todo "H6: Terminal-Token-Notfallweg abnehmen (optional)" "Passkey-Freigabe ist bestanden (seq 591); Token-Weg nur mit Wegwerf-Keys belegt"
 
 b "4. Automatisch machbar (ohne dich)"
 todo "Holdout 14 versiegeln, sobald die Datei existiert" "tools/holdout-seal.sh <datei> --seal docs/iteration-8/HOLDOUT14_SEAL.md"
-todo "60-Minuten-Dauerlast fuer qwen3.5:4b / gemma4:12b" "ADR-0031 Restpunkt, ~1 h Ollama je Modell, kein Internet"
 todo "Doku-Sweep ueber weitere Iterationen (Modellnamen/Pfade)" "nur nicht-historische Stellen"
+
+b "Erledigt 2026-11-24"
+printf '  [x] Doku-Drift (Modelle, 10.0.2.100), Klassifizierer-Fence-Fix deployed\n'
+printf '  [x] H6 per Passkey abgenommen (h6-token-test, seq 591)\n'
+printf '  [x] ADR-0031 bestaetigt; 60-Min-Dauerlast fuer alle drei Modelle (0 Fehler)\n'
 
 b "5. Wartet auf extern"
 todo "GitHub-CI auf main nachziehen" "Reset 2026-12-01 01:00 Berlin; dann: gh run list --branch main --limit 5"

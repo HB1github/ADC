@@ -1,6 +1,6 @@
 # ADR-0033: Experience-Schicht als Paperclip-Plugin auf A2UI-Katalog
 
-- Status: `proposed`
+- Status: `accepted` (Hakan, 2026-11-24: angenommen wie vorgeschlagen)
 - Verantwortlicher (Entscheider): Hakan
 - Datum: 2026-11-24
 

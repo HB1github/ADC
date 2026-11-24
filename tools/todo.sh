@@ -61,19 +61,17 @@ done
 [ -n "$SHORT" ] && exit 0
 
 b "3. Deine Punkte (brauchen dich, nicht mich)"
-todo "Pilot waehlen: A Wissen, B Triage, C Rechnung, D Vertrag" "docs/iteration-8/USE_CASE_KATALOG.md - A ist heute ohne Fremdsystem messbar"
-todo "ADR-0032 annehmen oder ablehnen (eigener Harness statt Framework)" "Entwurf: DECISIONS/ADR-0032-eigener-harness-statt-framework.md"
-todo "ADR-0033 annehmen oder ablehnen (Experience-Schicht als Plugin, A2UI-Katalog)" "Entwurf: DECISIONS/ADR-0033-experience-schicht-paperclip-a2ui.md, Prototyp: docs/iteration-8/prototyp/arbeitsflaeche.html"
-
-todo "Klassifizierer: Preisliste/Vergabe mit Veroeffentlichungsmarker" "Kandidat in docs/iteration-8/RSI_RUNDE_18.md; 4 Fehler public->confidential, schwaecht eine Confidential-Regel"
-todo "Holdout 14: unabhaengige Zweitlabels (echter Soll-Zustand)" "Einzellabel jetzt: docs/iteration-8/HOLDOUT14_ERSTELLUNG.md"
+todo "Holdout 14: CEO labelt h14-blind.jsonl (2-3 h, Vorlage fertig)" "docs/iteration-8/LABELING_ANLEITUNG.md, Werkzeug: docs/iteration-8/prototyp/labeling.html"
 
 b "4. Automatisch machbar (ohne dich)"
+todo "Preisliste/Vergabe: Marker-Regel erweitern, nur mit bestandenem Sicherheits-Gate" "Entschieden 2026-11-24; bei Rueckfall bleibt die Regel, siehe RSI_RUNDE_18.md"
 todo "P3: Tool-Registry mit Risikoklasse, allowed_tools im laufenden Pfad erzwingen" "offen in ADR-0029 Par. 4; kleine echte Luecke nach MCP"
 todo "Deploy-Stand gegen HEAD pruefen" "tools/autonom.sh --run; dann VM-Binary-Hash gegen frischen Build von HEAD vergleichen"
 todo "RSI-Runde nur bei anstehender Aenderung" "tools/rsi_loop.py --round; ohne Codeaenderung nur eine weitere Messung desselben Stands"
 
 b "Erledigt 2026-11-24"
+printf '  [x] Pilot C (Eingangsrechnungen) gewaehlt; A bleibt zweiter Fall\n'
+printf '  [x] ADR-0032 und ADR-0033 angenommen (Hakan)\n'
 printf '  [x] Doku-Drift (Modelle, 10.0.2.100), Klassifizierer-Fence-Fix deployed\n'
 printf '  [x] H6 abgenommen: Passkey (seq 591) und Terminal-Token inkl. Replay (seq 593)\n'
 printf '  [x] ADR-0031 bestaetigt; 60-Min-Dauerlast fuer alle drei Modelle (0 Fehler)\n'

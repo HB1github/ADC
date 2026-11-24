@@ -24,6 +24,14 @@ Ein Fall kommt nur in Frage, wenn sechs Kriterien erfüllt sind:
 Empfehlung: **A zuerst**, weil es als einziger Fall ohne Fremdsystem messbar ist und die
 Wissensschicht (P5 im Abgleich) ohnehin verbessert.
 
+**Entschieden (Hakan, 2026-11-24): Pilot C – Eingangsrechnungen (Assisted).**
+Begründung: C ist der Fall, für den die Harness-Teile bereits geprüft sind (HITL, Passkey,
+Audit, Klassengrenze), und die Experience-Schicht (`ADR-0033`) hat dafür mit dem Prototyp
+`docs/iteration-8/prototyp/arbeitsflaeche.html` schon eine Form. Die fehlende OCR-/ERP-Anbindung
+ist der erste Arbeitsblock, nicht ein Ausschlussgrund: der Pilot startet mit Datei-Drop und
+vorhandenen Belegen (PDF + Bestellung + Wareneingang) als Eingang.
+Konsequenz: A bleibt zweiter Fall und wird nicht parallel gebaut.
+
 ---
 
 ## A – Interne Wissens- und Prozessassistenz

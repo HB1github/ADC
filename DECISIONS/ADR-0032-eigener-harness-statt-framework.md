@@ -1,6 +1,6 @@
 # ADR-0032: Eigener Harness statt Orchestrierungsframework
 
-- Status: `proposed`
+- Status: `accepted` (Hakan, 2026-11-24: angenommen wie vorgeschlagen)
 - Verantwortlicher (Entscheider): Hakan
 - Datum: 2026-11-24
 

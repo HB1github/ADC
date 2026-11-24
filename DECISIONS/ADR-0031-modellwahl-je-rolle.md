@@ -47,3 +47,10 @@ Hinweis: Die VRAM-Zahl am Ende des Soak-Laufs (`ps_end`) ist unbrauchbar, weil d
 
 ## 6. Entscheidung
 Angenommen durch Hakan (2026-11-23): **Option B**. `gemma4:e4b` (ceo, project_management, qm, admin_security, operations), `qwen3.5:4b` (development, testing_simulation, research_innovation), `gemma4:12b` (finance_controlling). `second_brain_knowledge`: kein Modell erfuellt das Quellen-Kriterium, Betrieb nur mit Quellenpflicht und menschlicher Pruefung. Nur lokal (T0). Der 60-Minuten-Dauerlauf bleibt offen.
+
+**Vermerk 2026-11-24 (Pruefung, keine Aenderung).** Auf Hakans Wunsch ("mache mit dem naechsten Punkt weiter") nachgeprueft, Entscheidung unveraendert:
+
+- `services/adc-core/src/router/classes.rs`: `Purpose::Default => "gemma4:e4b"`, `Fast => "qwen3.5:4b"`, `Embed => "bge-m3"`; `qwen3.5:9b` kommt in `services/adc-core/src/` nicht mehr vor.
+- `infrastructure/vm/adc_ollama_agent.py` (`ROLES`): research `qwen3.5:4b`, qm/ceo/project_management `gemma4:e4b`; Materialfragen im Worker `gemma4:12b` (`adc_worker.py`).
+- Deploytes Binary (`~/adc-wp1b/bin/adc-core`, sha256 `2913adee…`): ein Klassifizierungslauf schreibt drei `route_decision`/`model_call`-Paare, alle mit `model: gemma4:e4b`, `endpoint: http://10.0.2.100:11434`, `decision: allow`.
+- Offen bleibt nur der 60-Minuten-Dauerlauf fuer `qwen3.5:4b`/`gemma4:12b` und der Holdout gegen die volle Pipeline (AK-O-Rest).

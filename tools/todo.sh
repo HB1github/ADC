@@ -58,7 +58,7 @@ done
 
 b "3. Deine Punkte (brauchen dich, nicht mich)"
 todo "H6: Terminal-Token-Test" "eigener Schritt mit deinem Schluessel; letzter AK-R-Rest"
-todo "Holdout 14: Umfang + Labeler festlegen" "Vorschlag 500-800 Faelle, Verteilung wie Holdout 13; danach tools/holdout-seal.sh"
+todo "Holdout 14: Umfang + Labeler festlegen" "Briefing: docs/iteration-8/HOLDOUT14_VORBEREITUNG.md; danach tools/holdout-seal.sh"
 todo "ADR-0031 bleibt accepted? Router-Default gemma4:e4b bestaetigen" "Doku sagt accepted; nur noetig, falls du zurueck willst"
 
 b "4. Automatisch machbar (ohne dich)"

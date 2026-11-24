@@ -57,7 +57,7 @@ done
 [ -n "$SHORT" ] && exit 0
 
 b "3. Deine Punkte (brauchen dich, nicht mich)"
-todo "Holdout 14: Umfang + Labeler festlegen" "Briefing: docs/iteration-8/HOLDOUT14_VORBEREITUNG.md; danach tools/holdout-seal.sh"
+todo "Holdout 14: 600 Falltexte schreiben + labeln" "Umfang bestaetigt; Ablauf: docs/iteration-8/HOLDOUT14_LABELING.md (2 Personen, Merge-Skript)"
 todo "H6: Terminal-Token-Notfallweg abnehmen (optional)" "Passkey-Freigabe ist bestanden (seq 591); Token-Weg nur mit Wegwerf-Keys belegt"
 
 b "4. Automatisch machbar (ohne dich)"

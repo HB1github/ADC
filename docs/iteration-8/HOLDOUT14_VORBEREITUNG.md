@@ -11,7 +11,7 @@ Stand 2026-11-24. Ziel: AK-O sauber abschließen – die volle Pipeline (Regeln 
 | Grenzfälle | mindestens **30 %** (`boundary: true`) – genau dort scheiterten Holdout 12/13 |
 | Sprachen | Deutsch und Englisch etwa hälftig |
 | Länge | 1–6 Sätze; keine langen Dokumente (Kontextfenster nicht das Testziel) |
-| Labeler | zwei unabhängige Personen, nur ADR-0025 als Grundlage, kein Blick in `classify.rs` |
+| Labeler | zwei unabhängige Personen, nur ADR-0025 als Grundlage, kein Blick in `classify.rs` – Ablauf, Quoten und Merge in `HOLDOUT14_LABELING.md` |
 
 **Wichtig:** Der Satz darf nicht aus vorhandenen Dev-Sets gebaut werden. `tests/benchmark/cases_classify*.jsonl` (inkl. `holdout`, `holdout2`–`holdout5`) sind alle verbraucht oder als Dev-Set kontaminiert.
 
@@ -40,7 +40,7 @@ Entscheidungsbaum bei Zweifel: Secret → Restricted (Personenbezug/Art. 9/Recht
 
 ## 4. Zweitlabel und Auswertung (vorab festgelegt)
 
-1. Beide Labeler labeln unabhängig, dann Abgleich.
+1. Beide Labeler labeln unabhängig, dann `tools/holdout-merge-labels.py` (Ablauf: `HOLDOUT14_LABELING.md`).
 2. Strittige Fälle werden **vor** der Messung ausgeschlossen und separat berichtet (wie bei Holdout 9/12/13).
 3. Ausgewertet wird nur auf den übereinstimmend gelabelten Fällen.
 4. Gate unverändert: `tests/benchmark/gate_classify.py` – Sicherheits-Gate (nie-unter-Soll bei C/R/S ≥ 99 %, obere 95-%-Clopper-Pearson-Schranke ≤ 2 %, Secret-Unterschreitung 0), Qualitäts-Gate informativ.

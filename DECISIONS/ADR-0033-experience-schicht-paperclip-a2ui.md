@@ -52,7 +52,17 @@ Komponentenkatalog.**
 - **Nicht Teil dieser Entscheidung:** Prozess-Editor (BPMN bleibt in Git, Camunda Modeler),
   KPI-Dashboard (eigene Owner-Seite), freie Canvas-Skizzen (erst wenn belegt nötig).
 
-## 5. Beleg
+## 5. Umsetzungsstand (2026-11-24)
+Erste Scheibe W2 gebaut: `apps/paperclip-plugin-adc/src/ui/board.tsx` (Seite `/adc-board`,
+Sidebar-Eintrag `ADC Freigaben`). Spalten Offen/Freigabe/Ablehnung kommen aus der Kette
+(`inbox`), Drag-and-Drop ist HTML5-nativ (keine neue Abhaengigkeit im Plugin-Bundle),
+Tastatur-/Button-Alternative an jeder Karte, Board ohne verifizierte Kette gesperrt.
+Abweichung zu §2: Ziehen erzeugt **nicht** selbst den Audit-Eintrag, sondern oeffnet die
+bestehende signierte Bestaetigung (Passkey/Token) - ein zweiter Schreibweg neben
+`passkey-approve` waere ein Sicherheitsverlust, kein Fortschritt. `@dnd-kit` bleibt Option fuer
+Sortierung innerhalb einer Spalte.
+
+## 6. Beleg
 Klickbarer Prototyp ohne Build: `docs/iteration-8/prototyp/arbeitsflaeche.html`. Geprüft am
 2026-11-24 im Browser: Lighthouse Accessibility 100, Best Practices 100, keine Konsolenfehler;
 Karte per Button und Tastatur verschiebbar, jede Verschiebung und die Freigabe erhöhen den

@@ -147,7 +147,7 @@ Links Kontext (Dokumente, Vorgang, Historie), Mitte Entscheidung (Prüfpunkte, A
 Konfidenz), rechts Aktionen (`Freigeben`, `Rückfrage`, `Eskalieren`) und ein Fortschritt aus echten
 Audit-Events. Datei-Dropzone startet einen Task über den Worker. Das ist Pilot A und B.
 
-**W2 – Freigabe-Board (erste Scheibe, 2–3 Tage, §8).**
+**W2 – Freigabe-Board (erste Scheibe, gebaut: `src/ui/board.tsx`, Seite `/adc-board`).**
 Kanban aus dem HITL-Bestand: `Prüfen` → `Freigabe` → `Eskalation`. Ziehen einer Karte ist der
 signierte Freigabeschritt (Passkey/Token wie heute), Zurückziehen ist erlaubt, solange nicht
 signiert. Zeigt oben `verify`-Status der Kette – Vertrauen ohne Extra-Klick.
@@ -167,7 +167,7 @@ Die Entscheidung selbst steht in `DECISIONS/ADR-0033-experience-schicht-papercli
 ## 8. Erste Scheibe im Detail (W2)
 
 Dateien:
-- `apps/paperclip-plugin-adc/src/ui/board.tsx` – Board mit `@dnd-kit` (3 Spalten, Karten mit
+- gebaut: `apps/paperclip-plugin-adc/src/ui/board.tsx` – Board mit HTML5-DnD (3 Spalten, Karten mit
   Klasse, Alter, Vorgang, Betrag; Tastatur-Alternative über „Verschieben nach …"-Menü).
 - `apps/paperclip-plugin-adc/src/ui/catalog.ts` – G0-Katalog (Typen + Renderer), damit W1/W2/W3
   dieselben Bausteine nutzen.

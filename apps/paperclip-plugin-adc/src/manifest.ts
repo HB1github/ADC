@@ -5,7 +5,7 @@ const manifest: PaperclipPluginManifestV1 = {
   apiVersion: 1,
   version: "0.1.0",
   displayName: "ADC Audit & Sicherheit",
-  description: "Nur lesende Ansicht der signierten ADC-Audit-Kette: Laeufe, Datenklasse, Tier, Modell, verify-/Anker-Status.",
+  description: "Ansicht der signierten ADC-Audit-Kette (Laeufe, Datenklasse, Tier, Modell, verify-Status) und Freigabe-Board: Karten ziehen, mit Passkey bestaetigen, jeder Schritt landet in der Kette.",
   author: "ADC",
   categories: ["ui"],
   capabilities: ["ui.page.register", "ui.dashboardWidget.register", "ui.sidebar.register", "agents.read", "agents.pause", "agents.resume", "approvals.read", "plugin.state.read", "plugin.state.write"],
@@ -31,6 +31,7 @@ const manifest: PaperclipPluginManifestV1 = {
   ui: {
     slots: [
       { type: "page", id: "adc-audit-page", displayName: "ADC Audit", exportName: "AdcAuditPage", routePath: "adc" },
+      { type: "page", id: "adc-board-page", displayName: "ADC Freigaben", exportName: "AdcBoardPage", routePath: "adc-board" },
       { type: "page", id: "adc-decisions-page", displayName: "ADC Entscheidungen", exportName: "AdcDecisionsPage", routePath: "adc-decisions" },
       { type: "page", id: "adc-control-page", displayName: "ADC Steuerung", exportName: "AdcControlPage", routePath: "adc-control" },
       { type: "page", id: "adc-agents-page", displayName: "ADC Agenten", exportName: "AdcAgentsPage", routePath: "adc-agents" },
@@ -38,6 +39,7 @@ const manifest: PaperclipPluginManifestV1 = {
       { type: "sidebar", id: "adc-brain-sidebar", displayName: "ADC Second Brain", exportName: "AdcBrainSidebarLink" },
       { type: "sidebar", id: "adc-agents-sidebar", displayName: "ADC Agenten", exportName: "AdcAgentsSidebarLink" },
       { type: "sidebar", id: "adc-audit-sidebar", displayName: "ADC Audit", exportName: "AdcAuditSidebarLink" },
+      { type: "sidebar", id: "adc-board-sidebar", displayName: "ADC Freigaben", exportName: "AdcBoardSidebarLink" },
       { type: "sidebar", id: "adc-decisions-sidebar", displayName: "ADC Entscheidungen", exportName: "AdcDecisionsSidebarLink" },
       { type: "sidebar", id: "adc-control-sidebar", displayName: "ADC Steuerung", exportName: "AdcControlSidebarLink" },
       { type: "dashboardWidget", id: "adc-audit-widget", displayName: "ADC Sicherheit", exportName: "AdcAuditWidget" },

@@ -121,10 +121,11 @@ export function AdcControlSidebarLink(_p: PluginSidebarProps) { return <SideLink
 
 const RISK: Record<string, string> = { high: "#c62828", medium: "#ef6c00", low: "#2e7d32" };
 const RISK_TEXT: Record<string, string> = { high: "HOCH", medium: "MITTEL", low: "NIEDRIG" };
-type Item = { issue_id: string; diff_hash: string; author: string; action: string; class: string; tier: string; policy: string; risk: string; context_sha256: string | null; ts: number; status: string; decided_by: string | null; decided_ts: number | null; reason?: string | null };
-type Inbox = { caps: Caps; pending: Item[]; decided: Item[]; attempts: { ts: number; issue_id: string; reason: string; actor: string }[] };
+export type Item = { issue_id: string; diff_hash: string; author: string; action: string; class: string; tier: string; policy: string; risk: string; context_sha256: string | null; ts: number; status: string; decided_by: string | null; decided_ts: number | null; reason?: string | null };
+export type Inbox = { verify?: Verify | null; caps: Caps; pending: Item[]; decided: Item[]; attempts: { ts: number; issue_id: string; reason: string; actor: string }[] };
+export type Verify = { ok: boolean; entries: number; anchors: number | null; error: string | null };
 type Res = { ok: boolean; message: string };
-type Caps = { role: "viewer" | "operator" | "admin"; pause: boolean; deny: boolean; killSwitch: boolean; approve: boolean; resume: boolean; passkey: boolean };
+export type Caps = { role: "viewer" | "operator" | "admin"; pause: boolean; deny: boolean; killSwitch: boolean; approve: boolean; resume: boolean; passkey: boolean };
 const ROLE_TEXT: Record<string, string> = { viewer: "Betrachter (nur lesen)", operator: "Operator (pausieren, ablehnen, Kill-Switch)", admin: "Admin (alles inkl. Freigaben)" };
 
 
@@ -153,7 +154,7 @@ const HINTS: [string, string][] = [
   ["Begruendung", "Bitte eine Begruendung mit mindestens 5 Zeichen eintragen."],
 ];
 /** Technische Fehlercodes in Klartext mit Handlungshinweis (Originalcode bleibt in Klammern sichtbar). */
-const fail = (m: string) => {
+export const fail = (m: string) => {
   const h = HINTS.find(([k]) => m.includes(k));
   return h ? `Abgelehnt: ${h[1]} (${m.slice(0, 80)})` : "Abgelehnt: " + m;
 };
@@ -226,13 +227,15 @@ function PasskeySetup() {
   );
 }
 
-const btn = "rounded-md border px-3 py-1 text-sm hover:bg-accent";
+export const btn = "rounded-md border px-3 py-1 text-sm hover:bg-accent";
+export const whenTs = when;
+export { Badge as ClassBadge };
 const signCmd = (id: string, hash: string) => `adc-core sign-approval --issue '${id}' --diff-hash '${hash}' --approver hakan --ttl-secs 900 --key-stdin < <deine-Schluesseldatei>`;
 
-function DecisionCard({ it, caps, done }: { it: Item; caps: Caps; done: () => void }) {
+export function DecisionCard({ it, caps, done, initialMode }: { it: Item; caps: Caps; done: () => void; initialMode?: "none" | "approve" | "deny" }) {
   const approve = usePluginAction("approve");
   const deny = usePluginAction("deny");
-  const [mode, setMode] = useState<"none" | "approve" | "deny">("none");
+  const [mode, setMode] = useState<"none" | "approve" | "deny">(initialMode ?? "none");
   const [text, setText] = useState("");
   const [msg, setMsg] = useState<string | null>(null);
   const submit = async () => {

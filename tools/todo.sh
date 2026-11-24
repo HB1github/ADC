@@ -65,6 +65,7 @@ todo "Holdout 14: CEO labelt h14-blind.jsonl (2-3 h, Vorlage fertig)" "docs/iter
 
 b "4. Automatisch machbar (ohne dich)"
 todo "Preisliste/Vergabe: Marker-Regel erweitern, nur mit bestandenem Sicherheits-Gate" "Entschieden 2026-11-24; bei Rueckfall bleibt die Regel, siehe RSI_RUNDE_18.md"
+todo "Freigabe-Board im laufenden Paperclip laden (Plugin neu installieren)" "apps/paperclip-plugin-adc/src/ui/board.tsx, Seite /adc-board; Build und 3 Logiktests gruen, UI-Ansicht offen"
 todo "P3: Tool-Registry mit Risikoklasse, allowed_tools im laufenden Pfad erzwingen" "offen in ADR-0029 Par. 4; kleine echte Luecke nach MCP"
 todo "Deploy-Stand gegen HEAD pruefen" "tools/autonom.sh --run; dann VM-Binary-Hash gegen frischen Build von HEAD vergleichen"
 todo "RSI-Runde nur bei anstehender Aenderung" "tools/rsi_loop.py --round; ohne Codeaenderung nur eine weitere Messung desselben Stands"

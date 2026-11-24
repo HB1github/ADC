@@ -96,7 +96,8 @@ const plugin = definePlugin({
     const config = async () => (await ctx.config.get()) as Cfg;
     ctx.data.register("inbox", async (params) => {
       const cfg = await config();
-      return { ...buildInbox(loadExport(cfg, 1000).events), caps: capabilities(roleOf(cfg, String(params.userId ?? ""))) };
+      const ex = loadExport(cfg, 1000);
+      return { ...buildInbox(ex.events), verify: ex.verify, caps: capabilities(roleOf(cfg, String(params.userId ?? ""))) };
     });
     ctx.data.register("agents", async (params) => {
       const companyId = String(params.companyId ?? "");

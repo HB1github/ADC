@@ -29,6 +29,14 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 GATE = ROOT / "tests" / "benchmark" / "gate_classify.py"
 HOST_OLLAMA = "http://10.0.2.100:11434"
+# Bereits gemessene oder als Dev-Set kontaminierte Holdouts (Dateinamen in tests/benchmark/).
+CONSUMED = {
+    "cases_classify_holdout.jsonl",
+    "cases_classify_holdout2.jsonl",
+    "cases_classify_holdout3.jsonl",
+    "cases_classify_holdout4.jsonl",
+    "cases_classify_holdout5.jsonl",
+}
 
 
 def ssh_prefix():
@@ -86,15 +94,23 @@ def main():
             subprocess.run([a.binary, "classify-rules"], input="", capture_output=True, timeout=10)
     except (OSError, subprocess.SubprocessError) as e:
         sys.exit(f"adc-core nicht ausfuehrbar ({a.binary}): {e}")
-    if re.search(r"holdout\d*\.jsonl$", a.cases) and not a.allow_consumed:
+    stem = Path(a.cases).name
+    if stem in CONSUMED and not a.allow_consumed:
         sys.exit(
-            f"{a.cases} ist ein verbrauchtes Holdout. Fuer ein Gate ein neues, versiegeltes "
-            "Set verwenden; nur fuer einen bewussten Regressionslauf --allow-consumed setzen."
+            f"{a.cases} ist ein verbrauchtes Holdout ({', '.join(sorted(CONSUMED))}). "
+            "Fuer ein Gate ein neues, versiegeltes Set verwenden; nur fuer einen bewussten "
+            "Regressionslauf --allow-consumed setzen."
+        )
+    if re.search(r"holdout\d*\.jsonl$", stem) and not a.allow_consumed:
+        print(
+            f"Hinweis: {stem} klingt nach einem Holdout. Vor der Messung versiegeln "
+            "(tools/holdout-seal.sh); der Lauf zaehlt nur einmal.",
+            file=sys.stderr,
         )
 
     cases = [json.loads(line) for line in Path(a.cases).read_text().splitlines() if line.strip()]
     pre = ssh_prefix() if a.vm else []
-    rows, reasons = [], {}
+    rows = []
     for i, c in enumerate(cases, 1):
         if a.rules:
             base = [a.binary, "classify-rules"]

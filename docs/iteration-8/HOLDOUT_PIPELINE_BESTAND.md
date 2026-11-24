@@ -42,7 +42,7 @@ Eigenschaften, die den einmaligen Lauf schuetzen:
 
 - **VM-Pflicht:** die volle Pipeline laeuft nur mit `--vm`, weil der Router ausschliesslich `http://10.0.2.100:11434` erlaubt. Ohne `--vm` bricht der Runner mit Begruendung ab, statt still lauter `Restricted` zu schreiben.
 - **Abbruch bei Fehler:** ein fehlgeschlagener Fall beendet den Lauf mit Exit 2, statt ein Teilergebnis zu schreiben. Ein Holdout wird einmal gemessen.
-- **Schutz vor verbrauchten Sets:** Dateinamen `*holdout*.jsonl` werden abgelehnt (Holdout 9/12/13 sind bereits gemessen); nur ein neues Set laeuft, `--allow-consumed` nur fuer bewusste Regressionslaeufe.
+- **Schutz vor verbrauchten Sets:** die fuenf vorhandenen `tests/benchmark/cases_classify_holdout*.jsonl` werden abgelehnt (bereits gemessen bzw. Dev-Set); `--allow-consumed` nur fuer bewusste Regressionslaeufe. Ein neuer Name wie `holdout14.jsonl` laeuft mit Hinweis durch.
 - **Warnung bei Totalausfall:** sind alle Vorhersagen `Restricted`, warnt der Runner (typisch fuer `model_failed`/`model_unparsable`).
 - `--gate` haengt `gate_classify.py` an und reicht dessen Exit-Code durch.
 - Audit je Fall: `classify` schreibt `classify_decision`/`route_decision`/`model_call` mit `run_id holdout-<id>` in die Wegwerf-Kette.

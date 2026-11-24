@@ -21,6 +21,10 @@ if [ -z "$(git status --porcelain)" ]; then ok "Arbeitsbaum sauber"
 else warn "uncommittet: $(git status --porcelain | wc -l) Datei(en)"; fi
 printf '  HEAD: %s\n' "$(git log --oneline -1)"
 
+if [ -f docs/iteration-8/AUTONOM.md ]; then
+  printf '  Autonomie: docs/iteration-8/AUTONOM.md, Job taeglich 02:00 (tools/autonom.sh --status)\n'
+fi
+
 b "2. Umgebung"
 if "${SSH[@]}" true 2>/dev/null; then
   ok "VM erreichbar (:2223)"
@@ -61,7 +65,8 @@ todo "Klassifizierer: Preisliste/Vergabe mit Veroeffentlichungsmarker" "Kandidat
 todo "Holdout 14: unabhaengige Zweitlabels (echter Soll-Zustand)" "Einzellabel jetzt: docs/iteration-8/HOLDOUT14_ERSTELLUNG.md"
 
 b "4. Automatisch machbar (ohne dich)"
-todo "RSI-Runde 2 messen" "tools/rsi_loop.py --round; Bericht landet in docs/iteration-8/RSI_RUNDE_19.md"
+todo "Deploy-Stand gegen HEAD pruefen" "tools/autonom.sh --run; dann VM-Binary-Hash gegen frischen Build von HEAD vergleichen"
+todo "RSI-Runde nur bei anstehender Aenderung" "tools/rsi_loop.py --round; ohne Codeaenderung nur eine weitere Messung desselben Stands"
 
 b "Erledigt 2026-11-24"
 printf '  [x] Doku-Drift (Modelle, 10.0.2.100), Klassifizierer-Fence-Fix deployed\n'

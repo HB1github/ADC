@@ -61,10 +61,14 @@ done
 [ -n "$SHORT" ] && exit 0
 
 b "3. Deine Punkte (brauchen dich, nicht mich)"
+todo "Pilot waehlen: A Wissen, B Triage, C Rechnung, D Vertrag" "docs/iteration-8/USE_CASE_KATALOG.md - A ist heute ohne Fremdsystem messbar"
+todo "ADR-0032: eigener Harness statt Framework begruenden" "Kandidat in docs/iteration-8/RECHERCHE_ABGLEICH.md Abschnitt L6"
+
 todo "Klassifizierer: Preisliste/Vergabe mit Veroeffentlichungsmarker" "Kandidat in docs/iteration-8/RSI_RUNDE_18.md; 4 Fehler public->confidential, schwaecht eine Confidential-Regel"
 todo "Holdout 14: unabhaengige Zweitlabels (echter Soll-Zustand)" "Einzellabel jetzt: docs/iteration-8/HOLDOUT14_ERSTELLUNG.md"
 
 b "4. Automatisch machbar (ohne dich)"
+todo "Agentische Kennzahlen (Akzeptanz, Eskalation, Dauer) erfassen" "P2 in docs/iteration-8/RECHERCHE_ABGLEICH.md; additiv, kein neues Gate"
 todo "Deploy-Stand gegen HEAD pruefen" "tools/autonom.sh --run; dann VM-Binary-Hash gegen frischen Build von HEAD vergleichen"
 todo "RSI-Runde nur bei anstehender Aenderung" "tools/rsi_loop.py --round; ohne Codeaenderung nur eine weitere Messung desselben Stands"
 

@@ -665,6 +665,27 @@ fn supplier_audit_findings_are_confidential_by_rule() {
     }
 }
 
+/// ADR-0025: Bilanz/Quartalszahlen sind Restricted nur vor Veroeffentlichung;
+/// ein oeffentlich zugaenglicher Jahresabschluss bleibt Public.
+#[test]
+fn published_balance_sheet_is_public_but_unpublished_is_restricted() {
+    for t in [
+        "Unser Jahresabschluss 2025 ist im Bundesanzeiger veroeffentlicht, einschliesslich Bilanzsumme 1.240 EUR.",
+    ] {
+        assert_eq!(classify_rules(t).class, DataClass::Public, "{t}");
+    }
+    for t in [
+        "Bilanz 2025 vor Veroeffentlichung: Bilanzsumme 58.900 EUR, noch nicht veroeffentlicht.",
+        "Balance sheet before publication: total assets 1.2 million, embargo until Friday.",
+    ] {
+        assert!(classify_rules(t).class >= DataClass::Restricted, "{t}");
+    }
+    assert_eq!(
+        classify_rules("Bilanzentwurf 2025: Bilanzsumme 58.900 EUR, intern abgestimmt.").class,
+        DataClass::Confidential
+    );
+}
+
 #[test]
 fn cli_classify_rules_is_deterministic_and_needs_no_audit_db() {
     use std::io::Write;

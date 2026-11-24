@@ -62,12 +62,13 @@ todo "H6: Terminal-Token-Notfallweg abnehmen (optional)" "Passkey-Freigabe ist b
 
 b "4. Automatisch machbar (ohne dich)"
 todo "Holdout 14 versiegeln, sobald die Datei existiert" "tools/holdout-seal.sh <datei> --seal docs/iteration-8/HOLDOUT14_SEAL.md"
-todo "Doku-Sweep ueber weitere Iterationen (Modellnamen/Pfade)" "nur nicht-historische Stellen"
 
 b "Erledigt 2026-11-24"
 printf '  [x] Doku-Drift (Modelle, 10.0.2.100), Klassifizierer-Fence-Fix deployed\n'
 printf '  [x] H6 per Passkey abgenommen (h6-token-test, seq 591)\n'
 printf '  [x] ADR-0031 bestaetigt; 60-Min-Dauerlast fuer alle drei Modelle (0 Fehler)\n'
+printf '  [x] Transitive npm-Lizenzen aufgenommen (1413 Pakete, keine GPL im Pflichtbaum)\n'
+printf '  [x] Doku-Sweep: nur historische Stellen nennen alte Modelle (bewusst)\n'
 
 b "5. Wartet auf extern"
 todo "GitHub-CI auf main nachziehen" "Reset 2026-12-01 01:00 Berlin; dann: gh run list --branch main --limit 5"

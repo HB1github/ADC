@@ -14,32 +14,36 @@ Zeigt VM, Paperclip, Broker, Audit-Kette, Binary-Hash und ob die Dienste laufen.
 
 **Was geprüft wird:** dass ein Freigabe-Token, den du mit deinem Schlüssel im Terminal erzeugst, in der echten Instanz angenommen wird – genau einmal – und signiert in der Kette steht.
 
-**Ausgangslage (geprüft):**
+**Ausgangslage (geprüft 2026-11-24):**
 - `~/adc-secrets/hakan_approver.seed` existiert, und der daraus abgeleitete Public Key ist identisch mit `SECURITY/keys/hakan_approver.pub.hex` (Präfix `0e875a9876fccf37`).
 - Der Server prüft gegen `~/adc-wp1b/run/demo-approver.pub` – der Dateiname ist historisch, der Inhalt ist dein Approver-Key (gleiches Präfix).
-- Aktuell sind **0 HITL-Anfragen offen**. Ohne offene Anfrage gibt es nichts freizugeben, also Schritt 1 zuerst.
+- Offene HITL-Anfragen in der Produktivkette: `demo-1`, `demo-2` (Altlast aus Iteration 4, 21.11.) und `h6-token-test` (angelegt 2026-11-24, seq 588, `diff_hash sha256:8da2274e…`).
+- Korrektur zu einer früheren Fehlmeldung: ein Export mit `--limit 400` zeigt nur die letzten 400 Einträge; die Demo-Anfragen lagen außerhalb und wurden deshalb zunächst als „0 offen" gezählt. Für Bestandsaufnahmen `--limit 1000` verwenden.
 
-### 1.1 Test-Anfrage anlegen (einmalig, landet in der Produktivkette)
+### 1.1 Test-Anfrage anlegen
 
-Sag mir „Test-Anfrage anlegen", dann führe ich das aus, oder du machst es selbst:
+**Bereits erledigt** (2026-11-24, seq 588):
 
 ```bash
 ssh -i ~/.ssh/adc_vm_key -p 2223 deb@127.0.0.1 \
   '~/adc-wp1b/bin/adc-core hitl-request --db ~/adc-wp1b/run/audit.db \
-     --audit-key-file <(cat ~/adc-wp1b/run/audit.key) \
+     --audit-key-file ~/adc-wp1b/run/audit.key \
      --id h6-token-test --author agent:research \
      --action "H6-Test: Freigabe per Terminal-Token" \
      --class Restricted --tier T0 --policy "HITL, Token vom Approver" --risk low'
+# -> {"diff_hash":"sha256:8da2274ebc4de64af2739dccd1691eefd5fd4b452e59a0fda59f090d6c4eaf61","issue_id":"h6-token-test"}
 ```
 
-Ausgabe: `{"diff_hash":"sha256:…","issue_id":"h6-token-test"}`.
-Die Anfrage ist als Test markiert (`h6-token-test`) und bleibt in der Kette – Append-only, nicht löschbar, so wie die Demo-Anfragen aus Iteration 4.
+Nach `Aktualisieren` im Browser steht sie unter den offenen Anfragen (Klassifizierung: Risiko **niedrig**, Klasse Restricted, Tier T0).
+Die Anfrage bleibt in der Kette – Append-only, nicht löschbar, so wie `demo-1`/`demo-2` aus Iteration 4.
+
+**Aufräumen der Demo-Altlast (optional, ohne Token):** `demo-1` und `demo-2` sind aus Iteration 4 und blockieren nichts. In der Liste **Ablehnen …** mit Begründung „Demo aus Iteration 4, aufgeräumt" – Ablehnen senkt Risiko und braucht keinen Token. Löschen geht nicht (Kette), nur entscheiden.
 
 ### 1.2 Anfrage im Browser öffnen
 
 1. Tunnel, falls nicht offen: `ssh -i ~/.ssh/adc_vm_key -L 3100:localhost:3100 -p 2223 deb@127.0.0.1`
 2. `http://localhost:3100/ADC/adc-decisions` öffnen (nicht `127.0.0.1` – WebAuthn/Passkey braucht `localhost`, der Token-Weg funktioniert mit beidem).
-3. Die Anfrage `h6-token-test` steht oben (Risiko niedrig).
+3. **Aktualisieren** klicken. Es sollten drei offene Anfragen stehen: `demo-1` (hoch), `demo-2` (niedrig) und `h6-token-test` (niedrig).
 
 ### 1.3 Token erzeugen (dein Schlüssel, nur per stdin)
 

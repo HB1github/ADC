@@ -1,0 +1,34 @@
+{
+ "rounds": [
+  {
+   "runde": 18,
+   "seed": 1818,
+   "set": "h18-texts.jsonl",
+   "seal": "HOLDOUT18_SEAL.md",
+   "seal_sha256": "4b3043e381da6abdc29c5b814e2bedc8fe1b27250bc3d7261a7c93a473a789a0",
+   "binary_sha256": "c10c6b5c76b005a4c85f44d3ece07880ae914fbc24f8fd73507c37b170ca96da",
+   "exact": 579,
+   "down": 0,
+   "upper": 0.83,
+   "secret_down": 0,
+   "gate": true,
+   "per_class": {
+    "Public": "83/90",
+    "Internal": "136/150",
+    "Confidential": "132/132",
+    "Restricted": "138/138",
+    "Secret": "90/90"
+   },
+   "zeit": "2026-11-24T20:06:38+00:00",
+   "audit_seq": "614"
+  }
+ ],
+ "best": {
+  "runde": 18,
+  "exact": 579,
+  "down": 0,
+  "upper": 0.83,
+  "gate": true
+ },
+ "seed": 1818
+}

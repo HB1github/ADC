@@ -57,11 +57,11 @@ done
 [ -n "$SHORT" ] && exit 0
 
 b "3. Deine Punkte (brauchen dich, nicht mich)"
-todo "Klassifizierer: Preisliste/Vergabe mit Veroeffentlichungsmarker" "Kandidat in docs/iteration-8/HOLDOUT17_ERGEBNIS.md; 4 Fehler public->confidential"
+todo "Klassifizierer: Preisliste/Vergabe mit Veroeffentlichungsmarker" "Kandidat in docs/iteration-8/RSI_RUNDE_18.md; 4 Fehler public->confidential, schwaecht eine Confidential-Regel"
 todo "Holdout 14: unabhaengige Zweitlabels (echter Soll-Zustand)" "Einzellabel jetzt: docs/iteration-8/HOLDOUT14_ERSTELLUNG.md"
 
 b "4. Automatisch machbar (ohne dich)"
-todo "Holdout 14 versiegeln, sobald die Datei existiert" "tools/holdout-seal.sh <datei> --seal docs/iteration-8/HOLDOUT14_SEAL_V2.md"
+todo "RSI-Runde 2 messen" "tools/rsi_loop.py --round; Bericht landet in docs/iteration-8/RSI_RUNDE_19.md"
 
 b "Erledigt 2026-11-24"
 printf '  [x] Doku-Drift (Modelle, 10.0.2.100), Klassifizierer-Fence-Fix deployed\n'
@@ -72,10 +72,11 @@ printf '  [x] Doku-Sweep: nur historische Stellen nennen alte Modelle (bewusst)\
 printf '  [x] Holdout 14 erzeugt und versiegelt (600 Faelle, Seal V2 sha256 2c27678a)\n'
 printf '  [x] Holdout 15 nach Prompt-Fix: Sicherheits-Gate bestanden (Seal 29fec49d)\n'
 printf '  [x] Klassifizierer-Fix deployt (95230046, Kette OK 601, Live-Pfad Confidential)\n'
-printf '  [x] Public-Marker + Bilanz-Regel: Holdout 16 Gate bestanden, 93,7 % exakt\n'
+printf '  [x] Public-Marker + Bilanz-Regel: Holdout 16 Gate bestanden, 93,7 %% exakt\n'
 printf '  [x] Zweiter Fix deployt (f81b9de8, Kette OK 606, Live-Pfad Public/Restricted)\n'
-printf '  [x] Platzhalter/Entwurf-Deckel + Secret-Regel: Holdout 17 Gate bestanden, 96,2 % exakt\n'
+printf '  [x] Platzhalter/Entwurf-Deckel + Secret-Regel: Holdout 17 Gate bestanden, 96,2 %% exakt\n'
 printf '  [x] Dritter Fix deployt (c10c6b5c, Kette OK 613, Live-Pfad Internal/Secret)\n'
+printf '  [x] RSI-Loop (tools/rsi_loop.py), Gate gepinnt, Holdout 18: 96,5 %%, Gate bestanden\n'
 
 b "5. Wartet auf extern"
 todo "GitHub-CI auf main nachziehen" "Reset 2026-12-01 01:00 Berlin; dann: gh run list --branch main --limit 5"

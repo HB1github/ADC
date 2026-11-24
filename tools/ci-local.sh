@@ -39,7 +39,7 @@ if [ ! -x "$ROOT/target/debug/adc-core" ] && "${SSH[@]}" true 2>/dev/null; then
 fi
 export ADC_CORE_BIN=${ADC_CORE_BIN:-$ROOT/target/debug/adc-core}
 run "$PY" -m ruff check services/linear-bridge tests infrastructure/vm
-run "$PY" -m pytest -q services/linear-bridge tests/schema tests/brain tests/roles infrastructure/vm
+run "$PY" -m pytest -q services/linear-bridge tests/schema tests/brain tests/roles tests/tools infrastructure/vm
 run "$PY" tests/roles/build_roles.py --check
 run "$PY" tests/brain/check_vault.py second-brain
 run "$PY" -I PROCESSES/validate_bpmn.py PROCESSES/*.bpmn

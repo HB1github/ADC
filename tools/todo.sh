@@ -63,6 +63,7 @@ done
 b "3. Deine Punkte (brauchen dich, nicht mich)"
 todo "Pilot waehlen: A Wissen, B Triage, C Rechnung, D Vertrag" "docs/iteration-8/USE_CASE_KATALOG.md - A ist heute ohne Fremdsystem messbar"
 todo "ADR-0032 annehmen oder ablehnen (eigener Harness statt Framework)" "Entwurf: DECISIONS/ADR-0032-eigener-harness-statt-framework.md"
+todo "ADR-0033 annehmen oder ablehnen (Experience-Schicht als Plugin, A2UI-Katalog)" "Entwurf: DECISIONS/ADR-0033-experience-schicht-paperclip-a2ui.md, Prototyp: docs/iteration-8/prototyp/arbeitsflaeche.html"
 
 todo "Klassifizierer: Preisliste/Vergabe mit Veroeffentlichungsmarker" "Kandidat in docs/iteration-8/RSI_RUNDE_18.md; 4 Fehler public->confidential, schwaecht eine Confidential-Regel"
 todo "Holdout 14: unabhaengige Zweitlabels (echter Soll-Zustand)" "Einzellabel jetzt: docs/iteration-8/HOLDOUT14_ERSTELLUNG.md"

@@ -99,6 +99,11 @@ Den Seal-Nachtrag mit Übereinstimmungsquote und Zahl der Streitfälle füllen �
 
 ## 5. Wenn keine zweite Person verfügbar ist
 
+> **Ist-Stand 2026-11-24:** Es gibt keine zweite Person. Das Set wurde deshalb mit Vorlagen
+> erzeugt und einzeln gelabelt – siehe `HOLDOUT14_ERSTELLUNG.md` (Grenzen und Sichtprüfung).
+> Diese Variante ist die unten beschriebene Abschwächung, nicht der Soll-Zustand.
+
+
 Dann ist ein echtes Zwei-Personen-Holdout nicht möglich. Zwei ehrliche Auswege:
 
 1. **Gestaffelt labeln (Abschwächung):** 300 Fälle labeln, Datei wegschließen, mindestens einen Tag Pause, die restlichen 300 labeln, ohne die erste Datei zu öffnen. Das reduziert Erinnerungseffekte, ersetzt aber keine zweite Person – **muss im Seal stehen** („Einzellabel, gestaffelt, keine unabhängige Zweitmeinung").

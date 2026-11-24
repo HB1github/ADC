@@ -57,8 +57,8 @@ done
 [ -n "$SHORT" ] && exit 0
 
 b "3. Deine Punkte (brauchen dich, nicht mich)"
-todo "Holdout 14: 600 Texte in h14-texts.jsonl fuellen" "Geruest liegt bereit; tools/holdout14.py check zeigt den Fortschritt"
-todo "Holdout 14: zwei Labelings (h14-labels-A/B) anlegen" "danach tools/holdout-merge-labels.py; Ablauf: docs/iteration-8/HOLDOUT14_LABELING.md"
+todo "Holdout 14: 20 Faelle sichten (Soll-Klasse plausibel?)" "tools/holdout14.py sample h14-texts.jsonl --n 20"
+todo "Holdout 14: unabhaengige Zweitlabels (echter Soll-Zustand)" "Einzellabel jetzt: docs/iteration-8/HOLDOUT14_ERSTELLUNG.md"
 
 b "4. Automatisch machbar (ohne dich)"
 todo "Holdout 14 versiegeln, sobald die Datei existiert" "tools/holdout-seal.sh <datei> --seal docs/iteration-8/HOLDOUT14_SEAL.md"

@@ -3,6 +3,7 @@
 
   tools/holdout14.py scaffold [--out h14-texts.jsonl] [--n 600]   leeres Geruest mit ids
   tools/holdout14.py check h14-texts.jsonl [--labels]             Vollstaendigkeit/Quoten
+  tools/holdout14.py sample h14-texts.jsonl [--n 20] [--seed 1]   Stichprobe zur Sichtpruefung
 
 `scaffold` schreibt nur `{"id": "h14-001", "text": ""}` – Texte tippst du selbst.
 `check` prueft ohne `--labels` die Texte (alle gefuellt, ids eindeutig) und mit
@@ -14,6 +15,7 @@ Exit: 0 alles ok, 1 offene Punkte, 2 Formatfehler.
 import argparse
 import collections
 import json
+import random
 import sys
 from pathlib import Path
 
@@ -82,6 +84,19 @@ def check(a):
     print("\nOK – naechster Schritt: tools/holdout-merge-labels.py (zwei Labelings) bzw. tools/holdout-seal.sh")
 
 
+def sample(a):
+    rows = load(a.path)
+    r = random.Random(a.seed)
+    pick = r.sample(rows, min(a.n, len(rows)))
+    print(f"Stichprobe {len(pick)} von {len(rows)} (Soll-Klasse in eckigen Klammern):\n")
+    for row in sorted(pick, key=lambda x: x["id"]):
+        flag = " Grenzfall" if row.get("boundary") else ""
+        print(f"[{row['id']}] [{row.get('label', '?')}]{flag}")
+        print(f"    {row.get('text', '')}\n")
+    print("Bitte je Fall pruefen: passt die Klasse zu ADR-0025? Abweichungen notieren und "
+          "die Datei korrigieren, bevor der Seal-Nachtrag geschrieben wird.")
+
+
 def main():
     ap = argparse.ArgumentParser()
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -93,6 +108,11 @@ def main():
     c.add_argument("path")
     c.add_argument("--labels", action="store_true")
     c.set_defaults(fn=check)
+    sp = sub.add_parser("sample")
+    sp.add_argument("path")
+    sp.add_argument("--n", type=int, default=20)
+    sp.add_argument("--seed", type=int, default=1)
+    sp.set_defaults(fn=sample)
     a = ap.parse_args()
     a.fn(a)
 

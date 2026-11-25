@@ -16,6 +16,8 @@ import os
 import re
 import subprocess
 import sys
+import urllib.error
+import urllib.request
 from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
@@ -105,6 +107,41 @@ def clean_task_id(text: str, store: st.Store) -> str:
     raise AssistantError("task_id_not_assignable")
 
 
+# Was der Assistent wirklich kann - statisch, aus der Werkzeug-Registry, ohne Vault-Inhalt.
+# Metafragen ("was kannst du?") werden hiermit beantwortet, bevor klassifiziert wird: die
+# Antwort enthaelt keine Daten, und das Klassenmodell stufte genau diese kurzen Fragen
+# wiederholt als "model_uncertain" -> Restricted ein, sodass der Einstieg scheiterte.
+_CAN_DO = (
+    "Ich arbeite lesend im Second Brain und im Broker. Konkret:\n"
+    "- im Wissen suchen und Stellen lesen (Prozesse, Rollen, Produkte, Entscheidungen)\n"
+    "- Aufgaben anlegen, Schritte ausfuehren und den Stand halten (Fortsetzen, Abbrechen)\n"
+    "- Datenklasse bestimmen und Grenzen einhalten (Internal ist meine Standardgrenze)\n"
+    "- Agenten, Laeufe und Rollen anzeigen, Audit-Kette pruefen\n"
+    "- Themen fuer einen Menschen vorbereiten: Freigaben gibt es nur per Passkey oder Token, nie hier\n"
+    "Was ich nicht tue: freigeben, Secrets ausgeben, ohne Quellen antworten."
+)
+
+_CAPABILITY_PATTERNS = (
+    "was kannst du", "was koennen sie", "was kann ich hier", "was kann ich mit dir",
+    "welche aufgaben kannst du", "welche moeglichkeiten", "was ist hier moeglich",
+    "wie funktionierst du", "wofuer bist du da", "was machst du", "hilfe", "help",
+    "was weisst du ueber dich", "wer bist du",
+)
+
+
+def capability_question(msg: str) -> bool:
+    """Nur echte Metafragen. Bewusst eng: eine Sachfrage darf hier nicht haengenbleiben."""
+    f = " ".join(msg.lower().replace("\u00e4", "ae").replace("\u00f6", "oe")
+                 .replace("\u00fc", "ue").replace("\u00df", "ss").split())
+    f = f.strip(" ?!.")
+    if len(f) > 60:
+        return False
+    # "hilfe" allein oder als Kurzform; laengere Saetze mit "hilfe" sind Sachfragen.
+    if f in ("hilfe", "help"):
+        return True
+    return any(p in f for p in _CAPABILITY_PATTERNS if p not in ("hilfe", "help"))
+
+
 def say(
     store: st.Store,
     client: runner.McpClient | None,
@@ -128,6 +165,10 @@ def say(
     if leak.blocked:
         return Reply(ok=False, task_id=task_id, state=None, reason="secret_in_input",
                      text="Der Text enthaelt Zugangsdaten. Ich verarbeite ihn nicht und lege ihn nicht ab.")
+
+    if capability_question(msg):
+        return Reply(ok=True, task_id=None, state=None, cls="Public", class_reason="capability",
+                     text=_CAN_DO)
 
     try:
         cls, why = classify(msg)
@@ -210,11 +251,65 @@ def _run(
     needs = {"needs_model": "model", "hitl": "hitl"}.get(str(report.get("reason")), report.get("reason"))
     src = sources(found)
     reply_text = _reply_text(loaded, report, hits, needs, src)
+    if needs == "model" and found:
+        formulated = draft(f"Ziel des Auftrags: {loaded.goal}", found, loaded.cls)
+        if formulated:
+            # Der Entwurf ist ein Vorschlag, keine Freigabe; die Grundlage steht darunter.
+            reply_text = formulated + (f"\nQuellen: {'; '.join(src)}" if src else "")
     aborted = loaded.state == "aborted"
     return Reply(ok=not aborted, task_id=loaded.task_id, state=loaded.state, cls=loaded.cls,
                  class_reason=class_reason, needs=needs, hits=hits,
                  step=report.get("step"), text=reply_text, sources=src or None,
                  reason=loaded.abort_reason if aborted else report.get("reason"))
+
+
+_ALLOWED_OLLAMA = ("http://10.0.2.100:11434",)
+
+
+def draft(question: str, found: str, cls: str) -> str | None:
+    """Antwort aus den gefundenen Auszuegen formulieren, lokal und ohne Cloud.
+
+    Nur die Treffer sind die Grundlage; das Modell darf nichts hinzuerfinden. Reicht die
+    Grundlage nicht, sagt es das. Ist kein Modell konfiguriert oder schlaegt der Aufruf
+    fehl, gibt es `None` - der Aufrufer bleibt dann bei der ehrlichen Meldung statt zu raten.
+
+    Die Auszuege liegen bereits unter der Klassengrenze (sonst waere vorher abgebrochen).
+    Das Ergebnis laeuft durch die Ausgabe-Redaktion, damit ein schwaches Modell keine
+    Zugangsdaten aus den Notizen zurueckholt.
+    """
+    url = os.environ.get("ADC_OLLAMA_URL")
+    if not url or url.rstrip("/") not in _ALLOWED_OLLAMA:
+        return None
+    if not found.strip():
+        return None
+    model = os.environ.get("ADC_OLLAMA_MODEL", "gemma4:e4b")
+    prompt = (
+        "Du bist ein interner Assistent. Antworte NUR aus den Auszuegen unten. "
+        "Erfinde nichts; steht die Antwort nicht in den Auszuegen, sage genau das. "
+        "Antworte auf Deutsch, hoechstens fuenf Saetze, ohne Aufzaehlung, ohne Vorrede.\n\n"
+        f"Frage: {question}\n\nAuszuege:\n{found[:6000]}\n\nAntwort:"
+    )
+    body = json.dumps({
+        "model": model, "prompt": prompt, "stream": False,
+        # gemma4:e4b denkt erst: mit zu wenig num_predict bleibt `response` leer
+        # (done_reason "length") und das Denken steht in einem eigenen Feld. 512 gibt Luft.
+        "options": {"num_predict": 512, "temperature": 0.1, "seed": 0},
+    }).encode("utf-8")
+    try:
+        req = urllib.request.Request(
+            url.rstrip("/") + "/api/generate", data=body,
+            headers={"Content-Type": "application/json"}, method="POST")
+        with urllib.request.urlopen(req, timeout=90) as resp:
+            data = json.loads(resp.read().decode("utf-8", "replace"))
+    except (urllib.error.URLError, OSError, ValueError, TimeoutError):
+        return None
+    text = " ".join(str(data.get("response", "")).split())
+    if not text:
+        return None  # nur Denken, keine Antwort: lieber schweigen als raten
+    r = redact.redact(text)
+    if r.blocked:
+        return None
+    return text
 
 
 def _reply_text(

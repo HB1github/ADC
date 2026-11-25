@@ -122,7 +122,23 @@ die Kette ab der Aktion. Die Abnahme „30 gesprochene Aufgaben" bleibt offen. F
 Redaktion sperrt die **ganze** Antwort (bewusst), und Transkripte werden weiterhin nicht persistiert –
 die 30-Tage-Frist greift erst, wenn sie abgelegt werden.
 
-## 7. Nächster Schritt
+## 7. Was der Assistent kann und wo die Freigaben sind
+
+**Fähigkeitsfragen** („Was kannst Du für mich tun?", „Hilfe") werden vor der Klassifizierung aus
+einer statischen, datenfreien Liste beantwortet — vorher hat das Klassenmodell genau diese kurzen
+Fragen als unsicher eingestuft und der Assistent wies sie mit `class_exceeds_role` ab.
+
+**Antworten aus Treffern** formuliert jetzt das lokale Modell (`ADC_OLLAMA_URL`, nur
+`http://10.0.2.100:11434`). Es darf nichts hinzuerfinden: reicht die Grundlage nicht, sagt es das
+ehrlich. Steht ein Secret im Ergebnis, wird geschwiegen statt vorgelesen.
+
+**Wo die Freigaben sind:** eigene Seite **ADC Freigaben** unter
+`http://localhost:3100/ADC/adc-board` (Menü „ADC Freigaben"). Dort liegen drei Spalten (Offen,
+Freigabe, Ablehnung); Ziehen ist nur ein Vorschlag und öffnet die Passkey-Bestätigung. Ist die
+Audit-Kette nicht verifiziert, ist das Board gesperrt. Derzeit ist die Liste **leer**, weil keine
+Entscheidung offen ist (Stand: Kette verifiziert, 20.932 Einträge).
+
+## 8. Nächster Schritt
 
 Aufnahme-Knopf in `/adc-chat` (Push-to-talk): Browser nimmt auf, schickt `webm/opus` an einen
 lokalen Endpunkt, der `voice.py` aufruft; Antwort geht durch die Redaktion und wird auf Wunsch

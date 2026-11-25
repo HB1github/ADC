@@ -220,3 +220,61 @@ def test_fertige_aufgabe_wird_nicht_fortgesetzt(tmp_path):
     store.save(t)
     second = asst.say(store, FakeClient(), "Rollenmodell Broker", classify=classify_ok, max_class="Confidential")
     assert second.task_id != first.task_id
+
+
+# -- Metafragen und Entwurf -------------------------------------------------
+
+def test_metafrage_wird_ohne_klassifizierung_beantwortet():
+    """Die haeufigste erste Frage darf nicht an der Klassengrenze scheitern."""
+    import tempfile
+
+    store = st.Store(tempfile.mkdtemp())
+
+    def classify_darf_nicht_laufen(_text):
+        raise AssertionError("Metafrage haette nicht klassifiziert werden duerfen")
+
+    r = asst.say(store, None, "Was kannst Du für mich tun?", classify=classify_darf_nicht_laufen,
+                 max_class="Internal")
+    assert r.ok and r.cls == "Public" and r.class_reason == "capability"
+    assert "Second Brain" in r.text and "Passkey" in r.text
+
+
+def test_metafrage_erkennt_kurzformen_aber_keine_sachfrage():
+    assert asst.capability_question("Hilfe")
+    assert asst.capability_question("Wie funktionierst du?")
+    assert not asst.capability_question("Kannst du mir bei der Rechnung helfen?")
+    assert not asst.capability_question("Was steht im Rollenmodell zum Broker?")
+    assert not asst.capability_question("Was kannst du " + "x " * 40)
+
+
+def test_entwurf_bleibt_aus_ohne_konfiguration(monkeypatch):
+    monkeypatch.delenv("ADC_OLLAMA_URL", raising=False)
+    assert asst.draft("Frage", "Auszug", "Internal") is None
+
+
+def test_entwurf_lehnt_fremden_endpunkt_ab(monkeypatch):
+    monkeypatch.setenv("ADC_OLLAMA_URL", "http://example.com:11434")
+    assert asst.draft("Frage", "Auszug", "Internal") is None
+
+
+def test_entwurf_ohne_auszuege_ist_leer(monkeypatch):
+    monkeypatch.setenv("ADC_OLLAMA_URL", "http://10.0.2.100:11434")
+    assert asst.draft("Frage", "   ", "Internal") is None
+
+
+def test_entwurf_schweigt_bei_secret_im_ergebnis(monkeypatch):
+    """Ein schwaches Modell darf keine Zugangsdaten aus den Notizen zurueckholen."""
+    monkeypatch.setenv("ADC_OLLAMA_URL", "http://10.0.2.100:11434")
+
+    class FakeResp:
+        def read(self):
+            return b'{"response": "Das Passwort ist Nebelkraehe-42."}'
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *a):
+            return False
+
+    monkeypatch.setattr(asst.urllib.request, "urlopen", lambda *a, **k: FakeResp())
+    assert asst.draft("Frage", "Auszug", "Internal") is None

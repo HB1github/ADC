@@ -28,6 +28,7 @@ type Cfg = {
   assistantScript?: string; assistantRole?: string; assistantMaxClass?: string; sessionsDir?: string;
   brainSocket?: string; rolesFile?: string; toolsFile?: string; pythonBin?: string;
   voiceScript?: string; voicePython?: string; whisperModel?: string; piperVoice?: string;
+  ollamaUrl?: string; ollamaModel?: string;
 };
 
 /** adc-core aufrufen; liefert Erfolg + Ausgabe (stdout) bzw. Fehlertext (stderr). */
@@ -273,6 +274,9 @@ const plugin = definePlugin({
       set("ADC_AUDIT_KEY_FILE", cfg.auditKeyFile);
       set("ADC_CORE_BIN", cfg.coreBin);
       set("ADC_MCP_RUN_ID", `chat-${String(actx.actor.userId ?? "board").slice(0, 24)}-${Date.now()}`);
+      // Entwurf: lokales Modell, nur die Allowlist-Adresse (ADR-0034: keine Cloud).
+      set("ADC_OLLAMA_URL", cfg.ollamaUrl || "http://10.0.2.100:11434");
+      set("ADC_OLLAMA_MODEL", cfg.ollamaModel || "gemma4:e4b");
       try {
         const out = execFileSync(cfg.pythonBin || "python3", [cfg.assistantScript, "say"], {
           encoding: "utf8", timeout: 180000, stdio: ["pipe", "pipe", "pipe"], env,

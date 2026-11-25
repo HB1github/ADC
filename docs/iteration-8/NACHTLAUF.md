@@ -288,3 +288,14 @@ FERTIG
   `http://localhost:3100` = HTTP 200. Wichtig: `localhost`, nicht `127.0.0.1`, weil `passkeyOrigin`
   auf `http://localhost:3100` gebunden ist (WebAuthn). GEBRAUCHSANWEISUNG und `todo.sh` entsprechend
   korrigiert.
+- 21:05 **Zwei Luecken im Assistenten geschlossen, beide live belegt.** (1) Metafragen ("Was kannst
+  Du fuer mich tun?", "Hilfe") scheiterten an der eigenen Klassengrenze: das Klassenmodell stufte
+  die kurzen Fragen als `model_uncertain` -> Restricted ein, der Assistent wies die haeufigste
+  erste Frage ab. Jetzt werden sie **vor** der Klassifizierung deterministisch aus einer statischen,
+  datenfreien Faehigkeitsliste beantwortet (`capability_question`, bewusst eng - "Kannst du mir bei
+  der Rechnung helfen?" bleibt Sachfrage). (2) Antworten endeten bei "Entwurf braucht das Modell".
+  `draft()` formuliert jetzt aus den Treffern ueber das **lokale** Modell (Allowlist nur
+  `http://10.0.2.100:11434`), erfindet nichts, sagt bei duenner Grundlage genau das und laeuft durch
+  die Ausgabe-Redaktion (Secret im Ergebnis -> schweigen). Befund: `gemma4:e4b` denkt erst, mit
+  `num_predict` 64 bleibt `response` leer (`done_reason: length`) - deshalb 512. Live: Metafrage
+  `cls Public`, Sachfrage `Internal`, 11 Treffer, Antwort + Quellen. 26 Tests gruen, `ruff` sauber.

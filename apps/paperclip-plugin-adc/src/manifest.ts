@@ -33,6 +33,8 @@ const manifest: PaperclipPluginManifestV1 = {
       rolesFile: { type: "string", title: "Rollen-Datei (Pfad)" },
       toolsFile: { type: "string", title: "Werkzeug-Registry (Pfad)", description: "AGENTS/tools.json; ohne Datei verweigert der Assistent jede Suche." },
       pythonBin: { type: "string", title: "Python-Binary", default: "python3" },
+      ollamaUrl: { type: "string", title: "Modell-Endpunkt (Ollama)", description: "Nur die Allowlist-Adresse http://10.0.2.100:11434. Leer = Standard. Kein Cloud-Endpunkt.", default: "http://10.0.2.100:11434" },
+      ollamaModel: { type: "string", title: "Modell fuer Entwuerfe", description: "Lokales Modell fuer Antworten aus Treffern. Leer = gemma4:e4b.", default: "gemma4:e4b" },
       voiceScript: { type: "string", title: "Sprach-Skript (Pfad)", description: "Pfad zu tools/voice.py in der VM. Leer = Sprachkanal aus (Text bleibt nutzbar)." },
       voicePython: { type: "string", title: "Python fuer Sprache (Pfad)", description: "Interpreter mit faster-whisper und piper-tts, z. B. ~/adc-wp1b/venv-voice/bin/python.", default: "python3" },
       whisperModel: { type: "string", title: "Whisper-Modell (Verzeichnis)", description: "Lokales faster-whisper-Modell. Leer = Standard des Skripts (whisper-small)." },

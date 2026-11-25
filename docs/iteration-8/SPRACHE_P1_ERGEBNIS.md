@@ -68,7 +68,32 @@ in diesem Schritt gelöst.
    (die Chat-Seite hält die Sitzung im Speicher). Die Frist greift, sobald Transkripte abgelegt
    werden — das ist der nächste Schritt und braucht dieselbe Sorgfalt wie die Audit-Kette.
 
-## 5. Nächster Schritt
+## 5. Selbst testen
+
+```bash
+cd ~/Dokumente/ADC
+bash tools/voice-test.sh geraete                       # Geräte + Pegel (2 s, bitte sprechen)
+bash tools/voice-test.sh sag "Bitte prüfe die Rechnung von Nordwind."   # vorlesen
+bash tools/voice-test.sh hoer 6                         # 6 s aufnehmen und erkennen
+bash tools/voice-test.sh klassifiziere "Text"           # nur die Klasse
+bash tools/voice-test.sh runde 8                        # alles zusammen
+bash tools/voice-test.sh datei ~/Aufnahmen/test.webm    # vorhandene Datei
+```
+
+Rechenlast liegt in der VM, Aufnahme und Wiedergabe auf dem Host (die VM hat kein Audiogerät).
+Audio wird nur durchgereicht und sofort gelöscht.
+
+**Befund beim ersten Test:** das Standardmikrofon (Logitech BRIO über PipeWire) liefert im
+Leerlauf Pegel 29–63 von 32767, also fast Stille — stilles Mikrofon oder falsches Gerät. `voice-test.sh`
+warnt jetzt ausdrücklich, statt das als „keine Sprache erkannt" zu verstecken. `hw:CARD=BRIO,DEV=0`
+scheitert, solange PipeWire das Gerät hält; das Standardgerät bzw. `ADC_MIC=plughw:CARD=PCH,DEV=0`
+ist der richtige Weg.
+
+Belegt mit echten Aufrufen: `sag` (TTS 0,17 s), `datei` (3,2 s Audio → „Der Betrag liegt bei
+24.000 € netto."), `klassifiziere` („Internal", `internal_confirmed`), Sperre („Passwort …" →
+`blocked: true`, vorgelesen wird nur der Sperrhinweis).
+
+## 6. Nächster Schritt
 
 Aufnahme-Knopf in `/adc-chat` (Push-to-talk): Browser nimmt auf, schickt `webm/opus` an einen
 lokalen Endpunkt, der `voice.py` aufruft; Antwort geht durch die Redaktion und wird auf Wunsch

@@ -268,3 +268,9 @@ FERTIG
   **WER 7,0 %** auf 20 Dummy-Fachsaetzen (Ziel ≤ 12 %), Secrets werden nicht vorgelesen.
   **Grenzen:** Roundtrip statt Mikrofon (Abnahme "30 gesprochene Aufgaben" offen), "Konten" wurde
   als "Kunden" erkannt, Eigennamen schwach. Doku: [SPRACHE_P1_ERGEBNIS.md](SPRACHE_P1_ERGEBNIS.md).
+- 18:55 Sprachprobe fuer den Nutzer gebaut: `tools/voice-test.sh` (sag/hoer/datei/klassifiziere/
+  runde/geraete) + `tools/adc-classify-one.py`. Rechnen in der VM, Aufnahme/Wiedergabe auf dem Host
+  (VM ohne Audiogeraet), Audio wird nur durchgereicht. Belegt: TTS, STT aus Datei, Klasse
+  ("Internal"), Secret-Sperre (`blocked: true`). Befund: Standardmikrofon (BRIO ueber PipeWire) im
+  Leerlauf Pegel 29-63/32767 = fast Stille; das Skript warnt jetzt statt "keine Sprache erkannt" zu
+  melden, und Fehlercodes werden durchgereicht (vorher wirkte ein Fehler wie Erfolg).

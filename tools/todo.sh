@@ -99,6 +99,7 @@ printf '  [x] Rollenfragen an den Assistenten: Holdout 22 Gate bestanden, 98,5 %
 printf '  [x] Deploy 4fbb56ccc8fd0fc9, Kette OK 15398, Live Rollenfrage Internal mit Quellen\n'
 printf '  [x] ADR-0025 geschaerft (A Public, B Restricted): Regel, Generator, Prompt, Praezisionsprobe 479 Aenderungen ohne Public/Internal-Treffer\\n'
 printf '  [x] Holdout 23 verworfen (92,5 %%, Prompt-Uebergeneralisierung), Holdout 24 97,8 %% nach Fix\\n'
+printf '  [x] Sprachprobe fuer den Nutzer: tools/voice-test.sh (sag/hoer/datei/runde/geraete), live belegt\\n'
 printf '  [x] P1 Sprache lokal: faster-whisper + Piper offline in der VM, WER 7,0 %% (Ziel 12 %%), Secrets gesperrt\\n'
 printf '  [x] Holdout 26 Gate bestanden, 100,0 %% (600/600), Deploy fc5d3a55bb4c0521, Kette OK 20789\\n'
 printf '  [x] Holdout 25 Gate bestanden, 99,3 %% (596/600), Deploy 4c8941170d006d01, Kette OK 20748\\n'

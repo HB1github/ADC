@@ -1,5 +1,7 @@
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { definePlugin, runWorker } from "@paperclipai/plugin-sdk";
 import { capabilities, denyReason, ids, roleOf, type Action } from "./humanroles.js";
@@ -10,6 +12,14 @@ type Export = { verify: { ok: boolean; entries: number; anchors: number | null; 
 
 const str = (v: unknown) => (typeof v === "string" ? v : null);
 
+/** Aus einem fehlgeschlagenen Aufruf nur die sprechende Zeile ziehen, nie einen Traceback. */
+function voiceError(e: any): string {
+  const raw = String(e?.stderr ?? "") + "\n" + String(e?.stdout ?? "");
+  const line = raw.split("\n").map((x) => x.trim()).reverse()
+    .find((x) => x.startsWith("FEHLER:") || x.startsWith("Spracherkennung") || x.startsWith("Sprachausgabe"));
+  return (line || String(e?.message ?? e)).replace(/^FEHLER:\s*/, "").slice(0, 200);
+}
+
 /** Nur lesend: ruft `adc-core audit-export` auf (verify + letzte Eintraege), nie Schreibzugriff auf die Kette. */
 type Cfg = {
   auditDb?: string; pubkeyFile?: string; anchorsFile?: string; coreBin?: string;
@@ -17,6 +27,7 @@ type Cfg = {
   brainIndex?: string; operatorUserIds?: string; passkeyRpId?: string; passkeyOrigin?: string; passkeyAllowReplace?: string;
   assistantScript?: string; assistantRole?: string; assistantMaxClass?: string; sessionsDir?: string;
   brainSocket?: string; rolesFile?: string; toolsFile?: string; pythonBin?: string;
+  voiceScript?: string; voicePython?: string; whisperModel?: string; piperVoice?: string;
 };
 
 /** adc-core aufrufen; liefert Erfolg + Ausgabe (stdout) bzw. Fehlertext (stderr). */
@@ -276,6 +287,62 @@ const plugin = definePlugin({
         } catch {
           return { ok: false, message: `Assistent nicht erreichbar: ${detail.slice(0, 200)}`, reason: "assistant_failed" };
         }
+      }
+    });
+    // Sprache (ADR-0034, P1): der Kanal rechnet lokal und endet vor jeder Freigabe.
+    // Audio wird nach dem Transkript geloescht; Rollenpruefung ist dieselbe wie beim Chat.
+    ctx.actions.register("voice-transcribe", async (params, actx) => {
+      const cfg = await config(String((actx as any)?.companyId ?? ""));
+      const denied = guard(cfg, actx, "voice");
+      if (denied) return { ok: false, message: denied, reason: denied };
+      if (!cfg.voiceScript) return { ok: false, message: "Plugin-Konfiguration: voiceScript fehlt", reason: "unconfigured" };
+      const audio = String(params.audio ?? "");
+      if (!audio) return { ok: false, message: "kein Audio", reason: "empty" };
+      // Grenze gegen versehentliche Riesen-Uploads: 8 MB base64 ≈ 6 MB Audio ≈ 2 Minuten Opus.
+      if (audio.length > 8_000_000) return { ok: false, message: "Audio zu gross (max. 2 Minuten)", reason: "too_large" };
+      const ext = String(params.ext ?? "webm").replace(/[^a-z0-9]/gi, "").slice(0, 5) || "webm";
+      const dir = mkdtempSync(join(tmpdir(), "adc-voice-"));
+      const file = join(dir, `in.${ext}`);
+      try {
+        writeFileSync(file, Buffer.from(audio, "base64"));
+        const env: Record<string, string> = {};
+        for (const [k, v] of Object.entries(process.env)) if (v !== undefined) env[k] = v;
+        if (cfg.whisperModel) env.ADC_WHISPER_MODEL = cfg.whisperModel;
+        const out = execFileSync(cfg.voicePython || "python3", [cfg.voiceScript, "stt", file],
+          { encoding: "utf8", timeout: 180000, stdio: ["ignore", "pipe", "pipe"], env });
+        const parsed = JSON.parse(out.trim().split("\n").pop() || "{}");
+        return { ok: true, ...parsed };
+      } catch (e: any) {
+        return { ok: false, message: `Spracherkennung fehlgeschlagen: ${voiceError(e)}`, reason: "stt_failed" };
+      } finally {
+        // Audio ist nach dem Transkript nicht mehr noetig (ADR-0034: Audio verwerfen).
+        rmSync(dir, { recursive: true, force: true });
+      }
+    });
+    /** Antwort vorlesen. Der Text kommt schon redigiert aus `assistant.py`; gesperrte Antworten werden als solche gesprochen. */
+    ctx.actions.register("voice-say", async (params, actx) => {
+      const cfg = await config(String((actx as any)?.companyId ?? ""));
+      const denied = guard(cfg, actx, "voice");
+      if (denied) return { ok: false, message: denied, reason: denied };
+      if (!cfg.voiceScript) return { ok: false, message: "Plugin-Konfiguration: voiceScript fehlt", reason: "unconfigured" };
+      const text = String(params.text ?? "").slice(0, 4000);
+      if (!text.trim()) return { ok: false, message: "leerer Text", reason: "empty" };
+      const dir = mkdtempSync(join(tmpdir(), "adc-tts-"));
+      const file = join(dir, "out.wav");
+      try {
+        const env: Record<string, string> = {};
+        for (const [k, v] of Object.entries(process.env)) if (v !== undefined) env[k] = v;
+        if (cfg.piperVoice) env.ADC_PIPER_VOICE = cfg.piperVoice;
+        const out = execFileSync(cfg.voicePython || "python3", [cfg.voiceScript, "tts", "--text", text, "--out", file],
+          { encoding: "utf8", timeout: 120000, stdio: ["ignore", "pipe", "pipe"], env });
+        // blocked=true: voice.py hat die Antwort gesperrt und spricht nur den Sperrhinweis.
+        const meta = JSON.parse(out.trim().split("\n").pop() || "{}");
+        const bytes = readFileSync(file);
+        return { ok: true, audio: bytes.toString("base64"), mime: "audio/wav", blocked: !!meta.blocked };
+      } catch (e: any) {
+        return { ok: false, message: `Sprachausgabe fehlgeschlagen: ${voiceError(e)}`, reason: "tts_failed" };
+      } finally {
+        rmSync(dir, { recursive: true, force: true });
       }
     });
     ctx.data.register("chat-tasks", async (params) => {

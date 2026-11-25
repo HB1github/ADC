@@ -88,7 +88,7 @@ def _wav_seconds(path: Path) -> float:
     try:
         with wave.open(str(path), "rb") as w:
             return w.getnframes() / float(w.getframerate() or 1)
-    except (wave.Error, OSError):
+    except (wave.Error, OSError, EOFError):  # kein gueltiges WAV: Dauer unbekannt, das prueft der Dekoder
         return 0.0
 
 
@@ -108,7 +108,10 @@ def transcribe(path: str | Path, model_dir: str | None = None, language: str = "
 
     model = WhisperModel(model_dir or DEFAULT_MODEL, device="cpu", compute_type="int8",
                          local_files_only=True)
-    segments, _info = model.transcribe(str(p), language=language, beam_size=5, vad_filter=True)
+    try:
+        segments, _info = model.transcribe(str(p), language=language, beam_size=5, vad_filter=True)
+    except Exception as exc:  # dekodiert oder liest das Format nicht
+        raise VoiceError(f"Audio nicht lesbar ({type(exc).__name__}); bitte WAV/WebM/OGG pruefen") from exc
     parts = [s.text.strip() for s in segments]
     raw = " ".join(x for x in parts if x)
     text = prepare(raw)

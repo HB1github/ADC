@@ -254,3 +254,11 @@ STT 1,1 s fuer 5,5 s Audio. Offen und dokumentiert: "Konten" wurde als "Kunden" 
 Abnahme "30 gesprochene Aufgaben" ist nicht erfuellt. Details:
 [SPRACHE_P1_ERGEBNIS.md](SPRACHE_P1_ERGEBNIS.md). Naechster Schritt: Push-to-talk in `/adc-chat`
 ueber **einen** Weg (Rollen-/Klassengrenze nicht umgehen).
+### 11.3 Push-to-talk (2026-11-25)
+
+`/adc-chat` hat jetzt einen Halte-Knopf: Browser nimmt webm/opus auf, `voice-transcribe` erkennt in
+der VM, das Transkript geht als Text durch **dieselbe** Aktion `chat` (Rollen, Klassen, Audit
+unveraendert). `voice-say` liest auf Wunsch vor und meldet `blocked`, wenn die Redaktion gesperrt hat.
+Belegt per Plugin-API (harmlos, Secret gesperrt, echtes WAV, kaputtes Audio, 9-MB-Grenze), Seite 200,
+Health ready. Offen: Mikrofon-Test im Browser (nicht automatisiert) und die Abnahme "30 gesprochene
+Aufgaben".

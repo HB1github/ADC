@@ -93,7 +93,36 @@ Belegt mit echten Aufrufen: `sag` (TTS 0,17 s), `datei` (3,2 s Audio → „Der 
 24.000 € netto."), `klassifiziere` („Internal", `internal_confirmed`), Sperre („Passwort …" →
 `blocked: true`, vorgelesen wird nur der Sperrhinweis).
 
-## 6. Nächster Schritt
+## 6. Push-to-talk in `/adc-chat` (2026-11-25)
+
+Gebaut, deployt und über die Plugin-API belegt:
+
+| Teil | Umsetzung |
+|---|---|
+| Aufnahme | Browser, `MediaRecorder` (webm/opus, Fallback ogg), **nur solange die Taste gedrückt ist**; loslassen sendet |
+| Weg | Transkript geht als Text in die **bestehende** Aktion `chat` – gleiche Rollenprüfung (`voice` = Mindestrolle viewer), gleiche Klassengrenze, gleiches Audit. Kein zweiter Weg. |
+| Aktion `voice-transcribe` | base64 → temporäre Datei → `voice.py stt` → Audio im `finally` gelöscht; Grenze 8 MB (≈ 2 Minuten) gegen Riesen-Uploads |
+| Aktion `voice-say` | Text → `voice.py tts`; `blocked` wird an die Seite zurückgegeben, WAV nur im Speicher |
+| Vorlesen | Schalter „Antwort vorlesen" (Standard an), Browser spielt das WAV; Autoplay-Sperre ist kein Fehler |
+| Konfiguration | `voiceScript`, `voicePython`, `whisperModel`, `piperVoice` im Plugin-Config (VM-Pfade) |
+
+Belegt über `POST /api/plugins/<id>/actions/...` in der VM:
+
+| Prüfung | Ergebnis |
+|---|---|
+| `voice-say` harmlos | `ok true`, `blocked false` |
+| `voice-say` mit Passwort | `ok true`, **`blocked true`** – gesprochen wird nur der Sperrhinweis |
+| `voice-transcribe` echtes WAV | „Bitte präufe die Rechnung von NordwindLogistik, Zahlungsziel 30 Tage." (4,35 s) |
+| kaputtes Audio | klare Meldung „Audio nicht lesbar (InvalidDataError)", **kein Traceback** mehr zum Nutzer |
+| 9 MB base64 | „Audio zu gross (max. 2 Minuten)" |
+| Seite + Plugin | `/adc-chat` 200, Health `ready/healthy`, `chat.js` enthält `voice-transcribe` |
+
+Grenzen: Der Mikrofon-Test im Browser ist **nicht** automatisiert (Login/Passwort nicht im Repo); belegt ist
+die Kette ab der Aktion. Die Abnahme „30 gesprochene Aufgaben" bleibt offen. Ferner: Ein Treffer der
+Redaktion sperrt die **ganze** Antwort (bewusst), und Transkripte werden weiterhin nicht persistiert –
+die 30-Tage-Frist greift erst, wenn sie abgelegt werden.
+
+## 7. Nächster Schritt
 
 Aufnahme-Knopf in `/adc-chat` (Push-to-talk): Browser nimmt auf, schickt `webm/opus` an einen
 lokalen Endpunkt, der `voice.py` aufruft; Antwort geht durch die Redaktion und wird auf Wunsch

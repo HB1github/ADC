@@ -274,3 +274,11 @@ FERTIG
   ("Internal"), Secret-Sperre (`blocked: true`). Befund: Standardmikrofon (BRIO ueber PipeWire) im
   Leerlauf Pegel 29-63/32767 = fast Stille; das Skript warnt jetzt statt "keine Sprache erkannt" zu
   melden, und Fehlercodes werden durchgereicht (vorher wirkte ein Fehler wie Erfolg).
+- 19:30 **Push-to-talk in `/adc-chat`** gebaut und live geladen: Halte-Knopf (MediaRecorder
+  webm/opus), `voice-transcribe` (base64 -> temporaere Datei -> `voice.py stt`, Audio im `finally`
+  geloescht, 8-MB-Grenze) und `voice-say` (Redaktion, `blocked` an die Seite). Das Transkript geht als
+  Text durch **dieselbe** Aktion `chat` - Rollen (`voice` = viewer), Klassen und Audit bleiben
+  identisch. Belegt per Plugin-API: harmlos `blocked false`, Passwort `blocked true` (nur
+  Sperrhinweis gesprochen), echtes WAV erkannt, kaputtes Audio klare Meldung statt Traceback,
+  9 MB abgelehnt; `/adc-chat` 200, Health ready/healthy. Konfiguration um `voiceScript`,
+  `voicePython`, `whisperModel`, `piperVoice` ergaenzt. Offen: Mikrofon-Test im Browser.

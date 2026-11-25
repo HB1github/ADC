@@ -3,12 +3,17 @@ import { useHostContext, useHostNavigation, usePluginAction, usePluginData, type
 import { ClassBadge as Badge, btn } from "./index.js";
 
 /**
- * Chat-Assistent (P0.5, ADR-0034): Text zuerst, Sprache kommt spaeter.
+ * Chat-Assistent (P0.5/P1, ADR-0034): Text zuerst, Sprache als Push-to-talk.
  *
  * Die Seite rechnet nicht selbst. Sie schickt die Nachricht an die Aktion `chat`, die in der VM
  * klassifiziert (adc-core) und die erlaubten Schritte ueber den read-only MCP-Server ausfuehrt.
  * Antworten sind ehrlich: was ein Modell oder einen Menschen braucht, steht als "offen" da statt
  * als erfundene Antwort. Ohne gueltige Audit-Kette ist der Assistent gesperrt (fail-closed).
+ *
+ * Sprache (P1): Das Mikrofon nimmt nur waehrend des Drueckens auf. Das Transkript geht als Text in
+ * **denselben** Weg wie getippte Nachrichten (Aktion `chat`), damit Klassengrenze, Rollenpruefung
+ * und Audit identisch sind; Audio wird nach dem Transkript verworfen. Vorlesen laeuft ueber
+ * `voice-say`, das die Redaktion aus P0.3 nutzt - gesperrte Antworten werden als Sperre gesprochen.
  */
 
 type TaskRow = {
@@ -38,28 +43,110 @@ export function AdcChatPage() {
   const ctx = useHostContext();
   const tasks = usePluginData<{ tasks: TaskRow[] }>("chat-tasks", {});
   const chat = usePluginAction("chat");
+  const transcribe = usePluginAction("voice-transcribe");
+  const say = usePluginAction("voice-say");
   const [msgs, setMsgs] = useState<Msg[]>([]);
   const [text, setText] = useState("");
   const [task, setTask] = useState<TaskRow | null>(null);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
+  const [readAloud, setReadAloud] = useState(true);
+  const [recording, setRecording] = useState(false);
+  const [voiceBusy, setVoiceBusy] = useState(false);
   const end = useRef<HTMLDivElement | null>(null);
   // "Neue Aufgabe" ist eine Entscheidung des Menschen: danach wird auch bei gleichem Wortlaut
   // nicht die alte Aufgabe fortgesetzt. Ohne sie setzt der Assistent eine offene Dublette fort.
   const forceNew = useRef(false);
+  const rec = useRef<MediaRecorder | null>(null);
+  const chunks = useRef<Blob[]>([]);
+  const audio = useRef<HTMLAudioElement | null>(null);
 
   useEffect(() => { end.current?.scrollIntoView({ block: "end" }); }, [msgs, busy]);
 
-  async function send() {
-    const t = text.trim();
+  /** Antwort vorlesen; gesperrte Antworten kommen als Sperrhinweis zurueck. */
+  async function speak(t: string) {
+    try {
+      const r = (await say({ text: t, userId: ctx.userId })) as
+        { ok: boolean; audio?: string; message?: string; blocked?: boolean };
+      if (!r?.ok || !r.audio) return;
+      if (r.blocked) setNotice("Diese Antwort enthaelt Daten, die nicht vorgelesen werden \u2013 gesprochen wird nur der Hinweis.");
+      audio.current?.pause();
+      const a = new Audio(`data:audio/wav;base64,${r.audio}`);
+      audio.current = a;
+      await a.play().catch(() => { /* Autoplay-Sperre des Browsers: Text bleibt lesbar */ });
+    } catch { /* Vorlesen ist Komfort, nie Bedingung */ }
+  }
+
+  /** Push-to-talk: Aufnahme startet beim Druecken, endet beim Loslassen. */
+  async function startRecording() {
+    if (recording || busy || voiceBusy) return;
+    if (typeof navigator === "undefined" || !navigator.mediaDevices?.getUserMedia) {
+      setNotice("Dieser Browser gibt kein Mikrofon frei (HTTPS oder localhost noetig).");
+      return;
+    }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const mime = ["audio/webm;codecs=opus", "audio/webm", "audio/ogg"].find(
+        (m) => typeof MediaRecorder !== "undefined" && MediaRecorder.isTypeSupported?.(m),
+      );
+      const mr = new MediaRecorder(stream, mime ? { mimeType: mime } : undefined);
+      chunks.current = [];
+      mr.ondataavailable = (e) => { if (e.data?.size) chunks.current.push(e.data); };
+      mr.onstop = () => {
+        stream.getTracks().forEach((tr) => tr.stop());
+        void finishRecording(mr.mimeType || "audio/webm");
+      };
+      rec.current = mr;
+      setNotice(null);
+      mr.start();
+      setRecording(true);
+    } catch (e: any) {
+      setNotice(`Mikrofon nicht verfuegbar: ${String(e?.message ?? e)}`);
+    }
+  }
+
+  function stopRecording() {
+    if (!recording) return;
+    setRecording(false);
+    rec.current?.stop();
+    rec.current = null;
+  }
+
+  async function finishRecording(mime: string) {
+    const blob = new Blob(chunks.current, { type: mime });
+    chunks.current = [];
+    if (blob.size < 1200) { setNotice("Aufnahme zu kurz."); return; }
+    setVoiceBusy(true);
+    try {
+      const audio64 = await new Promise<string>((resolve, reject) => {
+        const fr = new FileReader();
+        fr.onload = () => resolve(String(fr.result).split(",")[1] ?? "");
+        fr.onerror = () => reject(fr.error);
+        fr.readAsDataURL(blob);
+      });
+      const ext = mime.includes("ogg") ? "ogg" : "webm";
+      const r = (await transcribe({ audio: audio64, ext, userId: ctx.userId })) as
+        { ok: boolean; text?: string; message?: string; seconds?: number };
+      if (!r?.ok || !r.text) { setNotice(r?.message ?? "Keine Sprache erkannt."); return; }
+      await send(r.text, true);
+    } catch (e: any) {
+      setNotice(`Sprache fehlgeschlagen: ${String(e?.message ?? e)}`);
+    } finally {
+      setVoiceBusy(false);
+    }
+  }
+
+  async function send(spokenText?: string, spoken = false) {
+    const t = (spokenText ?? text).trim();
     if (!t || busy) return;
     setNotice(null);
     setBusy(true);
     setMsgs((m) => [...m, { role: "user", text: t }]);
     setText("");
+    const mode = spoken ? { spoken: true } : {};
     try {
       const r = (await chat({
-        text: t, task_id: task?.task_id ?? null, userId: ctx.userId, new_task: forceNew.current,
+        text: t, task_id: task?.task_id ?? null, userId: ctx.userId, new_task: forceNew.current, ...mode,
       })) as Answer;
       forceNew.current = false;
       const answer = r && typeof r === "object" ? r : { ok: false, text: "Keine Antwort erhalten." };
@@ -74,7 +161,7 @@ export function AdcChatPage() {
         });
       }
       if (!answer.ok && answer.reason) setNotice(answer.reason);
-      tasks.refresh?.();
+      if (readAloud) void speak(answer.text ?? "Keine Antwort.");
     } catch (e: any) {
       setMsgs((m) => [...m, { role: "assistant", text: `Fehler: ${String(e?.message ?? e)}`, reason: "transport" }]);
     } finally {
@@ -94,8 +181,8 @@ export function AdcChatPage() {
         <div>
           <h1 className="text-lg font-semibold">ADC Assistent</h1>
           <p className="text-xs text-muted-foreground">
-            Fragt im Second Brain, fuehrt Schritte aus, zeigt Quellen als Trefferzahl. Kein Freigeben per Chat,
-            keine Sprachaufnahme in dieser Stufe.
+            Fragt im Second Brain, fuehrt Schritte aus, zeigt Quellen als Trefferzahl. Sprechen per Push-to-talk,
+            Vorlesen auf Wunsch – Freigaben nie per Chat oder Stimme.
           </p>
         </div>
         <div className="flex gap-2">
@@ -137,6 +224,7 @@ export function AdcChatPage() {
               </div>
             ))}
             {busy && <div className="text-xs text-muted-foreground">klassifiziert, sucht, prueft ...</div>}
+            {recording && <div className="text-xs" style={{ color: "#c62828" }}>nimmt auf – loslassen sendet</div>}
             <div ref={end} />
           </div>
           <div className="border-t p-2 space-y-2">
@@ -152,10 +240,33 @@ export function AdcChatPage() {
               onChange={(e) => setText(e.target.value)}
               onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); } }}
             />
-            <div className="flex items-center justify-between">
-              <span className="text-[11px] text-muted-foreground">Sprache (Push-to-talk) folgt in Stufe P1.</span>
-              <button className={btn} disabled={busy || !text.trim()} onClick={send}>Senden</button>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  className={btn}
+                  aria-pressed={recording}
+                  aria-label="Zum Sprechen gedrueckt halten"
+                  disabled={busy || voiceBusy}
+                  onPointerDown={(e) => { e.preventDefault(); void startRecording(); }}
+                  onPointerUp={stopRecording}
+                  onPointerLeave={stopRecording}
+                  onKeyDown={(e) => { if (e.key === " " && !e.repeat) { e.preventDefault(); void startRecording(); } }}
+                  onKeyUp={(e) => { if (e.key === " ") { e.preventDefault(); stopRecording(); } }}
+                  style={recording ? { background: "#ffcdd2", borderColor: "#c62828" } : undefined}
+                >
+                  {recording ? "● spricht … loslassen" : voiceBusy ? "erkennt …" : "🎙 halten"}
+                </button>
+                <label className="flex items-center gap-1 text-[11px] text-muted-foreground">
+                  <input type="checkbox" checked={readAloud} onChange={(e) => setReadAloud(e.target.checked)} />
+                  Antwort vorlesen
+                </label>
+              </div>
+              <button className={btn} disabled={busy || !text.trim()} onClick={() => send()}>Senden</button>
             </div>
+            <p className="text-[11px] text-muted-foreground">
+              Audio wird nach dem Erkennen sofort geloescht; Secrets, IBAN und Kontaktdaten werden nie vorgelesen.
+            </p>
           </div>
         </section>
 

@@ -54,6 +54,13 @@ def test_harmlose_antwort_wird_vorgelesen():
     assert "unversehrt" in s.chunks[0]
 
 
+def test_kaputtes_wav_ist_ein_klarer_fehler(tmp_path):
+    p = tmp_path / "kaputt.wav"
+    p.write_bytes(b"AAAA")
+    with pytest.raises(voice.VoiceError):
+        voice.transcribe(p)
+
+
 def test_fehlende_datei_ist_ein_klarer_fehler():
     with pytest.raises(voice.VoiceError, match="fehlt oder ist leer"):
         voice.transcribe("/tmp/gibt-es-nicht.wav")

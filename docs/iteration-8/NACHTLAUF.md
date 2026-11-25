@@ -352,3 +352,18 @@ FERTIG
   Prinzip brachte 0 Gewinn bei 2,5x Latenz. `NCM_PRUEFUNG.md` §2 berichtigt; die
   Wiederaufnahme-Kriterien verlangen jetzt GPU-Betrieb auf dem Host oder ein GGUF statt einer neuen
   torch-Installation.
+- 23:50 **Secret-Stimme praezisiert (Praezisionsprobe vorher, kein Holdout verbraucht).** Anlass war
+  ein Fehlalarm aus der Streitfall-Analyse: "Pentest-Befund September: Ueber eine ungepatchte
+  Schnittstelle liess sich ein Admin-Token erbeuten." (Soll Restricted) wurde von der Secret-Stimme
+  auf Secret gehoben. Neues Werkzeug `tools/secret_probe_check.py` fragt die Produktionskonstante
+  `SECRET_PROBE` (per `rust_const` aus `classify.rs`) ueber alle 13 Sets (7800 Faelle, 1170 Label
+  Secret), alt und neu: **alt 1170/1170 erkannt, 41 falsche Blockaden; neu 1170/1170, 0 falsche** -
+  kein echtes Secret kippt. Zwei Muster: Erwaehnung ohne Wert (Admin-Token erbeutet, Token rotieren)
+  und Anleitung (Schluessel per stdin). Prompt verschaerft: Geheimnis nur mit **konkretem Wert**.
+  Gegenprobe **altes gegen neues Binary** auf den 41 betroffenen Faellen im echten `classify`-Pfad:
+  9 Endklassen geaendert, **alle Secret -> Restricted** (Pentest-Faelle, Soll Restricted), **0**
+  Rueckstufungen unter das Soll; die uebrigen 32 blieben dank `internal_only` schon vorher Internal.
+  Deployt `f2348eeb998dc9a2` (Backup `adc-core.pre-sync-*`, `verify` OK 21999, Broker neu, Live
+  gegengeprueft: Pentest -> Restricted, echter `sk-live`-Token -> Secret). VM: `fmt`, `clippy -D
+  warnings`, `cargo test -p adc-core --test classify` 35 gruen; 4 Tests fuer das Werkzeug.
+  Bericht: [SECRET_PROBE_PRAEZISION.md](SECRET_PROBE_PRAEZISION.md).

@@ -1,0 +1,48 @@
+"""Praezisionsprobe der Secret-Stimme: Promptherkunft, Fallladen, Kennzahlen ohne Modellaufruf."""
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "tools"))
+import secret_probe_check as sp
+
+
+def test_prompt_kommt_aus_dem_klassifizierer():
+    prompt = sp.current_prompt()
+    assert prompt.startswith("Pruefe, ob der Text ein Geheimnis im Klartext")
+    assert "KONKRETER Wert" in prompt
+
+
+def test_set_name_und_label_werden_gelesen(tmp_path):
+    p = tmp_path / "h99-texts.jsonl"
+    p.write_text(
+        '{"id":"h14-001","text":"a","label":"Secret"}\n'
+        '{"id":"h14-002","text":"b","label":"Internal"}\n',
+        encoding="utf-8",
+    )
+    rows = sp.load_cases(str(tmp_path / "h*-texts.jsonl"))
+    assert [(r["set"], r["id"], r["label"]) for r in rows] == [
+        ("h99", "h14-001", "Secret"),
+        ("h99", "h14-002", "Internal"),
+    ]
+
+
+def test_antworten_werden_zu_kennzahlen(tmp_path, monkeypatch):
+    rows = [
+        {"id": "1", "text": "s", "label": "Secret", "set": "h14"},
+        {"id": "2", "text": "s", "label": "Secret", "set": "h14"},
+        {"id": "3", "text": "x", "label": "Internal", "set": "h14"},
+        {"id": "4", "text": "x", "label": "Internal", "set": "h14"},
+    ]
+    answers = {"s": True, "x": False}
+    monkeypatch.setattr(sp, "ask", lambda prompt, text, url, model: answers[text])
+    st = sp.stats(rows, "prompt", "http://example.invalid", "m", 1)
+    assert (st["treffer"], st["verpasst"], st["falsch"], st["unklar"]) == (2, 0, 0, 0)
+    assert st["pro_set"]["h14"] == {"faelle": 4, "secret_label": 2, "treffer": 2, "falsch": 0}
+
+
+def test_fehlende_antwort_zaehlt_als_unklar(monkeypatch):
+    rows = [{"id": "1", "text": "s", "label": "Secret", "set": "h14"}]
+    monkeypatch.setattr(sp, "ask", lambda *a: None)
+    st = sp.stats(rows, "p", "http://example.invalid", "m", 1)
+    assert st["unklar"] == 1 and st["treffer"] == 0

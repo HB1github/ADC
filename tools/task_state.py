@@ -151,6 +151,8 @@ class Task:
             for s in self.steps:
                 if s.kind == "approve" and s.outcome not in ("done", "skipped"):
                     raise TaskError("done ohne abgeschlossene Freigabe")
+        if self.state in ("planning", "running", "awaiting_approval") and self.next_open() is None:
+            raise TaskError(f"zustand {self.state}, aber kein offener schritt")
         if self.state == "escalated" and not self.abort_reason:
             raise TaskError("eskalierte Aufgabe braucht einen Grund")
         if self.state == "done" and not self.artifacts:

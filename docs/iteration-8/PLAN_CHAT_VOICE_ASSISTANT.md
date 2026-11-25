@@ -223,5 +223,9 @@ Abhängigkeiten** und brauchen dein Wort – sie sind deshalb nicht Teil des aut
 | Ausgabe-Redaktion | `tools/speech_redact.py` | gebaut: Passwort-/Token-Zuweisung, IBAN, Konto-/Kartennummer, E-Mail; `speakable()` liefert bei Treffer nur den Sperrhinweis; 9 Tests |
 | Tests | `tests/tools/test_task_state.py`, `tests/tools/test_speech.py` | 32 Tests, grün, `ruff` sauber |
 
-Nächste autonome Schritte: Session-Store/Aufgabenlauf über MCP/Broker (P0.4), Chat-Seite `/adc-chat`
-(P0.5). Offen und bewusst nicht gebaut: Audio-Pipeline, Whisper-/Piper-Gewichte, Telefonie.
+| Session-Ablage | `tools/task_store.py` | gebaut: eine Aufgabe = Verzeichnis mit `task.json` + `events.jsonl`, atomar geschrieben, IDs geprüft, `resume()` liefert den nächsten offenen Schritt; 12 Tests |
+| Aufgabenlauf über MCP | `tools/task_runner.py` | gebaut: führt nur `retrieve`/`read` über den read-only MCP-Server aus, stoppt bei `approve` (HITL) und bei Schritten, die ein Modell brauchen, bricht bei Werkzeugfehler mit Grund ab; 10 Tests |
+
+Nächste autonome Schritte: Chat-Seite `/adc-chat` (P0.5). Offen und bewusst nicht gebaut:
+Audio-Pipeline, Whisper-/Piper-Gewichte, Telefonie. Der Runner ersetzt kein Modell: Entscheiden
+und Entwerfen bleiben beim Modell, Freigeben beim Menschen.

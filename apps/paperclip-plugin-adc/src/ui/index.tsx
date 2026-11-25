@@ -565,3 +565,5 @@ export function AdcBrainPage() {
     </main>
   );
 }
+export { AdcBoardPage, AdcBoardSidebarLink } from "./board.js";
+export { AdcChatPage, AdcChatSidebarLink } from "./chat.js";

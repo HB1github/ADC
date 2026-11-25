@@ -1,10 +1,10 @@
 /** Menschenrollen (Iteration 6): viewer (nur lesen), operator (vorsichtige Aktionen), admin (alles inkl. Freigaben). */
 export type HumanRole = "viewer" | "operator" | "admin";
-export type Action = "pause" | "deny" | "kill-switch" | "approve" | "resume" | "passkey";
+export type Action = "pause" | "deny" | "kill-switch" | "approve" | "resume" | "passkey" | "chat";
 export type RoleCfg = { allowedUserIds?: string; operatorUserIds?: string };
 
 /** Mindestrolle je Aktion: risikosenkende Aktionen (Pausieren, Ablehnen, Kill-Switch) ab operator, risikoerhoehende (Freigeben, Fortsetzen, Passkey) nur admin. */
-export const NEEDS: Record<Action, HumanRole> = { pause: "operator", deny: "operator", "kill-switch": "operator", approve: "admin", resume: "admin", passkey: "admin" };
+export const NEEDS: Record<Action, HumanRole> = { pause: "operator", deny: "operator", "kill-switch": "operator", approve: "admin", resume: "admin", passkey: "admin", chat: "viewer" };
 const RANK: Record<HumanRole, number> = { viewer: 0, operator: 1, admin: 2 };
 export const ids = (s?: string) => (s ?? "").split(",").map((x) => x.trim()).filter(Boolean);
 

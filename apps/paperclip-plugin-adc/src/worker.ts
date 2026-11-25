@@ -15,6 +15,8 @@ type Cfg = {
   auditDb?: string; pubkeyFile?: string; anchorsFile?: string; coreBin?: string;
   auditKeyFile?: string; approverPubkeyFile?: string; approverId?: string; allowedUserIds?: string;
   brainIndex?: string; operatorUserIds?: string; passkeyRpId?: string; passkeyOrigin?: string; passkeyAllowReplace?: string;
+  assistantScript?: string; assistantRole?: string; assistantMaxClass?: string; sessionsDir?: string;
+  brainSocket?: string; rolesFile?: string; toolsFile?: string; pythonBin?: string;
 };
 
 /** adc-core aufrufen; liefert Erfolg + Ausgabe (stdout) bzw. Fehlertext (stderr). */
@@ -93,15 +95,33 @@ export function groupRuns(events: Ev[]) {
 
 const plugin = definePlugin({
   async setup(ctx) {
-    const config = async () => (await ctx.config.get()) as Cfg;
+    /**
+     * Konfiguration ist mandantenbezogen: der Worker bekommt beim Start eine leere Bootstrap-Config
+     * und muss `get(companyId)` im mandantenbezogenen Aufruf nutzen. Fallback auf `get()` nur fuer
+     * Instanzen, die noch eine globale Config liefern. Letzter nicht-leerer Stand wird gemerkt,
+     * damit ein Aufruf ohne Mandant nicht ploetzlich ohne Audit-Pfade dasteht.
+     */
+    const cache = new Map<string, Cfg>();
+    const config = async (companyId?: string): Promise<Cfg> => {
+      const key = companyId ?? "";
+      if (companyId) {
+        const fresh = (await ctx.config.get(companyId)) as Cfg;
+        if (fresh && Object.keys(fresh).length) { cache.set(key, fresh); return fresh; }
+        const known = cache.get(key);
+        if (known) return known;
+      }
+      const global = (await ctx.config.get()) as Cfg;
+      if (global && Object.keys(global).length) cache.set(key, global);
+      return (global && Object.keys(global).length ? global : cache.get(key) ?? global) as Cfg;
+    };
     ctx.data.register("inbox", async (params) => {
-      const cfg = await config();
+      const cfg = await config(String(params.companyId ?? ""));
       const ex = loadExport(cfg, 1000);
       return { ...buildInbox(ex.events), verify: ex.verify, caps: capabilities(roleOf(cfg, String(params.userId ?? ""))) };
     });
     ctx.data.register("agents", async (params) => {
       const companyId = String(params.companyId ?? "");
-      const cfg = await config();
+      const cfg = await config(companyId);
       const ex = loadExport(cfg, 1000);
       const runs = groupRuns(ex.events);
       const day = Date.now() - 86_400_000;
@@ -122,7 +142,7 @@ const plugin = definePlugin({
     const audit = (cfg: Cfg, event: string, actor: string, payload: unknown) =>
       core(cfg, ["audit-append", "--db", cfg.auditDb!, "--audit-key-file", cfg.auditKeyFile!, "--event-type", event, "--actor", actor, "--payload", JSON.stringify(payload)]);
     ctx.actions.register("approve", async (params, actx) => {
-      const cfg = await config();
+      const cfg = await config(String((actx as any)?.companyId ?? ""));
       const denied = guard(cfg, actx, "approve");
       if (denied) return { ok: false, message: denied };
       if (!cfg.auditKeyFile || !cfg.approverPubkeyFile) return { ok: false, message: "Plugin-Konfiguration: auditKeyFile/approverPubkeyFile fehlen" };
@@ -134,7 +154,7 @@ const plugin = definePlugin({
       return { ok: r.ok, message: r.out };
     });
     ctx.actions.register("deny", async (params, actx) => {
-      const cfg = await config();
+      const cfg = await config(String((actx as any)?.companyId ?? ""));
       const denied = guard(cfg, actx, "deny");
       if (denied) return { ok: false, message: denied };
       const reason = String(params.reason ?? "").trim();
@@ -151,8 +171,8 @@ const plugin = definePlugin({
       audit(cfg, "control_action", `board:${actx.actor.userId}`, { action, agent_id: agentId, reason });
     };
     /** Passkey je Nutzer; der erste Admin der Konfiguration besitzt den Altbestand (globaler Eintrag aus Iteration 4/5) und gilt als `approverId`. */
-    const passkeys = async (uid: string) => {
-      const cfg = await config();
+    const passkeys = async (uid: string, companyId?: string) => {
+      const cfg = await config(companyId ?? "");
       const st = (k: string) => ({ scopeKind: "instance" as const, stateKey: k });
       const legacy = ids(cfg.allowedUserIds)[0] === uid;
       return createPasskeyService(
@@ -163,25 +183,25 @@ const plugin = definePlugin({
       );
     };
     const approverLabel = (cfg: Cfg, uid: string) => (ids(cfg.allowedUserIds)[0] === uid ? cfg.approverId || "hakan" : `board:${uid}`);
-    ctx.data.register("passkey-status", async (params) => (await passkeys(String(params.userId ?? ""))).status());
+    ctx.data.register("passkey-status", async (params) => (await passkeys(String(params.userId ?? ""), String(params.companyId ?? ""))).status());
     ctx.actions.register("passkey-register-options", async (_p, actx) => {
-      const denied = guard(await config(), actx, "passkey");
+      const denied = guard(await config(String((actx as any)?.companyId ?? "")), actx, "passkey");
       if (denied) return { ok: false, message: denied };
-      const r = await (await passkeys(String(actx.actor.userId))).registerOptions(`board:${actx.actor.userId}`);
+      const r = await (await passkeys(String(actx.actor.userId), String((actx as any)?.companyId ?? ""))).registerOptions(`board:${actx.actor.userId}`);
       return r.ok ? r : { ok: false, message: r.reason };
     });
     ctx.actions.register("passkey-register", async (params, actx) => {
-      const cfg = await config();
+      const cfg = await config(String((actx as any)?.companyId ?? ""));
       const denied = guard(cfg, actx, "passkey");
       if (denied) return { ok: false, message: denied };
-      const r = await (await passkeys(String(actx.actor.userId))).register(params as any);
+      const r = await (await passkeys(String(actx.actor.userId), String((actx as any)?.companyId ?? ""))).register(params as any);
       if (!r.ok) return { ok: false, message: r.reason };
       audit(cfg, "passkey_registered", `board:${actx.actor.userId}`, { credential_sha256: sha(String((params as any).credentialId)) });
       return { ok: true, message: "Passkey registriert" };
     });
     /** Challenge nur fuer echte, noch offene Anfragen (Freigabe) bzw. fuer das Fortsetzen eines Agenten. */
     ctx.actions.register("passkey-challenge", async (params, actx) => {
-      const cfg = await config();
+      const cfg = await config(String((actx as any)?.companyId ?? ""));
       const denied = guard(cfg, actx, "approve");
       if (denied) return { ok: false, message: denied };
       let issue_id: string, diff_hash: string;
@@ -193,14 +213,14 @@ const plugin = definePlugin({
         issue_id = String(params.issue_id ?? ""); diff_hash = String(params.diff_hash ?? "");
         if (!buildInbox(loadExport(cfg, 1000).events).pending.some((x) => x.issue_id === issue_id && x.diff_hash === diff_hash)) return { ok: false, message: "unbekannte oder bereits entschiedene Anfrage" };
       }
-      const r = await (await passkeys(String(actx.actor.userId))).challenge({ issue_id, diff_hash });
+      const r = await (await passkeys(String(actx.actor.userId), String((actx as any)?.companyId ?? ""))).challenge({ issue_id, diff_hash });
       return r.ok ? r : { ok: false, message: r.reason };
     });
     ctx.actions.register("passkey-approve", async (params, actx) => {
-      const cfg = await config();
+      const cfg = await config(String((actx as any)?.companyId ?? ""));
       const denied = guard(cfg, actx, "approve");
       if (denied) return { ok: false, message: denied };
-      const r = await (await passkeys(String(actx.actor.userId))).consume({ nonce: String(params.nonce ?? ""), credentialId: String(params.credentialId ?? ""), assertion: params.assertion as any });
+      const r = await (await passkeys(String(actx.actor.userId), String((actx as any)?.companyId ?? ""))).consume({ nonce: String(params.nonce ?? ""), credentialId: String(params.credentialId ?? ""), assertion: params.assertion as any });
       const approver = approverLabel(cfg, String(actx.actor.userId));
       if (!r.ok) {
         audit(cfg, "hitl_rejected", `board:${actx.actor.userId}`, { issue_id: String(params.issue_id ?? "?"), decision: "rejected", reason: r.reason, method: "passkey" });
@@ -221,8 +241,60 @@ const plugin = definePlugin({
       const w = audit(cfg, "hitl_approved", approver, { issue_id: r.issue_id, diff_hash: r.diff_hash, author: item.author, approver, decision: "approved", reason: null, method: "passkey", transition: "Awaiting HITL -> Approved" });
       return { ok: w.ok, message: w.ok ? "freigegeben" : w.out };
     });
+    /** Chat: klassifiziert und sucht in der VM; der Worker rechnet nicht selbst und schreibt keine Ketten-Eintraege. */
+    ctx.actions.register("chat", async (params, actx) => {
+      const cfg = await config(String((actx as any)?.companyId ?? ""));
+      const denied = guard(cfg, actx, "chat");
+      if (denied) return { ok: false, message: denied, reason: denied };
+      const text = String(params.text ?? "").trim();
+      if (!text) return { ok: false, message: "leere Nachricht", reason: "empty" };
+      if (!cfg.assistantScript) return { ok: false, message: "Plugin-Konfiguration: assistantScript fehlt", reason: "unconfigured" };
+      const env: Record<string, string> = {};
+      for (const [k, v] of Object.entries(process.env)) if (v !== undefined) env[k] = v;
+      const set = (k: string, v?: string) => { if (v) env[k] = v; };
+      set("ADC_MCP_ROLE", cfg.assistantRole || "qm");
+      set("ADC_MCP_MAX_CLASS", cfg.assistantMaxClass || "Internal");
+      set("ADC_SESSIONS_DIR", cfg.sessionsDir);
+      set("ADC_BRAIN_SOCKET", cfg.brainSocket);
+      set("ADC_ROLES_FILE", cfg.rolesFile);
+      set("ADC_TOOLS_FILE", cfg.toolsFile);
+      set("ADC_AUDIT_DB", cfg.auditDb);
+      set("ADC_AUDIT_KEY_FILE", cfg.auditKeyFile);
+      set("ADC_CORE_BIN", cfg.coreBin);
+      set("ADC_MCP_RUN_ID", `chat-${String(actx.actor.userId ?? "board").slice(0, 24)}-${Date.now()}`);
+      try {
+        const out = execFileSync(cfg.pythonBin || "python3", [cfg.assistantScript, "say"], {
+          encoding: "utf8", timeout: 180000, stdio: ["pipe", "pipe", "pipe"], env,
+          input: JSON.stringify({ text, task_id: params.task_id ?? null, spoken: !!params.spoken }),
+        });
+        return JSON.parse(out.trim().split("\n").pop() || "{}");
+      } catch (e: any) {
+        const detail = String(e?.stdout ?? "").trim().split("\n").pop() || String(e?.stderr ?? e?.message ?? e);
+        try {
+          const parsed = JSON.parse(detail);
+          return parsed;
+        } catch {
+          return { ok: false, message: `Assistent nicht erreichbar: ${detail.slice(0, 200)}`, reason: "assistant_failed" };
+        }
+      }
+    });
+    ctx.data.register("chat-tasks", async (params) => {
+      const cfg = await config(String(params?.companyId ?? ""));
+      if (!cfg.assistantScript) return { tasks: [] };
+      const env: Record<string, string> = {};
+      for (const [k, v] of Object.entries(process.env)) if (v !== undefined) env[k] = v;
+      if (cfg.sessionsDir) env.ADC_SESSIONS_DIR = cfg.sessionsDir;
+      try {
+        const out = execFileSync(cfg.pythonBin || "python3", [cfg.assistantScript, "tasks"], {
+          encoding: "utf8", timeout: 20000, stdio: ["pipe", "pipe", "pipe"], env, input: "",
+        });
+        return JSON.parse(out);
+      } catch {
+        return { tasks: [] };
+      }
+    });
     ctx.actions.register("agent-pause", async (params, actx) => {
-      const cfg = await config();
+      const cfg = await config(String((actx as any)?.companyId ?? ""));
       const denied = guard(cfg, actx, "pause");
       if (denied) return { ok: false, message: denied };
       const reason = String(params.reason ?? "").trim();
@@ -231,7 +303,7 @@ const plugin = definePlugin({
       return { ok: true, message: "pausiert" };
     });
     ctx.actions.register("agent-resume", async (params, actx) => {
-      const cfg = await config();
+      const cfg = await config(String((actx as any)?.companyId ?? ""));
       const denied = guard(cfg, actx, "resume");
       if (denied) return { ok: false, message: denied };
       const reason = String(params.reason ?? "").trim();
@@ -246,7 +318,7 @@ const plugin = definePlugin({
       return { ok: true, message: "fortgesetzt" };
     });
     ctx.actions.register("kill-switch", async (params, actx) => {
-      const cfg = await config();
+      const cfg = await config(String((actx as any)?.companyId ?? ""));
       const denied = guard(cfg, actx, "kill-switch");
       if (denied) return { ok: false, message: denied };
       const reason = String(params.reason ?? "").trim();
@@ -259,7 +331,7 @@ const plugin = definePlugin({
     });
     ctx.data.register("overview", async (params) => {
       const limit = typeof params.limit === "number" ? params.limit : 300;
-      const ex = loadExport((await ctx.config.get()) as Cfg, limit);
+      const ex = loadExport(await config(String(params.companyId ?? "")), limit);
       const classes: Record<string, number> = {};
       const blocked = ex.events.filter((e) => e.event_type === "route_decision" && e.payload.decision !== "allow").length;
       for (const e of ex.events) {

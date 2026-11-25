@@ -1,0 +1,153 @@
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "tools"))
+import assistant as asst
+import task_runner as tr
+import task_state as ts
+import task_store as st
+
+
+class FakeClient:
+    def __init__(self, answer="Treffer A\n\nTreffer B", fail=None):
+        self.answer = answer
+        self.fail = fail
+        self.calls = []
+
+    def call(self, name, arguments):
+        self.calls.append((name, arguments))
+        if self.fail:
+            raise tr.McpError(self.fail)
+        return self.answer
+
+
+def classify_ok(text):
+    return "Confidential", "rule_conf"
+
+
+def classify_high(text):
+    return "Restricted", "rule_restricted"
+
+
+def test_neue_nachricht_legt_aufgabe_an_und_sucht(tmp_path):
+    store = st.Store(tmp_path)
+    client = FakeClient()
+    r = asst.say(store, client, "Zahlungsziel Nord GmbH pruefen", classify=classify_ok,
+                 role="finance", max_class="Confidential")
+    assert r.ok and r.needs == "model" and r.hits == 2
+    task = store.load(r.task_id)
+    assert task.cls == "Confidential"
+    assert task.role == "finance"
+    assert task.steps[0].status == "done"
+    assert task.steps[0].tool == "adc_brain_search"
+    assert client.calls[0][0] == "adc_brain_search"
+
+
+def test_klassengrenze_wird_vor_dem_lauf_geprueft(tmp_path):
+    store = st.Store(tmp_path)
+    client = FakeClient()
+    r = asst.say(store, client, "Gehaltsliste", classify=classify_high, max_class="Internal")
+    assert not r.ok and r.reason == "class_exceeds_role" and r.cls == "Restricted"
+    assert client.calls == []
+    assert store.list() == []
+
+
+def test_secret_im_text_wird_nicht_verarbeitet(tmp_path):
+    store = st.Store(tmp_path)
+    client = FakeClient()
+    r = asst.say(store, client, "Das Passwort ist geheim123", classify=classify_ok,
+                 max_class="Confidential")
+    assert not r.ok and r.reason == "secret_in_input"
+    assert client.calls == []
+    assert store.list() == []
+
+
+def test_klassifizierung_fehlt_also_keine_arbeit(tmp_path):
+    def boom(text):
+        raise asst.AssistantError("classify_unavailable")
+
+    store = st.Store(tmp_path)
+    r = asst.say(store, FakeClient(), "irgendwas", classify=boom)
+    assert not r.ok and r.reason.startswith("classify_failed")
+    assert store.list() == []
+
+
+def test_ohne_broker_kein_scheinerfolg(tmp_path):
+    store = st.Store(tmp_path)
+    r = asst.say(store, None, "Frage", classify=classify_ok, max_class="Confidential")
+    assert not r.ok and r.reason == "broker_unconfigured"
+    assert store.list() == []
+
+
+def test_folgenachricht_haengt_an_bestehender_aufgabe(tmp_path):
+    store = st.Store(tmp_path)
+    first = asst.say(store, FakeClient(), "Frage eins", classify=classify_ok, max_class="Confidential")
+    second = asst.say(store, FakeClient(), "Frage zwei", classify=classify_ok,
+                      max_class="Confidential", task_id=first.task_id)
+    assert second.task_id == first.task_id
+    kinds = [e["kind"] for e in store.events(first.task_id)]
+    assert kinds.count("user_said") == 2
+
+
+def test_unbekannte_aufgabe_ist_ein_fehler(tmp_path):
+    store = st.Store(tmp_path)
+    r = asst.say(store, FakeClient(), "Frage", classify=classify_ok,
+                 max_class="Confidential", task_id="t-gibt-es-nicht")
+    assert not r.ok and r.reason == "task_unknown"
+
+
+def test_gesprochener_text_wird_vorverarbeitet(tmp_path):
+    store = st.Store(tmp_path)
+    client = FakeClient()
+    r = asst.say(store, client, "äh prüfe zwei drei tausend Euro", classify=classify_ok,
+                 max_class="Confidential", spoken=True)
+    assert r.ok
+    assert client.calls[0][1]["query"] == "prüfe 23000 Euro"
+    assert "23000" in store.load(r.task_id).goal
+
+
+def test_leere_nachricht_wird_abgelehnt(tmp_path):
+    store = st.Store(tmp_path)
+    r = asst.say(store, FakeClient(), "   ", classify=classify_ok)
+    assert not r.ok and r.reason == "empty"
+    assert store.list() == []
+
+
+def test_werkzeugfehler_bricht_aufgabe_mit_grund_ab(tmp_path):
+    store = st.Store(tmp_path)
+    r = asst.say(store, FakeClient(fail="class_exceeds_role"), "Frage", classify=classify_ok,
+                 max_class="Confidential")
+    assert not r.ok
+    task = store.load(r.task_id)
+    assert task.state == "aborted"
+    assert "class_exceeds_role" in task.abort_reason
+
+
+def test_abgeschlossene_aufgabe_nimmt_keine_nachricht_mehr(tmp_path):
+    store = st.Store(tmp_path)
+    r = asst.say(store, FakeClient(), "Frage", classify=classify_ok, max_class="Confidential")
+    task = store.load(r.task_id)
+    task.abort("Testfall vorbei")
+    store.save(task)
+    again = asst.say(store, FakeClient(), "noch was", classify=classify_ok,
+                     max_class="Confidential", task_id=r.task_id)
+    assert not again.ok and again.reason == "task_aborted"
+
+
+def test_task_id_enthaelt_keine_nutzerdaten(tmp_path):
+    tid = asst.clean_task_id("Nord GmbH 12345 Rechnung", st.Store(tmp_path))
+    assert "Nord" not in tid and "12345" not in tid
+    assert ts.rank("Public") == 0
+
+
+def test_server_pfad_wird_gefunden_oder_sauber_verneint(tmp_path, monkeypatch):
+    monkeypatch.delenv("ADC_MCP_SERVER", raising=False)
+    assert asst.server_path() is not None  # Repo-Layout
+    monkeypatch.setenv("ADC_MCP_SERVER", str(tmp_path / "fehlt.py"))
+    assert asst.server_path() is not None  # faellt auf das Repo-Layout zurueck
+
+
+def test_ohne_socket_kein_client(monkeypatch):
+    monkeypatch.delenv("ADC_BRAIN_SOCKET", raising=False)
+    assert asst.env_client() is None

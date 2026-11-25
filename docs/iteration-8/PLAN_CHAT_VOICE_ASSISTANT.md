@@ -226,6 +226,11 @@ Abhängigkeiten** und brauchen dein Wort – sie sind deshalb nicht Teil des aut
 | Session-Ablage | `tools/task_store.py` | gebaut: eine Aufgabe = Verzeichnis mit `task.json` + `events.jsonl`, atomar geschrieben, IDs geprüft, `resume()` liefert den nächsten offenen Schritt; 12 Tests |
 | Aufgabenlauf über MCP | `tools/task_runner.py` | gebaut: führt nur `retrieve`/`read` über den read-only MCP-Server aus, stoppt bei `approve` (HITL) und bei Schritten, die ein Modell brauchen, bricht bei Werkzeugfehler mit Grund ab; 10 Tests |
 
-Nächste autonome Schritte: Chat-Seite `/adc-chat` (P0.5). Offen und bewusst nicht gebaut:
-Audio-Pipeline, Whisper-/Piper-Gewichte, Telefonie. Der Runner ersetzt kein Modell: Entscheiden
-und Entwerfen bleiben beim Modell, Freigeben beim Menschen.
+| Bruecke Chat -> Aufgabe | `tools/assistant.py` | gebaut: Nachricht -> Klasse (`adc-core classify`) -> Aufgabe -> Schritte; 14 Tests. Klassengrenze und Secret-Sperre greifen vor jedem Werkzeugaufruf, ohne Broker kein Scheinerfolg |
+| Chat-Seite | `apps/paperclip-plugin-adc/src/ui/chat.tsx` | gebaut: `/adc-chat`, Text zuerst, Trefferzahl und offene Notwendigkeit sichtbar, keine Sprachaufnahme; im Browser belegt (11 Treffer, 0 Konsolenfehler) |
+| UI-Bundle | `apps/paperclip-plugin-adc/scripts/build-ui.mjs` | gebaut: esbuild buendelt `dist/ui/index.js`; der Host importiert genau diese Datei als Blob und kann relative Importe nicht aufloesen |
+
+Offen und bewusst nicht gebaut: Audio-Pipeline, Whisper-/Piper-Gewichte, Telefonie, Entwurf durch ein
+Modell. Der Assistent ersetzt kein Modell: Entscheiden und Entwerfen bleiben beim Modell, Freigeben beim
+Menschen. Ein offener Punkt aus dem Live-Test: dieselbe Frage legt derzeit eine neue Aufgabe an statt die
+bestehende fortzusetzen (die Oberflaeche bietet das Fortsetzen bereits an).

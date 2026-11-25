@@ -110,3 +110,18 @@ FERTIG
 - 02:40 Assistent P0.4 gebaut: `tools/task_store.py` (Aufgabe = Verzeichnis mit `task.json` und `events.jsonl`, atomares Schreiben, ID-Pruefung gegen Pfadausbruch, `resume()` liefert den naechsten offenen Schritt) und `tools/task_runner.py` (stdio-MCP-Client, fuehrt nur `retrieve`/`read` aus, stoppt bei Freigabeschritt als HITL und bei Schritten, die ein Modell brauchen, bricht bei Werkzeugfehler mit Grund ab, Endlosschleife per `max_steps` ausgeschlossen). Zusatzregel im Zustandsmodell: `planning`/`running`/`awaiting_approval` ohne offenen Schritt ist ungueltig. 22 neue Tests, `tests/tools` gesamt 76 gruen. Grenze: kein Modellaufruf, keine Chat-Oberflaeche; der Runner ersetzt weder Entscheiden noch Entwerfen.
 - 02:55 Aufgabenlauf live in der VM geprueft (Rolle `qm`, echter Broker): Aufgabe `live-1` mit Schritt `retrieve` ("Rollenmodell Broker Freigabe") lief ueber `tools/task_runner.py` und den echten MCP-Server, 11 Treffer, Schritt 1 auf `done`, Schritt 2 (`draft`) stoppte mit `needs_model`; Ereignisse `task_created`, `step_done`, `step_needs_model`. Audit-Kette danach `OK: 622 entries verified`.
 - 03:05 Deploy-Stand gegen HEAD geprueft (lesend): letzter Commit an `services/adc-core` ist `1db95a6` (Klassifizierer-Fix, 2026-11-24 20:45), danach keine Rust-Aenderung. Das deployte `~/adc-wp1b/bin/adc-core` ist das bei der Abnahme (21:40) als reproduzierbar belegte Binary `c10c6b5c…05a4` aus genau diesem Stand; Audit-Kette `OK: 622`.
+- 02:45 Assistent P0.5 gebaut und im Browser belegt. Zwei echte Blocker dabei gefunden und behoben:
+  (1) Der Host laedt fuer alle Slots genau eine Datei (`dist/ui/index.js`) und importiert sie als Blob-URL;
+  relative Re-Exports (`export ... from "./board.js"`) kann der Browser dort nicht aufloesen - Board und Chat
+  blieben leer ("Failed to resolve module specifier ./board.js", Konsole). Der UI-Einstiegspunkt wird jetzt mit
+  esbuild gebuendelt (`scripts/build-ui.mjs`), React/SDK bleiben external und kommen aus der Host-Bruecke.
+  Damit war auch das Board erstmals im Browser sichtbar. (2) Der Worker bekam eine leere Konfiguration, weil
+  `ctx.config.get()` ohne Mandant aufgerufen wurde; die Doku im Host verlangt `get(companyId)`. Alle Aktionen
+  und Datenhandler reichen jetzt `companyId` durch (mit Rueckfall auf den letzten Stand).
+  Beleg (Playwright, angemeldet, `http://127.0.0.1:3100/ADC/adc-chat`): Frage "Was steht im Rollenmodell zum
+  Broker?" -> Aufgabe `t-20261125-…`, **11 Treffer** im Second Brain, Klasse `Internal`, Status "Entwurf braucht
+  das Modell", 0 Konsolenfehler; Board zeigt "Audit-Kette: verifiziert · 677 Eintraege" mit vier Karten.
+  31 Node-Tests gruen (neu: `test/pages.test.mjs` - jeder Slot-Export steht im Bundle, keine relativen Importe,
+  kein Mikrofon in P0.5). `tools/assistant.py` mit 14 Tests (Klassengrenze und Secret-Sperre **vor** dem Lauf,
+  kein Scheinerfolg ohne Broker, Fortsetzen einer bestehenden Aufgabe, Sprachvorverarbeitung ohne Audio).
+  Grenze: Entwerfen braucht weiter ein Modell, Freigeben einen Menschen - der Chat erfindet beides nicht.

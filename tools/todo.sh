@@ -67,7 +67,6 @@ todo "Assistent: Telefonie, Stimme, Aufbewahrungsfrist entscheiden" "PLAN_CHAT_V
 
 b "4. Automatisch machbar (ohne dich)"
 todo "Preisliste/Vergabe: Marker-Regel erweitern, nur mit bestandenem Sicherheits-Gate" "Entschieden 2026-11-24; bei Rueckfall bleibt die Regel, siehe RSI_RUNDE_18.md"
-todo "Assistent P0.5: Chat-Seite /adc-chat im Plugin (Text zuerst, ohne Audio)" "ADR-0033-Katalog nutzen; Sprache kommt erst in P1"
 todo "RSI-Runde nur bei anstehender Aenderung" "tools/rsi_loop.py --round; ohne Codeaenderung nur eine weitere Messung desselben Stands"
 
 b "Erledigt 2026-11-24"
@@ -90,6 +89,7 @@ printf '  [x] Assistent P0.1-P0.3: Aufgabenmodell, Sprach-Vorverarbeitung, Ausga
 printf '  [x] P3 Werkzeug-Registry mit Risikoklasse, im MCP-Pfad erzwungen (25 Werkzeuge, 12 Tests)\n'
 printf '  [x] Assistent P0.4: Session-Ablage und Aufgabenlauf ueber MCP (22 Tests)\n'
 printf '  [x] Deploy-Stand gegen HEAD geprueft (keine Rust-Aenderung seit 1db95a6)\n'
+printf '  [x] Assistent P0.5: Chat-Seite /adc-chat, im Browser belegt (11 Treffer, 0 Konsolenfehler)\n'
 
 b "5. Wartet auf extern"
 todo "GitHub-CI auf main nachziehen" "Reset 2026-12-01 01:00 Berlin; dann: gh run list --branch main --limit 5"

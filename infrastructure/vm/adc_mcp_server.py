@@ -24,6 +24,14 @@ import socket
 import subprocess
 import sys
 import time
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "tools"))
+
+try:
+    import tool_registry
+except ImportError:  # pragma: no cover - deploy ohne Repo-Checkout
+    tool_registry = None
 
 NAME = "adc-core-mcp"
 VERSION = "1.0.0"
@@ -105,6 +113,46 @@ def role_clearance():
     return clearance
 
 
+def tools_registry():
+    """Versionierte Werkzeug-Registry; ohne Datei wird nichts erlaubt (fail-closed)."""
+    if tool_registry is None:
+        raise RuntimeError("tools_registry_missing")
+    path = os.environ.get("ADC_TOOLS_FILE")
+    if not path:
+        roles = os.environ.get("ADC_ROLES_FILE")
+        path = str(Path(roles).with_name("tools.json")) if roles else ""
+    if not path or not Path(path).is_file():
+        raise RuntimeError("tools_registry_missing")
+    try:
+        return tool_registry.load(path)
+    except (OSError, ValueError) as e:
+        raise RuntimeError(f"tools_registry_invalid:{e}") from e
+
+
+def role_entry():
+    """Vollstaendiger Rolleneintrag (nicht nur Clearance) fuer die Werkzeugpruefung."""
+    path = os.environ.get("ADC_ROLES_FILE")
+    role = os.environ.get("ADC_MCP_ROLE", "")
+    if not path or not role:
+        raise RuntimeError("role_unknown")
+    try:
+        with open(path, encoding="utf-8") as f:
+            entry = json.load(f)["roles"][role]
+    except (OSError, ValueError, KeyError, TypeError):
+        raise RuntimeError("role_unknown") from None
+    if not isinstance(entry, dict) or not entry.get("active", False):
+        raise RuntimeError("role_inactive")
+    return entry
+
+
+def authorize(name):
+    """Werkzeug gegen Registry und Rolle pruefen; Freigabepflicht wird hier abgelehnt."""
+    decision = tool_registry.authorize(tools_registry(), role_entry(), name)
+    if decision["approval_required"]:
+        raise RuntimeError(f"approval_required:{decision['tool']}")
+    return decision
+
+
 def run_id():
     return os.environ.get("ADC_MCP_RUN_ID") or f"mcp-{os.getpid()}-{int(time.time())}"
 
@@ -156,6 +204,7 @@ def classify(text):
 def call_tool(name, args):
     if name not in TOOL_NAMES:
         raise RuntimeError("tools_unknown")
+    authorize(name)
     if name == "adc_brain_search":
         q = args.get("query")
         if not isinstance(q, str) or not q:
@@ -202,7 +251,12 @@ def handle(msg):
     if method == "ping":
         return {"jsonrpc": "2.0", "id": mid, "result": {}}
     if method == "tools/list":
-        return {"jsonrpc": "2.0", "id": mid, "result": {"tools": TOOLS}}
+        try:
+            allowed = set(tool_registry.allowed_tools(tools_registry(), role_entry()))
+        except (RuntimeError, ValueError):
+            allowed = set()
+        return {"jsonrpc": "2.0", "id": mid,
+                "result": {"tools": [t for t in TOOLS if t["name"] in allowed]}}
     if method == "tools/call":
         if not isinstance(params, dict):
             return {"jsonrpc": "2.0", "id": mid, "error": {"code": -32602, "message": "invalid params"}}

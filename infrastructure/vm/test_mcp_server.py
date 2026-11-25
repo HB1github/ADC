@@ -56,11 +56,24 @@ class McpTest(unittest.TestCase):
         self.broker.start()
         self.broker.ready.wait(2)
         roles = self.dir / "roles.json"
-        roles.write_text(json.dumps({"roles": {"research_innovation": {"clearance": "Internal"}}}))
+        roles.write_text(json.dumps({"roles": {"research_innovation": {
+            "clearance": "Internal", "active": True, "tools": {
+                "adc-db.vector_search": "read", "obsidian.read_note": "read",
+                "adc_classify": "read"}}}}))
+        tools = self.dir / "tools.json"
+        tools.write_text(json.dumps({"version": 1, "tools": {
+            "adc_brain_search": {"kind": "read", "risk": "low", "approval": False,
+                                 "aliases": ["brain.search", "adc-db.vector_search"]},
+            "adc_brain_read": {"kind": "read", "risk": "low", "approval": False,
+                               "aliases": ["brain.read", "obsidian.read_note"]},
+            "adc_classify": {"kind": "read", "risk": "low", "approval": False, "aliases": []},
+        }}))
+        self.tools_file = tools
         self.env = {
             **os.environ,
             "ADC_BRAIN_SOCKET": str(self.sock),
             "ADC_ROLES_FILE": str(roles),
+            "ADC_TOOLS_FILE": str(tools),
             "ADC_MCP_ROLE": "research_innovation",
             "ADC_MCP_RUN_ID": "test-run",
             "ADC_AUDIT_DB": str(self.dir / "audit.db"),
@@ -145,6 +158,43 @@ class McpTest(unittest.TestCase):
         r = self.rpc("tools/call", {"name": "adc_classify", "arguments": {"text": "Gehalt"}})
         self.assertFalse(r["result"]["isError"])
         self.assertIn("Confidential", r["result"]["content"][0]["text"])
+
+    def test_tools_list_filters_by_rolle(self):
+        roles = self.dir / "roles.json"
+        roles.write_text(json.dumps({"roles": {"research_innovation": {
+            "clearance": "Internal", "active": True,
+            "tools": {"adc_classify": "read"}}}}))
+        self.start()
+        names = {t["name"] for t in self.rpc("tools/list")["result"]["tools"]}
+        self.assertEqual(names, {"adc_classify"})
+
+    def test_tool_not_in_role_is_denied(self):
+        roles = self.dir / "roles.json"
+        roles.write_text(json.dumps({"roles": {"research_innovation": {
+            "clearance": "Internal", "active": True,
+            "tools": {"adc_classify": "read"}}}}))
+        self.start()
+        r = self.rpc("tools/call", {"name": "adc_brain_search", "arguments": {"query": "q"}})
+        self.assertTrue(r["result"]["isError"])
+        self.assertIn("tool_not_in_role", r["result"]["content"][0]["text"])
+        self.assertEqual(self.broker.requests, [])
+
+    def test_missing_registry_is_denied(self):
+        self.start(ADC_TOOLS_FILE=str(self.dir / "fehlt.json"))
+        r = self.rpc("tools/call", {"name": "adc_brain_search", "arguments": {"query": "q"}})
+        self.assertTrue(r["result"]["isError"])
+        self.assertIn("tools_registry_missing", r["result"]["content"][0]["text"])
+        self.assertEqual(self.broker.requests, [])
+
+    def test_inactive_role_is_denied(self):
+        roles = self.dir / "roles.json"
+        roles.write_text(json.dumps({"roles": {"research_innovation": {
+            "clearance": "Internal", "active": False,
+            "tools": {"adc-db.vector_search": "read"}}}}))
+        self.start()
+        r = self.rpc("tools/call", {"name": "adc_brain_search", "arguments": {"query": "q"}})
+        self.assertTrue(r["result"]["isError"])
+        self.assertIn("role_inactive", r["result"]["content"][0]["text"])
 
     def test_unknown_method(self):
         self.start()

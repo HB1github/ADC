@@ -30,7 +30,8 @@ def agent_config(role):
            "ADC_AUDIT_DB": plain(b + "/run/audit.db"), "ADC_AUDIT_KEY_FILE": plain(b + "/run/audit.key"),
            "ADC_CORE_BIN": plain(b + "/bin/adc-core"), "ADC_AGENT": plain(b + "/infrastructure/vm/adc_ollama_agent.py"),
            "ADC_DATA_CLASS": plain("Internal"), "ADC_BRAIN_SOCKET": plain(b + "/run/broker/b.sock"),
-           "ADC_ROLES_FILE": plain(b + "/run/broker/roles.json")}
+           "ADC_ROLES_FILE": plain(b + "/run/broker/roles.json"),
+           "ADC_TOOLS_FILE": plain(b + "/run/broker/tools.json")}
     return {"cwd": H + "/adc-wp6", "command": "/usr/bin/python3",
             "args": [b + "/infrastructure/vm/adc_audited_run.py", "--role", role], "timeoutSec": 300, "env": env}
 

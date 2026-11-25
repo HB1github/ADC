@@ -1,4 +1,4 @@
-"""Traegt die Broker-Umgebung (ADC_BRAIN_SOCKET, ADC_ROLES_FILE) in die adapterConfig der Demo-Agenten ein (Iteration 8).
+"""Traegt die Broker-Umgebung (ADC_BRAIN_SOCKET, ADC_ROLES_FILE, ADC_TOOLS_FILE) in die adapterConfig der Demo-Agenten ein (Iteration 8).
 Laeuft in der VM. Meldet sich mit dem Board-Konto an (Passwort aus ~/adc-wp6/board.pw, wird nie ausgegeben), liest die
 bestehende adapterConfig, ergaenzt nur die zwei Variablen und schreibt sie zurueck. Aufruf: adc_agent_env.py add|remove [Rolle ...]
 Standard-Rollen: research qm. Sicherung der alten Konfiguration: ~/adc-wp1b/run/broker/adapterconfig-<Rolle>.bak.json"""
@@ -12,7 +12,8 @@ from pathlib import Path
 H = os.path.expanduser("~")
 B = H + "/adc-wp1b"
 BASE = "http://localhost:3100"
-KEYS = {"ADC_BRAIN_SOCKET": B + "/run/broker/b.sock", "ADC_ROLES_FILE": B + "/run/broker/roles.json"}
+KEYS = {"ADC_BRAIN_SOCKET": B + "/run/broker/b.sock", "ADC_ROLES_FILE": B + "/run/broker/roles.json",
+        "ADC_TOOLS_FILE": B + "/run/broker/tools.json"}
 
 jar = http.cookiejar.CookieJar()
 op = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(jar))

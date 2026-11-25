@@ -21,6 +21,16 @@ Werkzeugaufruf können sie nicht überschreiben – ein Client kann sich also ni
 höhere Freigabe geben. Fehlt die Rolle oder der Broker, wird abgelehnt (fail-closed,
 `role_unknown`/`broker_unconfigured`). Diagnose geht nach stderr; stdout ist nur Protokoll.
 
+**Werkzeug-Registry (P3, seit 2026-11-25).** `AGENTS/tools.json` führt je Werkzeug Art
+(`read`/`write`/`exec`), Risikoklasse (`low`/`medium`/`high`), Freigabepflicht und Aliase.
+Der MCP-Server lädt sie über `ADC_TOOLS_FILE` (Standard: `tools.json` neben `roles.json`),
+prüft vor jedem Aufruf Rolle **und** Werkzeug und filtert `tools/list`. Abgelehnt werden
+`tool_unknown`, `tool_not_in_role`, `permission_too_weak`, `role_inactive`,
+`tools_registry_missing`, `tools_registry_invalid`; Werkzeuge mit Freigabepflicht werden im
+read-only-Server grundsätzlich verweigert (`approval_required`). `tools/tool_registry.py
+--registry AGENTS/tools.json` prüft Registry gegen Rollen (CI: `tests/tools`). Nebenwirkung:
+`adc_classify` ist nur noch erlaubt, wenn die Rolle es in `roles.json` führt.
+
 **Start (Beispiel, Client startet den Prozess):**
 
 ```

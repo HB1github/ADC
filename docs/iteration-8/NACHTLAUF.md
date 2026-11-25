@@ -176,3 +176,8 @@ FERTIG
   Ergebnis: [HOLDOUT21_ERGEBNIS.md](HOLDOUT21_ERGEBNIS.md), [RSI_RUNDE_21.md](RSI_RUNDE_21.md).
   Offen bleiben nur Nutzer-Entscheidungen (GitHub-CI-Limit, Zwei-Personen-Labeling, Audio-Downloads,
   Telefonie/Stimme/Aufbewahrung, ADR-0034).
+- 11:15 Assistent: Der Lauf endete bisher bei "braucht das Modell" ohne Quellen – fuer den Nutzer eine
+  Sackgasse. Jetzt gibt der Suchschritt seine Trefferkopfzeilen weiter und die Antwort nennt bis zu drei
+  Quellen (`Internal · pfad#abschnitt`); der Notiztext selbst wird weder kopiert noch in `events.jsonl`
+  abgelegt (Test haelt beides fest). 96 Tools-Tests gruen, `ruff` sauber, deployt nach `~/adc-wp1b/tools/`.
+  Live: `Welche Prozesse ...` -> `Confidential`, Grenze Internal, korrekt abgelehnt.

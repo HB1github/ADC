@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import subprocess
 import sys
 from collections.abc import Callable
@@ -47,9 +48,31 @@ class Reply:
     needs: str | None = None
     hits: int | None = None
     step: int | None = None
+    sources: list[str] | None = None
 
     def to_dict(self) -> dict[str, Any]:
         return {k: v for k, v in self.__dict__.items() if v is not None}
+
+
+SOURCE_RE = re.compile(r"^\[([A-Za-z]+)\]\s+(\S+?)#(.*?)\s+\(score")
+
+
+def sources(text: str, limit: int = 3) -> list[str]:
+    """Quellzeilen aus dem Suchtext des MCP-Servers (`[Klasse] pfad#abschnitt (score ...)`).
+
+    Nur Kopfzeilen, kein Fliesstext: der Nutzer sieht, worauf sich eine Antwort stuetzt, ohne dass
+    fremder Notizinhalt in die Antwort kopiert wird. Unbekanntes Format wird uebersprungen.
+    """
+    out: list[str] = []
+    for block in text.split("\n\n"):
+        head = block.strip().splitlines()[0] if block.strip() else ""
+        m = SOURCE_RE.match(head)
+        if not m:
+            continue
+        out.append(f"{m.group(1)} · {m.group(2)}#{m.group(3)}")
+        if len(out) >= limit:
+            break
+    return out
 
 
 def find_open_task(store: st.Store, text: str, cls: str) -> st.Summary | None:
@@ -174,31 +197,41 @@ def _run(
                      reason="broker_unconfigured",
                      text="Second Brain ist nicht angeschlossen – ich suche nicht im Nichts.")
     report: dict[str, Any] = {}
+    found = ""
     try:
         reports = runner.run_until_blocked(store, client, task.task_id)
         report = reports[-1] if reports else {}
+        found = next((str(r["text"]) for r in reversed(reports) if r.get("text")), "")
     except (runner.McpError, ts.TaskError, st.StoreError) as e:
         return Reply(ok=False, task_id=task.task_id, state=task.state, cls=task.cls,
                      reason=str(e), text=f"Schritt fehlgeschlagen: {e}")
     loaded = store.load(task.task_id)
     hits = next((s.hits for s in loaded.steps if s.hits is not None), None)
     needs = {"needs_model": "model", "hitl": "hitl"}.get(str(report.get("reason")), report.get("reason"))
-    reply_text = _reply_text(loaded, report, hits, needs)
+    src = sources(found)
+    reply_text = _reply_text(loaded, report, hits, needs, src)
     aborted = loaded.state == "aborted"
     return Reply(ok=not aborted, task_id=loaded.task_id, state=loaded.state, cls=loaded.cls,
                  class_reason=class_reason, needs=needs, hits=hits,
-                 step=report.get("step"), text=reply_text,
+                 step=report.get("step"), text=reply_text, sources=src or None,
                  reason=loaded.abort_reason if aborted else report.get("reason"))
 
 
-def _reply_text(task: ts.Task, report: dict[str, Any], hits: int | None, needs: str | None) -> str:
+def _reply_text(
+    task: ts.Task,
+    report: dict[str, Any],
+    hits: int | None,
+    needs: str | None,
+    src: list[str] | None = None,
+) -> str:
     if report.get("done") and task.state == "done":
         return "Auftrag abgeschlossen. Ergebnis liegt als Artefakt vor."
     if task.state == "aborted":
         return f"Auftrag abgebrochen: {task.abort_reason}"
     if needs == "model":
         head = f"{hits} Treffer im Second Brain." if hits else "Grundlage gesucht."
-        return f"{head} Der Entwurf braucht das Modell – dieser Lauf rechnet nicht."
+        text = f"{head} Der Entwurf braucht das Modell – dieser Lauf rechnet nicht."
+        return f"{text}\nQuellen: {'; '.join(src)}" if src else text
     if needs == "hitl":
         return "Entwurf fertig, wartet auf Freigabe (Passkey oder signierter Token)."
     return f"Schritt {report.get('step')} erledigt."

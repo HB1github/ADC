@@ -97,6 +97,7 @@ printf '  [x] Entwuerfe ohne Betraege: Holdout 20 Gate bestanden, 98,3 %% (590/6
 printf '  [x] Deploy 070d1ede2c552f65, Kette OK 6521, Live internal_draft\n'
 printf '  [x] Prozess-Text Rechnungseingang: Holdout 21 Gate bestanden, 98,7 %% (592/600), Ueberhebung 0,0 %%\n'
 printf '  [x] Deploy 7518e73b102d929d, Kette OK 9432, Live rule_internal_process\n'
+printf '  [x] Assistent nennt Quellen statt Sackgasse: Trefferkopfzeilen, kein Notiztext, 96 Tools-Tests\n'
 
 b "5. Wartet auf extern"
 todo "GitHub-CI auf main nachziehen" "Reset 2026-12-01 01:00 Berlin; dann: gh run list --branch main --limit 5"

@@ -113,8 +113,12 @@ def run_step(store: Store, client: McpClient, task_id: str) -> dict[str, Any]:
     store.append_event(task_id, "step_done", {
         "step": step.n, "tool": tool, "hits": hits, "chars": len(text),
     })
-    return {"task_id": task_id, "state": task.state, "step": step.n,
-            "reason": "ok", "done": False}
+    out = {"task_id": task_id, "state": task.state, "step": step.n,
+           "reason": "ok", "done": False}
+    if step.kind == "retrieve":
+        # Quellzeilen fuer die Antwort; der Text selbst wird nicht abgelegt (nur Trefferzahl).
+        out["text"] = text
+    return out
 
 
 def run_until_blocked(store: Store, client: McpClient, task_id: str, max_steps: int = 20) -> list[dict[str, Any]]:

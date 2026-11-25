@@ -227,6 +227,7 @@ Abhängigkeiten** und brauchen dein Wort – sie sind deshalb nicht Teil des aut
 | Aufgabenlauf über MCP | `tools/task_runner.py` | gebaut: führt nur `retrieve`/`read` über den read-only MCP-Server aus, stoppt bei `approve` (HITL) und bei Schritten, die ein Modell brauchen, bricht bei Werkzeugfehler mit Grund ab; 10 Tests |
 
 | Bruecke Chat -> Aufgabe | `tools/assistant.py` | gebaut: Nachricht -> Klasse (`adc-core classify`) -> Aufgabe -> Schritte; 14 Tests. Klassengrenze und Secret-Sperre greifen vor jedem Werkzeugaufruf, ohne Broker kein Scheinerfolg |
+| Quellen in der Antwort | `tools/assistant.py`, `tools/task_runner.py` | gebaut: der Suchschritt gibt seine Trefferkopfzeilen weiter, die Antwort nennt bis zu drei Quellen (`Internal · pfad#abschnitt`); Notiztext wird weder kopiert noch abgelegt (Test prueft beides); 2 Tests |
 | Chat-Seite | `apps/paperclip-plugin-adc/src/ui/chat.tsx` | gebaut: `/adc-chat`, Text zuerst, Trefferzahl und offene Notwendigkeit sichtbar, keine Sprachaufnahme; im Browser belegt (11 Treffer, 0 Konsolenfehler) |
 | UI-Bundle | `apps/paperclip-plugin-adc/scripts/build-ui.mjs` | gebaut: esbuild buendelt `dist/ui/index.js`; der Host importiert genau diese Datei als Blob und kann relative Importe nicht aufloesen |
 

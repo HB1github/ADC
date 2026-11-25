@@ -44,6 +44,37 @@ def test_neue_nachricht_legt_aufgabe_an_und_sucht(tmp_path):
     assert client.calls[0][0] == "adc_brain_search"
 
 
+def test_quellen_stehen_in_der_antwort(tmp_path):
+    store = st.Store(tmp_path)
+    answer = (
+        "[Internal] 10-Operations/README.md#10-Operations (score 0.412)\nProzesse.\n\n"
+        "[Internal] 04-Product/README.md#04-Product (score 0.409)\nProdukte.\n\n"
+        "[Internal] 07-People/README.md#07-People (score 0.401)\nPersonen.\n\n"
+        "[Internal] 01-Start/README.md#Start (score 0.390)\nStart."
+    )
+    r = asst.say(store, FakeClient(answer), "Was steht im Rollenmodell", classify=classify_ok,
+                 max_class="Confidential")
+    assert r.hits == 4 and r.needs == "model"
+    assert r.sources == [
+        "Internal · 10-Operations/README.md#10-Operations",
+        "Internal · 04-Product/README.md#04-Product",
+        "Internal · 07-People/README.md#07-People",
+    ]
+    assert "Quellen: Internal · 10-Operations/README.md#10-Operations" in r.text
+    assert "Prozesse" not in r.text
+    # Nur Kopfzeilen, kein Notiztext auf der Platte.
+    events = (Path(tmp_path) / r.task_id / "events.jsonl").read_text()
+    assert "Prozesse" not in events
+
+
+def test_quellen_format_wird_nicht_erfunden(tmp_path):
+    store = st.Store(tmp_path)
+    r = asst.say(store, FakeClient("Treffer A\n\nTreffer B"), "Frage", classify=classify_ok,
+                 max_class="Confidential")
+    assert r.hits == 2 and r.sources is None
+    assert "Quellen:" not in r.text
+
+
 def test_klassengrenze_wird_vor_dem_lauf_geprueft(tmp_path):
     store = st.Store(tmp_path)
     client = FakeClient()

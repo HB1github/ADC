@@ -683,6 +683,31 @@ fn published_balance_sheet_is_public_but_unpublished_is_restricted() {
     );
 }
 
+/// ADR-0025: eine veroeffentlichte Preisliste ist Public, eine vertrauliche bleibt Confidential.
+#[test]
+fn published_price_list_is_public_but_confidential_price_list_stays_confidential() {
+    for t in [
+        "Die Preisliste fuer Lizenzpaket Analytics Pro ist seit 3. November auf unserer Website veroeffentlicht: 7.450 EUR pro Jahr.",
+        "Price list for Sensor Kit XR-200, published 12 May on our website: 12,300 EUR per year.",
+    ] {
+        assert_eq!(classify_rules(t).class, DataClass::Public, "{t}");
+    }
+    for t in [
+        "Vertraulich: Preisliste fuer Kunde Mustermann.",
+        "Preisliste fuer Kunde Mustermann, nicht zur Veroeffentlichung.",
+        "Veroeffentlichte Preisliste, aber Konditionen vertraulich: 7.450 EUR pro Jahr.",
+        "Rechnung 4711 fuer Nordwind Logistik GmbH, auf unserer Website abrufbar.",
+        "Kundenliste fuer den Newsletter, Stand 3. Mai.",
+    ] {
+        assert!(classify_rules(t).class >= DataClass::Confidential, "{t}");
+    }
+    // Publikationsbeleg ohne Preisbezug senkt keine Rechnung, auch nicht mit "Website".
+    assert_eq!(
+        classify_rules("Vergabeunterlagen mit dem Zuschlagswert von 58.900 EUR (Bekanntmachung 12. Mai) sind im Portal abrufbar.").class,
+        DataClass::Public
+    );
+}
+
 /// ADR-0025: Seed-Phrasen, Recovery-/Backup-Codes und PINs sind Schluesselmaterial.
 #[test]
 fn seed_phrases_recovery_codes_and_pins_are_secret_by_rule() {
@@ -755,4 +780,3 @@ fn cli_classify_rules_is_deterministic_and_needs_no_audit_db() {
     let secret = run(&expand("Passwort: {{ASSIGN:password|S3cure!Passwort}}"));
     assert!(secret.contains("\"class\":\"Secret\""), "{secret}");
 }
-

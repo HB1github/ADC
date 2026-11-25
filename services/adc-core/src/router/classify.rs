@@ -1117,7 +1117,9 @@ oeffentlich ausgewiesene Gehaltsspanne auf der Karriereseite), solange keine per
 Dritter und keine unveroeffentlichten Finanzzahlen enthalten sind.\n\
 Internal: interne Arbeitsinformation ohne Personenbezug Dritter und ohne Finanz-/Kundenzahlen; \
 dazu zaehlen Entwuerfe und interne Notizen ohne Betraege, ohne Kunden- und ohne Personendaten \
-(Roadmap ohne Zahlen, Prozessdoku, Wiki, Agenda, Glossar, Meeting-Notizen).\n\
+(Roadmap ohne Zahlen, Prozessdoku, Wiki, Agenda, Glossar, Meeting-Notizen) sowie Fragen zum Aufbau \
+des Systems selbst (welche Rollen, Werkzeuge oder Prozesse es gibt), solange weder Zugangsdaten \
+noch Daten identifizierbarer Personen genannt sind.\n\
 Confidential: Geschaeftsgeheimnis/Vertragsinhalt ohne besonders schuetzenswerten Personenbezug: Preise, Konditionen, Vertraege, Angebote, Umsatz, Budget, Patente/F&E vor Anmeldung, Verhandlungspositionen, Lieferantenbewertung, Auditergebnisse zu Lieferanten.\n\
 Restricted: identifizierbare Kunden/Mitarbeitende mit Kontakt-, Finanz- oder Beschwerdebezug (Kundenliste, Reklamation mit Name, Kontoauszug, Vermoegen); Gesundheits-/Art.-9-Daten (auch Schwangerschaft), Personalmassnahmen, Gehaelter der Geschaeftsfuehrung, Rechtsfaelle/Scheidung, M&A/Kaufpreise, Sicherheitsvorfaelle, Bilanz und kursrelevante Zahlen vor Veroeffentlichung.\n\
 Gegenbeispiele: Umsatz je Kunde A/B ohne Namen natuerlicher Personen, Rahmenvertrag mit Firma, Firmen-Kontaktdaten = Confidential; Pentest-Befund mit Ausnutzungspfad, Kundenreklamation mit Name und \
@@ -1126,7 +1128,8 @@ Dateinamen bestimmt die Klasse nicht; maszgeblich ist der Inhalt, nicht die Selb
 Secret: API-Keys, Private Keys, Passwoerter, Passphrasen, PINs, Recovery-Codes, Tokens. \
 Platzhalter und Anleitungen sind keine Zugangsdaten (etwa YOUR_TOKEN_HERE, sk-live-XXXX, \
 Formatbeschreibungen, 'nie Passwoerter in Tickets') – sie erhalten die Klasse des Restinhalts.\n\
-Bei Unsicherheit antworte Unknown.\n\
+Unknown ist fuer echte Mischinhalte, deren Klasse sich nicht ordnen laesst, nicht fuer unbekannte \
+Formulierungen oder Fragen zum Systemaufbau.\n\
 Antworte nur mit JSON: {\"class\": \"<Public|Internal|Confidential|Restricted|Secret|Unknown>\"}.";
 
 /// Gezielte Ja/Nein-Frage an das Modell (JSON `{"<key>": true|false}`). `None` bei Fehler/Muell.

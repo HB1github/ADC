@@ -70,6 +70,14 @@ printf '%s' "... token sk-live-9e87654730eb44e4aca88601a11e6f6c ..." | adc-core 
 `cargo fmt --check`, `cargo clippy -D warnings`, `cargo test -p adc-core --test classify`
 (35 gruen) in der VM; 4 Tests fuer das Messwerkzeug (`tests/tools/test_secret_probe_check.py`).
 
+## 4a. Warum die Stimme ueberhaupt noetig bleibt
+
+Regelstufe allein (`classify-rules`) ueber die 13 Sets: 3241 von 7800 exakt, 4098 zu niedrig,
+461 zu hoch - die Regelstufe ist bewusst zurueckhaltend, das Modell hebt an. Fuer die Secret-Frage
+heisst das: **17 der 1170 Secrets haben keinen Regeltreffer** (z. B. Passphrasen in Prosa ohne
+Token-Muster). Genau diese faengt die Modellstimme. Sie muss also bleiben - sie muss nur
+unterscheiden, ob ein Wert dasteht oder nur erwaehnt wird.
+
 ## 5. Einordnung
 
 Das war **keine** Holdout-Messung: dieselben 13 Sets, nur die eine Modellfrage alt und neu, keine

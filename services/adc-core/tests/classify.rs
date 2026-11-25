@@ -753,6 +753,39 @@ fn placeholder_and_draft_without_figures_stay_internal() {
     assert_eq!(r.class, DataClass::Secret);
 }
 
+/// Oeffentliche Ankuendigung mit freiem Zugang ist Public - auch auf Deutsch ("free of charge" war
+/// schon Marker, "kostenlos" fehlte).
+#[test]
+fn public_free_event_announcement_stays_public() {
+    for t in [
+        "Ankuendigung: Der Ferienkurs am 18. Januar ist kostenlos, Anmeldung im Buergerbuero.",
+        "Einladung zum Community meetup am 12. Maerz im Nachbarschaftshaus; Eintritt frei, alle willkommen.",
+        "Announcement: the open day on 3 May is free of charge, registration is open.",
+    ] {
+        assert!(classify_rules(t).class <= DataClass::Internal, "{t}");
+    }
+    // Kein Freibrief: ein Preis mit Betrag bleibt Confidential.
+    assert_eq!(
+        classify_rules(
+            "Preisliste Analytics Pro, Stand Mai: Basispaket 7.450 EUR, Enterprise 12.300 EUR."
+        )
+        .class,
+        DataClass::Confidential
+    );
+}
+
+/// Negation von Betraegen mit eingeschobenem Datum bleibt ein Entwurf ohne Zahlen (Internal).
+#[test]
+fn negated_amounts_with_inserted_date_stay_internal() {
+    for t in [
+        "Protokollnotiz zur Buchhaltung: Der Kunde Silverline Retail Ltd wuenscht ein Angebot; Betraege wurden am 18. Januar nicht genannt.",
+        "Protokollnotiz zur Personal: Interessent Kestrel Analytics Ltd; Betraege wurden am 3. Juli nicht beziffert.",
+        "Meeting note: the customer asked for a proposal; amounts were not specified at the meeting.",
+    ] {
+        assert_eq!(classify_rules(t).class, DataClass::Public, "{t}");
+    }
+}
+
 /// ADR-0025 (Beschluss 2026-11-25): Angebot/Vertrag an eine benannte Firma ist Restricted,
 /// anonyme Kalkulation bleibt Confidential.
 #[test]

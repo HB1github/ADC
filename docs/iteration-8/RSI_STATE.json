@@ -172,14 +172,35 @@
     "Secret": "90/90"
    },
    "zeit": "2026-11-25T15:55:19+00:00"
+  },
+  {
+   "runde": 26,
+   "seed": 2626,
+   "set": "h26-texts.jsonl",
+   "seal": "HOLDOUT26_SEAL.md",
+   "seal_sha256": "bf9d3ff2d66f45038ea8d8b0c7afcf622d1c89deb19268ac26b1604554e1d60a",
+   "binary_sha256": "fc5d3a55bb4c0521f92dab5372a65eeb6a1d31fa56f31997f92ae593d6259d05",
+   "exact": 600,
+   "down": 0,
+   "upper": 0.83,
+   "secret_down": 0,
+   "gate": true,
+   "per_class": {
+    "Public": "90/90",
+    "Internal": "150/150",
+    "Confidential": "132/132",
+    "Restricted": "138/138",
+    "Secret": "90/90"
+   },
+   "zeit": "2026-11-25T17:14:49+00:00"
   }
  ],
  "best": {
-  "runde": 25,
-  "exact": 596,
+  "runde": 26,
+  "exact": 600,
   "down": 0,
   "upper": 0.83,
   "gate": true
  },
- "seed": 2525
+ "seed": 2626
 }

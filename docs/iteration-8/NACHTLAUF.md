@@ -252,3 +252,10 @@ FERTIG
   Kette `OK: 20748`. Bestwert; verbleibende 4 Fehler sind die bekannten Kandidaten (3x
   Protokollnotiz mit verneintem Betrag -> Confidential statt Internal, 1x Ferienkurs-Ankuendigung ->
   Internal statt Public).
+- 17:00 Runde 26 (Seed 2626, Seal `bf9d3ff2…`): **600/600 = 100,0 %**, Gate bestanden, 0
+  Unterschreitungen, alle fuenf Klassen vollstaendig. Deploy `fc5d3a55bb4c0521`, Kette OK 20789.
+  Zwei Fixes vorher: `figures_negated()` (Negation mit eingeschobenem Datum, 41 Faelle in H14-H26,
+  alle Soll Internal) und "kostenlos" in `PUBLIC_MARKERS` (fehlte, obwohl "free of charge" drin war).
+  Praezisionsprobe Regelstufe ueber 7200 Faelle: 0 Aenderungen. **Einordnung:** 100 % heisst
+  Vorlagen abgedeckt, nicht Problem geloest; naechster ehrlicher Schritt sind echte Texte bzw. die
+  112 H14-Streitfaelle, kein weiterer Generatorlauf.

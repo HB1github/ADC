@@ -99,6 +99,7 @@ printf '  [x] Rollenfragen an den Assistenten: Holdout 22 Gate bestanden, 98,5 %
 printf '  [x] Deploy 4fbb56ccc8fd0fc9, Kette OK 15398, Live Rollenfrage Internal mit Quellen\n'
 printf '  [x] ADR-0025 geschaerft (A Public, B Restricted): Regel, Generator, Prompt, Praezisionsprobe 479 Aenderungen ohne Public/Internal-Treffer\\n'
 printf '  [x] Holdout 23 verworfen (92,5 %%, Prompt-Uebergeneralisierung), Holdout 24 97,8 %% nach Fix\\n'
+printf '  [x] Holdout 26 Gate bestanden, 100,0 %% (600/600), Deploy fc5d3a55bb4c0521, Kette OK 20789\\n'
 printf '  [x] Holdout 25 Gate bestanden, 99,3 %% (596/600), Deploy 4c8941170d006d01, Kette OK 20748\\n'
 printf '  [x] AK-O erfuellt: zwei unabhaengige Label, 488/600 uebereinstimmend, Seal V3 gemessen 99,0 %%\n'
 printf '  [!] Gegenprobe alle 600 Labels: 81,2 %%, 22 Unterschreitungen - 21 davon Generator-vs-Mensch, kein Klassifizierer-Fehler\n'

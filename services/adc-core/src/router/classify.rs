@@ -815,6 +815,8 @@ const PUBLIC_MARKERS: &[&str] = &[
     "open day",
     "tag der offenen tuer",
     "eintritt frei",
+    "kostenlos",
+    "kostenfreie veranstaltung",
     "free entry",
     "free of charge",
     "all welcome",
@@ -915,6 +917,28 @@ const EXAMPLE_AMOUNT_KW: &[&str] = &[
     "illustrative amounts",
 ];
 
+/// Negation von Betraegen, auch wenn ein Datum dazwischensteht: "Betraege wurden am 18. Januar nicht
+/// genannt." Ein festes Wortpaar reicht nicht, das Datum ist beliebig (Holdout 22-25, 3 Faelle).
+fn figures_negated(f: &str) -> bool {
+    let words = ["betraege", "betrag", "amounts", "figures", "zahlen"];
+    let negs = [
+        "nicht genannt",
+        "nicht beziffert",
+        "nicht angegeben",
+        "not stated",
+        "not mentioned",
+        "not specified",
+        "keine angaben",
+    ];
+    words.iter().any(|w| {
+        f.match_indices(w).any(|(i, _)| {
+            let rest = &f[i + w.len()..];
+            let window = &rest[..rest.len().min(80)];
+            negs.iter().any(|n| window.contains(n))
+        })
+    })
+}
+
 /// Deckel gegen hochgestufte Vermutungen des Modells. Greift nur bei Regelstufe <= Internal und
 /// ohne Veroeffentlichungsmarker, kann also nie unter die Regelklasse druecken.
 fn internal_only(text: &str) -> Option<&'static str> {
@@ -929,7 +953,9 @@ fn internal_only(text: &str) -> Option<&'static str> {
         return Some("credential_placeholder");
     }
     if has_any(&raw, DRAFT_KW)
-        && (has_any(&raw, NO_FIGURE_KW) || has_any(&raw, EXAMPLE_AMOUNT_KW))
+        && (has_any(&raw, NO_FIGURE_KW)
+            || figures_negated(&raw)
+            || has_any(&raw, EXAMPLE_AMOUNT_KW))
         && !sensitive
     {
         return Some("internal_draft");

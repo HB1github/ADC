@@ -367,3 +367,9 @@ FERTIG
   gegengeprueft: Pentest -> Restricted, echter `sk-live`-Token -> Secret). VM: `fmt`, `clippy -D
   warnings`, `cargo test -p adc-core --test classify` 35 gruen; 4 Tests fuer das Werkzeug.
   Bericht: [SECRET_PROBE_PRAEZISION.md](SECRET_PROBE_PRAEZISION.md).
+- 23:53 **Runde 27: 600/600, Gate bestanden - kein Rueckfall des Secret-Fixes.** Neues Set
+  (Seed 2727, Seal `963128dc307a82ea`), einmalig gemessen mit dem deployten Binary
+  `f2348eeb998dc9a2`. Public 90/90, Internal 150/150, Confidential 132/132, Restricted 138/138,
+  Secret 90/90; 0 Unterschreitungen, obere 95-%-Schranke 0,83. Damit ist die Promptverschaerfung
+  aus 23:50 auch auf frischen Vorlagen belegt und nicht nur auf den 13 bekannten Sets.
+  Set ist verbraucht (kein zweiter Lauf); naechste Messung braucht Runde 28.

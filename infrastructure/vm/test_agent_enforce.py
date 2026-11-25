@@ -72,5 +72,51 @@ class T(unittest.TestCase):
         urlopen.assert_called_once()
 
 
+class Capability(unittest.TestCase):
+    """Frage nach der eigenen Rolle: Antwort ohne Modell und ohne Vorlage."""
+
+    def setUp(self):
+        self.base = Path(tempfile.mkdtemp())
+        (self.base / "inputs").mkdir()
+        self.agent = load_agent(self.base)
+        self.env = {"ADC_AUDIT_DB": str(self.base / "x.db"), "ADC_AUDIT_KEY_FILE": str(self.base / "k"),
+                    "ADC_CORE_BIN": "/nonexistent/adc-core", "PAPERCLIP_RUN_ID": "t-run"}
+
+    def run_role(self, role, text, answer="ok"):
+        (self.base / "inputs" / "a.md").write_text(text)
+        out = []
+        r = mock.MagicMock()
+        r.__enter__.return_value = r
+        r.read.return_value = json.dumps({"response": answer}).encode()
+        with mock.patch.dict(os.environ, self.env, clear=False), \
+             mock.patch.object(sys, "argv", ["agent", "--role", role]), \
+             mock.patch("urllib.request.urlopen", return_value=r) as urlopen, \
+             mock.patch("builtins.print", side_effect=lambda *a, **k: out.append(a[0])):
+            rc = self.agent.main()
+        return rc, json.loads(out[-1]), urlopen
+
+    def test_eigene_rolle_wird_ohne_modell_beantwortet(self):
+        rc, info, urlopen = self.run_role("ceo", "Was kannst Du für mich tun?")
+        self.assertEqual(rc, 0)
+        self.assertEqual(info["class_reason"], "capability")
+        self.assertEqual(info["data_class"], "Public")
+        urlopen.assert_not_called()
+        text = Path(info["out"]).read_text()
+        self.assertIn("Entscheidungsvorlage", text)
+        self.assertIn("Passkey", text)
+        self.assertFalse((self.base / "inputs" / "a.md").exists())
+
+    def test_kurze_anweisung_ist_kein_material(self):
+        self.assertFalse(self.agent.looks_like_material(
+            "Statusbericht: Bitte kurz zusammenfassen, welche Rolle das Second Brain hat."))
+        self.assertTrue(self.agent.looks_like_material(
+            "# Bericht\n- Umsatz 120k\n- Rechnungen 8\n- Risiko: zwei Schluesselpersonen\n"))
+
+    def test_material_mit_dieser_wendung_bleibt_material(self):
+        _, info, urlopen = self.run_role("ceo", "Was kannst du tun? " + "x " * 60)
+        self.assertNotEqual(info.get("class_reason"), "capability")
+        urlopen.assert_called_once()
+
+
 if __name__ == "__main__":
     unittest.main()

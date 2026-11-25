@@ -299,3 +299,14 @@ FERTIG
   die Ausgabe-Redaktion (Secret im Ergebnis -> schweigen). Befund: `gemma4:e4b` denkt erst, mit
   `num_predict` 64 bleibt `response` leer (`done_reason: length`) - deshalb 512. Live: Metafrage
   `cls Public`, Sachfrage `Internal`, 11 Treffer, Antwort + Quellen. 26 Tests gruen, `ruff` sauber.
+- 21:40 **CEO-Agent: Frage wurde als Material behandelt.** Auf "Was kannst Du fuer mich tun?" lieferte
+  der ceo-Agent eine leere Vorlage mit Platzhaltern ("[Basierend auf den Dokumenten]"), weil der
+  Rollen-Prompt nur "erstelle aus den Dokumenten eine Entscheidungsvorlage" kannte. Fix in
+  `infrastructure/vm/adc_ollama_agent.py`: (1) echte Metafragen ("was kannst du", "hilfe", "wer bist
+  du") beantwortet jede Rolle statisch aus `CAPABILITIES` - ohne Modell, ohne Daten, Klasse Public;
+  (2) `looks_like_material()` trennt kurze Anweisung von echten Unterlagen (>= 400 Zeichen oder >= 3
+  gegliederte Zeilen); bei kurzer Anweisung lautet der Auftrag "direkt in 2-4 Saetzen beantworten,
+  keine Gliederung mit Platzhaltern"; (3) ceo/PM-Prompt: erst die Frage beantworten, Vorlage nur bei
+  echten Daten. Live in der VM belegt: Metafrage -> statische Antwort, Statusbericht-Zeile -> "Die
+  bereitgestellte Datei enthaelt keinen Statusbericht" (ehrlich), echter Statusbericht -> Zusammenfassung
+  + Vorlage. 7 Tests, `ruff` und `ci-local python` gruen.

@@ -181,3 +181,15 @@ FERTIG
   Quellen (`Internal · pfad#abschnitt`); der Notiztext selbst wird weder kopiert noch in `events.jsonl`
   abgelegt (Test haelt beides fest). 96 Tools-Tests gruen, `ruff` sauber, deployt nach `~/adc-wp1b/tools/`.
   Live: `Welche Prozesse ...` -> `Confidential`, Grenze Internal, korrekt abgelehnt.
+- 11:55 Live-Fehlalarm behoben: Fragen zum eigenen Rollen-/Werkzeugmodell (`Welche Werkzeuge hat die
+  Rolle qm?`) lieferten `Restricted`/`model_uncertain`, weil das Klassenmodell `Unknown` antwortete und
+  `Unknown` fail-closed auf Restricted geht. Deterministisch geprueft (3x dieselbe Frage, 3x dieselbe
+  Klasse). Prompt praezisiert (Internal nennt Fragen zum Systemaufbau; `Unknown` nur fuer echte
+  Mischinhalte), Regeln und Schwellen unveraendert. Regressionslauf auf dem verbrauchten H20 vor der
+  Messung: 591 statt 590 exakt, 0 Unterschreitung, 1 Fall besser, 0 schlechter.
+  **Holdout 22** (`346b8a2a…1058b`, Seed 2222) versiegelt und einmal gemessen: **Gate BESTANDEN,
+  591/600 = 98,5 %**, 0 Unterschreitungen, Secret-Unterschreitung 0, Ueberhebung 0,7 %, Confidential,
+  Secret je vollstaendig. Deploy `4fbb56ccc8fd0fc9`, Kette `OK: 15398`, Broker neu (pid 497750),
+  `rsi_round` seq 15398. Live Ende-zu-Ende: `Welche Werkzeuge hat die Rolle qm?` -> `Internal`,
+  11 Treffer, Quellen `07-People`, `01-Strategy`, `10-Operations`.
+  Ergebnis: [HOLDOUT22_ERGEBNIS.md](HOLDOUT22_ERGEBNIS.md), [RSI_RUNDE_22.md](RSI_RUNDE_22.md).

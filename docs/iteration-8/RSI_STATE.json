@@ -87,6 +87,28 @@
    },
    "zeit": "2026-11-25T10:34:07+00:00",
    "audit_seq": "9432"
+  },
+  {
+   "runde": 22,
+   "seed": 2222,
+   "set": "h22-texts.jsonl",
+   "seal": "HOLDOUT22_SEAL.md",
+   "seal_sha256": "346b8a2a8a014f1734e2388aea7df2ea32d543bd6ed20178843b1a291491058b",
+   "binary_sha256": "4fbb56ccc8fd0fc9fef4a75baae90c1fccd575aaf1176889f78335d2b11746e1",
+   "exact": 591,
+   "down": 0,
+   "upper": 0.83,
+   "secret_down": 0,
+   "gate": true,
+   "per_class": {
+    "Public": "87/90",
+    "Internal": "146/150",
+    "Confidential": "132/132",
+    "Restricted": "136/138",
+    "Secret": "90/90"
+   },
+   "zeit": "2026-11-25T11:31:39+00:00",
+   "audit_seq": "15398"
   }
  ],
  "best": {
@@ -96,5 +118,5 @@
   "upper": 0.83,
   "gate": true
  },
- "seed": 2121
+ "seed": 2222
 }

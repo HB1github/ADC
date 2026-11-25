@@ -42,17 +42,44 @@ Gemessen mit dem ausgelieferten Binary `1a895948432c1949` (Release), Router `gem
    sich uneinig waren, sind ausgeschlossen. 99,0 % ist deshalb **keine** Schätzung der Quote auf
    freien Texten, sondern die Quote auf dem kleinsten gemeinsamen Nenner. Ein Vergleich mit den
    98,x % aus H19–H22 (volle Sets) ist unzulässig.
-2. **Die Streitfälle sind selbst ein Befund.** 112 Abweichungen, systematisch:
-   Restricted → Confidential 28, Public → Internal 28, Restricted → Internal 21,
-   Public → Confidential 12, Confidential → Restricted 9. Die Richtung ist überwiegend „Mensch
-   stuft höher" (Restricted) und „Mensch stuft Public niedriger" (Internal). Beides berührt die
-   Vorlagen-Labels, nicht die Klassifizierung: Es ist offen, ob der Generator oder ADR-0025 an
-   diesen Stellen die falsche Soll-Klasse trägt. **Nicht geprüft** – dafür müsste man die
-   Streitfälle einzeln gegen ADR-0025 entscheiden, und das darf nicht ich allein.
+2. **Die Streitfälle sind selbst ein Befund.** 112 Abweichungen, Richtung **ausgeglichen**: 55×
+   Mensch höher, 57× Mensch tiefer. Sie ballen sich in zwei Grenzfamilien (Abschnitt 5).
 3. Die Public-Familie ist im Set klein (49), weil 41 Public-Fälle strittig waren. Die Aussagekraft
    für Public ist entsprechend schwach.
 
-## 4. Nebenbefund: Sprachmischung im Generatorsatz (gemeldet, nicht geändert)
+## 4. Gegentest gegen alle 600 Labels (kein Holdout, ehrliche Gegenprobe)
+
+Weil das 99,0-%-Set genau die Streitfälle ausschließt, wurde derselbe Textbestand zusätzlich gegen
+**alle 600** menschlichen Labels bewertet (`h14-user.jsonl`). Das ist **kein** neuer Holdout – die
+Texte sind verbraucht, nur die Soll-Spalte ist getauscht. Ergebnis:
+
+| Kennzahl | gegen alle 600 Labels |
+|---|---|
+| exakt | 487/600 = 81,2 % |
+| Unterschreitungen C/R/S (Gate) | **22** von 350 |
+| Sicherheits-Gate | **nicht bestanden** |
+
+**Einordnung – der entscheidende Punkt:** von den 22 Gate-Unterschreitungen stimmt der
+Klassifizierer in **21 Fällen mit dem Generator-Label überein**. Es ist also kein
+Klassifizierer-Fehler, sondern ein Streit zwischen Generator und Mensch. Nur **1** Fall (h14-183,
+Protokollnotiz mit eingeschobenem Datum) ist ein echter Klassifizierer-Fall und bereits bekannt.
+
+Die 112 Streitfälle zerfallen in zwei Grenzfragen, die ADR-0025 nicht scharf beantwortet:
+
+| Grenze | Fälle | Vorlagen |
+|---|---|---|
+| **A:** eigenes **veröffentlichtes** Material – Public oder Internal/Confidential? | 41 (Generator Public, Mensch höher) | Pressemitteilung, Blog, Status page, Changelog, Community meetup, Stellenanzeige, Karriereseiten-Gehaltsspanne, veröffentlichte Preisliste, Vergabebekanntmachung, Case Study, Jahresabschluss im Bundesanzeiger |
+| **B:** Angebot/Vertrag mit **Firmennamen** – Confidential oder Restricted? | 9 (Generator Confidential, Mensch Restricted) | Angebot an <Firma>, Commercial proposal, Rahmenvertrag, Umsatzauswertung je Kunde, Internal audit finding |
+
+ADR-0025 §Confidential sagt ausdrücklich „Rahmenvertrag mit Firma = Confidential" und
+§Public „bereits veröffentlicht". Der Generator folgt dem ADR; die menschliche Intuition ist an
+beiden Stellen strenger (A) bzw. kundenbezogener (B). **Damit ist offen, ob ADR-0025 den Willen
+trifft** – das ist eine Entscheidung des Verantwortlichen, keine Label-Schwäche.
+
+Kein erneutes Labeln und keine erneute Messung von H14: das wäre Holdout-Shopping. Der Nutzen der
+Streitfälle liegt darin, ADR-0025 zu schärfen und **künftige** Sets damit zu erzeugen.
+
+## 5. Nebenbefund: Sprachmischung im Generatorsatz (gemeldet, nicht geändert)
 
 In **englischen** Vorlagen wird der Abteilungsname aus der deutschen Liste eingesetzt
 (`Einkauf`, `Vertrieb`, `Produktion`, `Personal`, `Buchhaltung`, `Forschung`, `Qualitaet`), z. B.

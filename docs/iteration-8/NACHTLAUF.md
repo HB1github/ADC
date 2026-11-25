@@ -216,3 +216,16 @@ FERTIG
   (~39-61 Faelle/Set). Wirkung auf die Messung nicht nachweisbar (0 von 219 in H19-H22 falsch);
   `lang`-Feld ueber alle 600 H14-Faelle korrekt. Fix wuerde `tools/holdout14_gen.py` (gepinnt)
   aendern und braucht einen bewussten Re-Pin - nicht in diesem Lauf.
+- 15:05 **Gegentest und Korrektur.** Die 99,0 % aus dem uebereinstimmenden Teilset sind eine
+  **Auswahl der unstrittigen Faelle** und damit zu freundlich. Gegen **alle 600** menschlichen Labels
+  (`h14-user.jsonl`, kein neuer Holdout, nur Soll-Spalte getauscht) ergibt derselbe Textbestand
+  **487/600 = 81,2 %** und **22 Gate-Unterschreitungen** (Gate nicht bestanden). Einordnung: in
+  **21 von 22** Faellen stimmt der Klassifizierer mit dem Generator ueberein - es ist ein Streit
+  zwischen Generator und Mensch, kein Klassifizierer-Fehler; nur h14-183 (bekanntes eingeschobenes
+  Datum) ist echt. Die 112 Streitfaelle zerfallen in zwei Grenzfragen, die ADR-0025 nicht scharf
+  beantwortet: (A) eigenes **veroeffentlichtes** Material (41 Faelle, Mensch stuft hoeher) und
+  (B) Angebot/Vertrag mit Firmennamen (9 Faelle, Mensch: Restricted). Richtung insgesamt
+  ausgeglichen (55x hoeher, 57x tiefer) - die fruehere Formulierung "ueberwiegend hoeher" war falsch
+  und ist korrigiert. Kein erneutes Labeln, keine erneute Messung: das waere Holdout-Shopping.
+  Offen: **ADR-0025 schaerfen** (Entscheidung Hakan) und kuenftige Sets damit erzeugen.
+  Bericht berichtigt: [HOLDOUT14_ERGEBNIS_V3.md](HOLDOUT14_ERGEBNIS_V3.md) Par. 4.

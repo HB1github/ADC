@@ -62,6 +62,8 @@ done
 
 b "3. Deine Punkte (brauchen dich, nicht mich)"
 
+todo "ADR-0025 schaerfen: eigenes veroeffentlichtes Material (A) und Firmen-Angebot (B)" "41 + 9 Streitfaelle aus H14; entscheidet die Soll-Klasse fuer kuenftige Sets, siehe HOLDOUT14_ERGEBNIS_V3.md Par. 4"
+
 b "4. Automatisch machbar (ohne dich)"
 todo "RSI-Runde nur bei anstehender Aenderung" "tools/rsi_loop.py --round; ohne Codeaenderung nur eine weitere Messung desselben Stands"
 
@@ -98,6 +100,7 @@ printf '  [x] Assistent nennt Quellen statt Sackgasse: Trefferkopfzeilen, kein N
 printf '  [x] Rollenfragen an den Assistenten: Holdout 22 Gate bestanden, 98,5 %% (591/600), 0 Unterschreitungen\n'
 printf '  [x] Deploy 4fbb56ccc8fd0fc9, Kette OK 15398, Live Rollenfrage Internal mit Quellen\n'
 printf '  [x] AK-O erfuellt: zwei unabhaengige Label, 488/600 uebereinstimmend, Seal V3 gemessen 99,0 %%\n'
+printf '  [!] Gegenprobe alle 600 Labels: 81,2 %%, 22 Unterschreitungen - 21 davon Generator-vs-Mensch, kein Klassifizierer-Fehler\n'
 printf '  [x] ADR-0034 angenommen: lokaler Assistent, keine Telefonie, interne Nutzung, Transkripte 30 Tage\n'
 printf '  [x] adc-bridge Dauerneustart behoben: Release-Build (verify 0,5 s statt 84 s) + Export-Timeout 300 s\n'
 printf '  [x] Deploy Release 1a895948432c1949, Bridge active ohne Neustart, Kette OK 15398\n'

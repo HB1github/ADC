@@ -265,7 +265,7 @@ const plugin = definePlugin({
       try {
         const out = execFileSync(cfg.pythonBin || "python3", [cfg.assistantScript, "say"], {
           encoding: "utf8", timeout: 180000, stdio: ["pipe", "pipe", "pipe"], env,
-          input: JSON.stringify({ text, task_id: params.task_id ?? null, spoken: !!params.spoken }),
+          input: JSON.stringify({ text, task_id: params.task_id ?? null, spoken: !!params.spoken, new_task: !!params.new_task }),
         });
         return JSON.parse(out.trim().split("\n").pop() || "{}");
       } catch (e: any) {

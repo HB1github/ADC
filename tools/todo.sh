@@ -67,7 +67,6 @@ todo "Assistent: Telefonie, Stimme, Aufbewahrungsfrist entscheiden" "PLAN_CHAT_V
 
 b "4. Automatisch machbar (ohne dich)"
 todo "Preisliste/Vergabe: Marker-Regel erweitern, nur mit bestandenem Sicherheits-Gate" "Entschieden 2026-11-24; bei Rueckfall bleibt die Regel, siehe RSI_RUNDE_18.md"
-todo "esbuild fuer den UI-Build als devDependency festnageln" "bisher transitiv aus dem Paperclip-Workspace; Lockfile-Aenderung nur in der VM pruefbar"
 todo "RSI-Runde nur bei anstehender Aenderung" "tools/rsi_loop.py --round; ohne Codeaenderung nur eine weitere Messung desselben Stands"
 
 b "Erledigt 2026-11-24"
@@ -91,6 +90,8 @@ printf '  [x] P3 Werkzeug-Registry mit Risikoklasse, im MCP-Pfad erzwungen (25 W
 printf '  [x] Assistent P0.4: Session-Ablage und Aufgabenlauf ueber MCP (22 Tests)\n'
 printf '  [x] Deploy-Stand gegen HEAD geprueft (keine Rust-Aenderung seit 1db95a6)\n'
 printf '  [x] Assistent P0.5: Chat-Seite /adc-chat, im Browser belegt (11 Treffer, 0 Konsolenfehler)\n'
+printf '  [x] Dubletten im Chat beseitigt: gleiche Frage setzt offene Aufgabe fort (4 Tests, live belegt)\n'
+printf '  [x] esbuild als devDependency im Plugin festgenagelt\n'
 
 b "5. Wartet auf extern"
 todo "GitHub-CI auf main nachziehen" "Reset 2026-12-01 01:00 Berlin; dann: gh run list --branch main --limit 5"

@@ -151,3 +151,41 @@ def test_server_pfad_wird_gefunden_oder_sauber_verneint(tmp_path, monkeypatch):
 def test_ohne_socket_kein_client(monkeypatch):
     monkeypatch.delenv("ADC_BRAIN_SOCKET", raising=False)
     assert asst.env_client() is None
+
+
+def test_gleiche_frage_setzt_offene_aufgabe_fort(tmp_path):
+    """Zweimal dieselbe Frage ist Nachfassen, kein zweiter Auftrag."""
+    store = st.Store(tmp_path)
+    first = asst.say(store, FakeClient(), "Rollenmodell Broker", classify=classify_ok, max_class="Confidential")
+    second = asst.say(store, FakeClient(), "Rollenmodell Broker", classify=classify_ok, max_class="Confidential")
+    assert second.task_id == first.task_id
+    assert len(store.list()) == 1
+    events = list(store.events(first.task_id))
+    assert sum(1 for e in events if e["kind"] == "user_said") == 2
+    assert any(e.get("payload", {}).get("resumed") for e in events if e["kind"] == "user_said")
+
+
+def test_neue_aufgabe_erzwingen_trotz_gleichem_wortlaut(tmp_path):
+    store = st.Store(tmp_path)
+    first = asst.say(store, FakeClient(), "Rollenmodell Broker", classify=classify_ok, max_class="Confidential")
+    second = asst.say(store, FakeClient(), "Rollenmodell Broker", classify=classify_ok,
+                      max_class="Confidential", new_task=True)
+    assert second.task_id != first.task_id
+    assert len(store.list()) == 2
+
+
+def test_anderer_wortlaut_bleibt_neuer_auftrag(tmp_path):
+    store = st.Store(tmp_path)
+    asst.say(store, FakeClient(), "Rollenmodell Broker", classify=classify_ok, max_class="Confidential")
+    asst.say(store, FakeClient(), "Rollenmodell Broker und Freigaben", classify=classify_ok, max_class="Confidential")
+    assert len(store.list()) == 2
+
+
+def test_fertige_aufgabe_wird_nicht_fortgesetzt(tmp_path):
+    store = st.Store(tmp_path)
+    first = asst.say(store, FakeClient(), "Rollenmodell Broker", classify=classify_ok, max_class="Confidential")
+    t = store.load(first.task_id)
+    t.abort("vorbei")
+    store.save(t)
+    second = asst.say(store, FakeClient(), "Rollenmodell Broker", classify=classify_ok, max_class="Confidential")
+    assert second.task_id != first.task_id

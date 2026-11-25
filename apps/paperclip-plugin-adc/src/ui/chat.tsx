@@ -44,6 +44,9 @@ export function AdcChatPage() {
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const end = useRef<HTMLDivElement | null>(null);
+  // "Neue Aufgabe" ist eine Entscheidung des Menschen: danach wird auch bei gleichem Wortlaut
+  // nicht die alte Aufgabe fortgesetzt. Ohne sie setzt der Assistent eine offene Dublette fort.
+  const forceNew = useRef(false);
 
   useEffect(() => { end.current?.scrollIntoView({ block: "end" }); }, [msgs, busy]);
 
@@ -55,7 +58,10 @@ export function AdcChatPage() {
     setMsgs((m) => [...m, { role: "user", text: t }]);
     setText("");
     try {
-      const r = (await chat({ text: t, task_id: task?.task_id ?? null, userId: ctx.userId })) as Answer;
+      const r = (await chat({
+        text: t, task_id: task?.task_id ?? null, userId: ctx.userId, new_task: forceNew.current,
+      })) as Answer;
+      forceNew.current = false;
       const answer = r && typeof r === "object" ? r : { ok: false, text: "Keine Antwort erhalten." };
       setMsgs((m) => [...m, {
         role: "assistant", text: answer.text ?? "Keine Antwort.", cls: answer.cls,
@@ -94,7 +100,7 @@ export function AdcChatPage() {
         </div>
         <div className="flex gap-2">
           {task && <span className="rounded-full border px-2 py-0.5 text-xs">{STATE[task.state] ?? task.state}</span>}
-          <button className={btn} onClick={() => { setTask(null); setMsgs([]); setNotice(null); }}>Neue Aufgabe</button>
+          <button className={btn} onClick={() => { forceNew.current = true; setTask(null); setMsgs([]); setNotice(null); }}>Neue Aufgabe</button>
         </div>
       </header>
 

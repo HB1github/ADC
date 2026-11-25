@@ -125,3 +125,10 @@ FERTIG
   kein Mikrofon in P0.5). `tools/assistant.py` mit 14 Tests (Klassengrenze und Secret-Sperre **vor** dem Lauf,
   kein Scheinerfolg ohne Broker, Fortsetzen einer bestehenden Aufgabe, Sprachvorverarbeitung ohne Audio).
   Grenze: Entwerfen braucht weiter ein Modell, Freigeben einen Menschen - der Chat erfindet beides nicht.
+- 03:10 Dubletten im Chat beseitigt: dieselbe Frage setzt jetzt die offene Aufgabe fort (Ereignis `user_said`
+  mit `resumed`), nur "Neue Aufgabe" oder ein anderer Wortlaut legt einen neuen Auftrag an. Live im Paperclip
+  belegt: dreimal dieselbe Frage -> **eine** Aufgabe `t-20261125-766c61cf49f8` mit 11 Treffern, Klick auf
+  "Neue Aufgabe" -> neue ID. 4 neue Tests (gleiche Frage, erzwungen neu, anderer Wortlaut, abgeschlossene
+  Aufgabe), `tests/tools` 94 gruen. Nebenbefund: Testfehler war ein einmalig verbrauchter Generator, kein
+  Code-Fehler. `esbuild ^0.28.2` steht jetzt als devDependency im Plugin (war schon im Workspace vorhanden,
+  also keine neue Abhaengigkeit).

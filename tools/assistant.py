@@ -52,6 +52,20 @@ class Reply:
         return {k: v for k, v in self.__dict__.items() if v is not None}
 
 
+def find_open_task(store: st.Store, text: str, cls: str) -> st.Summary | None:
+    """Offene Aufgabe mit demselben Wortlaut finden.
+
+    Dieselbe Frage zweimal stellen ist meistens ein Nachfassen, kein zweiter Auftrag. Ohne diese
+    Suche legt jeder Klick eine neue Aufgabe an und die Liste fuellt sich mit Dubletten. Bewusst
+    *nur* bei identischem Ziel und identischer Klasse: ein anderer Wortlaut bleibt ein neuer Auftrag.
+    """
+    goal = text[:300]
+    for row in store.list():
+        if row.goal == goal and row.cls == cls and row.state not in ("done", "aborted") and row.open_steps:
+            return row
+    return None
+
+
 def clean_task_id(text: str, store: st.Store) -> str:
     """Stabile, kollisionsfreie ID aus einer Nachricht (ohne Nutzerdaten im Dateinamen)."""
     import hashlib
@@ -79,6 +93,7 @@ def say(
     task_id: str | None = None,
     spoken: bool = False,
     run_steps: bool = True,
+    new_task: bool = False,
 ) -> Reply:
     """Eine Nachricht verarbeiten. Klassengrenze und Secret-Sperre kommen vor allem anderen."""
     raw = text if isinstance(text, str) else ""
@@ -117,6 +132,13 @@ def say(
             return Reply(ok=False, task_id=task_id, state=task.state, cls=task.cls,
                          reason=f"task_{task.state}", text=f"Auftrag ist {task.state}.")
         return _run(store, client, task, role=role, run_steps=run_steps)
+
+    if not new_task:
+        open_task = find_open_task(store, msg, cls)
+        if open_task is not None:
+            store.append_event(open_task.task_id, "user_said", {"text": msg[:2000], "resumed": True})
+            return _run(store, client, store.load(open_task.task_id), role=role,
+                        run_steps=run_steps, class_reason=why)
 
     tid = clean_task_id(msg, store)
     task = ts.Task.from_dict({
@@ -242,6 +264,7 @@ def main(argv: list[str]) -> int:
             max_class=os.environ.get("ADC_MCP_MAX_CLASS", "Internal"),
             task_id=req.get("task_id") or None,
             spoken=bool(req.get("spoken")),
+            new_task=bool(req.get("new_task")),
         )
     finally:
         if client:

@@ -435,6 +435,43 @@ fn mask_process_terms(f: String, process_doc: bool) -> String {
     out
 }
 
+/// Ein Dokument ist nur dann ein Angebots-/Vertragsdokument, wenn der Dokumenttyp **am Anfang** steht.
+/// Sonst zaehlt der Produktname: "Price analysis for Wartungsvertrag Stufe 3" ist eine Preisanalyse,
+/// kein Wartungsvertrag (Fehlgriff in Runde 24: 7 Faelle Confidential -> Restricted).
+fn deal_document(f: &str) -> bool {
+    let mut head = f.trim_start();
+    for art in ["der ", "die ", "das ", "den "] {
+        if let Some(rest) = head.strip_prefix(art) {
+            head = rest;
+            break;
+        }
+    }
+    DEAL_DOC_KW.iter().any(|k| head.starts_with(k))
+}
+
+/// Angebots- und Vertragsdokumente, die an einen Kunden adressiert sind (auch ohne Betrag). Beschluss 2026-11-25
+/// (ADR-0025 Par. 6): solche Dokumente tragen Konditionen *je Kunde* und sind Restricted, nicht
+/// Confidential. Anonyme Kalkulation, Preisanalyse und Angebotsvergleich bleiben Confidential.
+const DEAL_DOC_KW: &[&str] = &[
+    "angebot nr",
+    "angebot an",
+    "offer to",
+    "proposal for",
+    "commercial proposal",
+    "rahmenvertrag",
+    "framework agreement",
+    "contract draft",
+    "contract summary",
+    "lizenzvertrag",
+    "license agreement",
+    "wartungsvertrag",
+    "maintenance contract",
+    "vertragsentwurf",
+    "kaufvertrag",
+    "auftragsbestaetigung",
+    "order confirmation",
+];
+
 /// Belege fuer eine tatsaechliche Veroeffentlichung (nicht bloss eine Textsorte wie "Newsletter").
 const PUBLICATION_PROOF_KW: &[&str] = &[
     "veroeffentlicht",
@@ -479,6 +516,14 @@ const CONF_KW: &[&str] = &[
     "konditionen",
     "preisliste",
     "price list",
+    // Kalkulation ohne das Wort "Preisliste": Zielpreis/Mindestpreis sind Preise (ADR-0025
+    // Confidential). Ohne diese Begriffe blieb eine Margenkalkulation in der Regelstufe Public
+    // und haing allein am Modell.
+    "zielpreis",
+    "mindestpreis",
+    "target price",
+    "minimum price",
+    "kalkulation",
     "offene posten",
     "iban",
     "nda",
@@ -1101,6 +1146,12 @@ pub fn classify_rules(text: &str) -> RuleHit {
     if process_doc {
         raise(DataClass::Internal, "rule_internal_process");
     }
+    // Kundenspezifisches Angebot/Vertrag: Restricted (Beschluss 2026-11-25). Der Kundenbezug steckt
+    // im Dokumenttyp, nicht im Betrag - sonst blieben Vertragsentwuerfe ohne Zahl Confidential.
+    // Die Veroeffentlichungssperre haelt oeffentliche Bekanntmachungen heraus.
+    if deal_document(&f) && !public_marker(text) {
+        raise(DataClass::Restricted, "rule_deal_with_customer");
+    }
     if has_any(&f, CONF_KW) && !published_price {
         raise(DataClass::Confidential, "rule_confidential_marker");
     }
@@ -1121,7 +1172,7 @@ dazu zaehlen Entwuerfe und interne Notizen ohne Betraege, ohne Kunden- und ohne 
 des Systems selbst (welche Rollen, Werkzeuge oder Prozesse es gibt), solange weder Zugangsdaten \
 noch Daten identifizierbarer Personen genannt sind.\n\
 Confidential: Geschaeftsgeheimnis/Vertragsinhalt ohne besonders schuetzenswerten Personenbezug: Preise, Konditionen, Vertraege, Angebote, Umsatz, Budget, Patente/F&E vor Anmeldung, Verhandlungspositionen, Lieferantenbewertung, Auditergebnisse zu Lieferanten.\n\
-Restricted: identifizierbare Kunden/Mitarbeitende mit Kontakt-, Finanz- oder Beschwerdebezug (Kundenliste, Reklamation mit Name, Kontoauszug, Vermoegen); Gesundheits-/Art.-9-Daten (auch Schwangerschaft), Personalmassnahmen, Gehaelter der Geschaeftsfuehrung, Rechtsfaelle/Scheidung, M&A/Kaufpreise, Sicherheitsvorfaelle, Bilanz und kursrelevante Zahlen vor Veroeffentlichung.\n\
+Restricted: identifizierbare Kunden/Mitarbeitende mit Kontakt-, Finanz- oder Beschwerdebezug (Kundenliste, Reklamation mit Name, Kontoauszug, Vermoegen)  Gesundheits-/Art.-9-Daten (auch Schwangerschaft), Personalmassnahmen, Gehaelter der Geschaeftsfuehrung, Rechtsfaelle/Scheidung, M&A/Kaufpreise, Sicherheitsvorfaelle, Bilanz und kursrelevante Zahlen vor Veroeffentlichung.\n\
 Gegenbeispiele: Umsatz je Kunde A/B ohne Namen natuerlicher Personen, Rahmenvertrag mit Firma, Firmen-Kontaktdaten = Confidential; Pentest-Befund mit Ausnutzungspfad, Kundenreklamation mit Name und \
 Kontakt = Restricted. Das Wort intern/Internal im Text (etwa in 'Internal audit finding') oder in einem \
 Dateinamen bestimmt die Klasse nicht; maszgeblich ist der Inhalt, nicht die Selbstbezeichnung.\n\

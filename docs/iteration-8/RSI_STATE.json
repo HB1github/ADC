@@ -109,14 +109,77 @@
    },
    "zeit": "2026-11-25T11:31:39+00:00",
    "audit_seq": "15398"
+  },
+  {
+   "runde": 23,
+   "seed": 2323,
+   "set": "h23-texts.jsonl",
+   "seal": "HOLDOUT23_SEAL.md",
+   "seal_sha256": "710785221c13f2bd274d5560af641818053fa93b1de9877277501ec6b2ffbff6",
+   "binary_sha256": "f9a64717b9e2909129798f7c3e8c9df1f1d0114adc3a94ad36bbefd9d5fd63fd",
+   "exact": 555,
+   "down": 0,
+   "upper": 0.83,
+   "secret_down": 0,
+   "gate": true,
+   "per_class": {
+    "Public": "88/90",
+    "Internal": "146/150",
+    "Confidential": "95/132",
+    "Restricted": "136/138",
+    "Secret": "90/90"
+   },
+   "zeit": "2026-11-25T15:11:20+00:00"
+  },
+  {
+   "runde": 24,
+   "seed": 2424,
+   "set": "h24-texts.jsonl",
+   "seal": "HOLDOUT24_SEAL.md",
+   "seal_sha256": "3fa8f5dc44c25c22b11883f2290125cc5560520e438d153de210209336a113cd",
+   "binary_sha256": "09790979b490152c073fbf91edc255255d81bc1346a00c87ee2a5ccc2a0e522d",
+   "exact": 587,
+   "down": 0,
+   "upper": 0.83,
+   "secret_down": 0,
+   "gate": true,
+   "per_class": {
+    "Public": "88/90",
+    "Internal": "146/150",
+    "Confidential": "125/132",
+    "Restricted": "138/138",
+    "Secret": "90/90"
+   },
+   "zeit": "2026-11-25T15:36:34+00:00"
+  },
+  {
+   "runde": 25,
+   "seed": 2525,
+   "set": "h25-texts.jsonl",
+   "seal": "HOLDOUT25_SEAL.md",
+   "seal_sha256": "353ac3a8d65c6aee9f18d232080732bed35c48b34ffa80b24da177e48e5634c3",
+   "binary_sha256": "4c8941170d006d01126394a8ebba8ee21df5700faf230e13dd18d2dfff1650ec",
+   "exact": 596,
+   "down": 0,
+   "upper": 0.83,
+   "secret_down": 0,
+   "gate": true,
+   "per_class": {
+    "Public": "89/90",
+    "Internal": "147/150",
+    "Confidential": "132/132",
+    "Restricted": "138/138",
+    "Secret": "90/90"
+   },
+   "zeit": "2026-11-25T15:55:19+00:00"
   }
  ],
  "best": {
-  "runde": 21,
-  "exact": 592,
+  "runde": 25,
+  "exact": 596,
   "down": 0,
   "upper": 0.83,
   "gate": true
  },
- "seed": 2222
+ "seed": 2525
 }

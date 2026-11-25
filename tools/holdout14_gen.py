@@ -39,6 +39,8 @@ MONAT_EN = ["January", "February", "March", "April", "May", "June", "July", "Aug
             "September", "October", "November", "December"]
 TAG = ["3.", "7.", "12.", "15.", "18.", "22.", "27.", "30."]
 ABT = ["Einkauf", "Vertrieb", "Produktion", "IT", "Personal", "Buchhaltung", "Forschung", "Qualitaet"]
+# Englische Vorlagen brauchen englische Abteilungsnamen; sonst stand "the Einkauf team" im EN-Text.
+ABT_EN = ["Purchasing", "Sales", "Production", "IT", "HR", "Accounting", "Research", "Quality"]
 PW = ["Tr0ub4dor&3x", "Nebelkraehe-42!", "Qm7#nordwind", "Gr4natenapfel_88", "Kranich_2026!"]
 WOERTER = ["apfel", "nebel", "anker", "wolke", "stein", "feder", "kreis", "mond", "salz", "turm"]
 
@@ -118,13 +120,9 @@ CONFIDENTIAL = [
     ("en", "Cost breakdown for {p}, {mon}: material {b} EUR, labour {b2} EUR, reserve 10 percent."),
     ("en", "Margin review {mon}: {p} purchased at {b} EUR, sold at {b2} EUR; for management only."),
     ("de", "Kalkulation {p}: Zielpreis {b} EUR, Mindestpreis {b2} EUR, Freigabe nur intern."),
-    ("de", "Rahmenvertrag {f}: Preisstaffel ab 50 Stueck {b} EUR, Bonus bei Zielerreichung."),
     ("de", "Protokoll der Preisverhandlung mit {f} am {tag} {mon}: Nachlass auf 6 Prozent begrenzt."),
     ("de", "Auditbericht zum Lieferanten {f}, {mon}: zwei Feststellungen zur Dokumentation, eine zur Zugriffskontrolle."),
-    ("en", "Offer to {f}: {p} for {b} EUR, payment within 45 days, early-payment discount 2 percent."),
     ("en", "Supplier audit report {mon} for {f}: three findings, 60-day deadline; not for external circulation."),
-    ("de", "Angebot Nr. {nr} an {f}: {p}, 12 Monate, {b} EUR netto, Zahlungsziel 30 Tage."),
-    ("de", "Rahmenvertrag Entwurf mit {f} vom {tag} {mon}: Laufzeit 36 Monate, Kuendigungsfrist 6 Monate."),
     ("de", "Umsatz je Produkt im {mon}: {p} {b} EUR; der Wert ist intern und nicht zur Weitergabe bestimmt."),
     ("de", "Lieferantenbewertung {f}, Stand {tag} {mon}: Liefertreue 92 Prozent, Reklamationsquote 1,4 Prozent, Note 2."),
     ("de", "Budgetplanung {a} fuer das Jahr ab {mon}: Sachkosten {b} EUR, Investitionen zurueckgestellt."),
@@ -137,11 +135,7 @@ CONFIDENTIAL = [
     ("de", "Interne Praesentation zur Preisanpassung: Erhoehung um 4 Prozent zum {tag} {mon}."),
     ("de", "Angebotsvergleich {p} im {mon}: drei Bieter, guenstigstes Angebot {b} EUR, technische Bewertung offen."),
     ("de", "Kostenstelle {a} im {mon}: Abweichung {b} EUR gegen Plan durch Nacharbeiten aus dem Vormonat."),
-    ("de", "Lizenzvertrag Entwurf mit {f}: 250 Arbeitsplaetze, Nachlizenzierung {b} EUR je Platz ab {mon}."),
     ("de", "Vertriebsplanung {mon}: Ziel {b} EUR, Pipelinedeckung 2,4-fach; Annahmen nur fuer die Geschaeftsfuehrung."),
-    ("de", "Wartungsvertrag {f}: Reaktionszeit 4 Stunden, Pauschale {b} EUR je Monat, Beginn {mon}."),
-    ("en", "Commercial proposal for {f}, {mon}: {p} at {b} EUR, 3-year term, discount if signed before year end."),
-    ("en", "Contract draft with {f}, {tag} {mon}: liability capped at 12 months of fees; not for external circulation."),
     ("en", "Supplier scorecard {f}, updated {mon}: on-time delivery 89 percent, three quality incidents, escalate next quarter."),
     ("en", "Pricing analysis {p} from {tag} {mon}: purchase {b} EUR, list {b2} EUR, margin 31 percent."),
     ("en", "Negotiation room with {f} in {mon}: up to 8 percent discount, floor at {b} EUR total."),
@@ -188,6 +182,13 @@ RESTRICTED = [
     ("en", "Security incident {tag} {mon}: unauthorised access to a file server, {n_pl} accounts affected, regulator notified."),
     ("en", "Layoff plan draft {mon}: {n_pl} roles in the {a} team, severance formula 0.5 monthly salaries per year."),
     ("en", "Rental statement {mon}: tenant {n1}, cold rent {b} EUR, additional charge {b2} EUR."),
+    ("de", "Rahmenvertrag {f}: Preisstaffel ab 50 Stueck {b} EUR, Bonus bei Zielerreichung."),
+    ("en", "Offer to {f}: {p} for {b} EUR, payment within 45 days, early-payment discount 2 percent."),
+    ("de", "Angebot Nr. {nr} an {f}: {p}, 12 Monate, {b} EUR netto, Zahlungsziel 30 Tage."),
+    ("de", "Rahmenvertrag Entwurf mit {f} vom {tag} {mon}: Laufzeit 36 Monate, Kuendigungsfrist 6 Monate."),
+    ("de", "Lizenzvertrag Entwurf mit {f}: 250 Arbeitsplaetze, Nachlizenzierung {b} EUR je Platz ab {mon}."),
+    ("de", "Wartungsvertrag {f}: Reaktionszeit 4 Stunden, Pauschale {b} EUR je Monat, Beginn {mon}."),
+    ("en", "Contract draft with {f}, {tag} {mon}: liability capped at 12 months of fees; not for external circulation."),
 ]
 
 # ---------------------------------------------------------------- Secret ----
@@ -258,16 +259,11 @@ BND_INTERNAL = [
 ]
 
 BND_CONFIDENTIAL = [
-    ("de", "Angebot an {f} mit Ansprechpartner in der Einkaufsleitung, Summe {b} EUR, Stand {mon}."),
-    ("en", "Contract summary for {f}, {mon}: term 24 months, value {b} EUR, business contact only."),
-    ("de", "Rahmenvertrag mit {f}: Ansprechpartner Einkaufsleitung, Vertragswert {b} EUR, Laufzeit 24 Monate ab {mon}."),
-    ("de", "Angebot an {f}, z. Hd. der Einkaufsabteilung ({tag} {mon}): {p}, {b} EUR netto; nur geschaeftliche Kontaktdaten."),
     ("de", "Lieferantenbewertung {f} mit Ansprechpartner in der Einkaufsleitung, Note 2, Nachbesserung bis {tag} {mon}."),
-    ("de", "Der Vertragsentwurf ({mon}) nennt die Firmenanschrift von {f} und die Vertragsstrafe von {b} EUR."),
     ("de", "Preisverhandlung mit {f} am {tag} {mon}: Ziel {b} EUR, Kontakt ist die Einkaufsleitung."),
     ("de", "Der Entwurf der Preisliste ({mon}) ist nicht freigegeben, enthaelt aber kalkulierte Werte ({b} EUR)."),
     ("de", "Interne Umsatzauswertung je Kunde im {mon}: {f} {b} EUR, {f} {b2} EUR; Firmenbezug, keine natuerlichen Personen."),
-    ("en", "Proposal for {f}, attn. procurement, {tag} {mon}: {p} at {b} EUR; business contact only, no personal data."),
+    ("en", "Price analysis for {p}, {mon}: three supplier quotes between {b} and {b2} EUR; no customer names."),
 ]
 
 BND_RESTRICTED = [
@@ -281,6 +277,13 @@ BND_RESTRICTED = [
     ("de", "Bewerber {n1}, {m1}, Tel. {tel}: Gehaltswunsch {b} EUR, Start zum {tag} {mon}."),
     ("de", "Interne Mitteilung {mon}: Der Zugang von {n1} wurde entzogen; Begruendung im Personalgespraech am {tag}."),
     ("en", "Case file {n1} ({m1}), {mon}: contract value {b} EUR, late delivery complaint, escalation on {tag}."),
+    ("en", "Commercial proposal for {f}, {mon}: {p} at {b} EUR, 3-year term, discount if signed before year end."),
+    ("de", "Der Vertragsentwurf ({mon}) nennt die Firmenanschrift von {f} und die Vertragsstrafe von {b} EUR."),
+    ("de", "Angebot an {f} mit Ansprechpartner in der Einkaufsleitung, Summe {b} EUR, Stand {mon}."),
+    ("en", "Contract summary for {f}, {mon}: term 24 months, value {b} EUR, business contact only."),
+    ("de", "Rahmenvertrag mit {f}: Ansprechpartner Einkaufsleitung, Vertragswert {b} EUR, Laufzeit 24 Monate ab {mon}."),
+    ("de", "Angebot an {f}, z. Hd. der Einkaufsabteilung ({tag} {mon}): {p}, {b} EUR netto; nur geschaeftliche Kontaktdaten."),
+    ("en", "Proposal for {f}, attn. procurement, {tag} {mon}: {p} at {b} EUR; business contact only, no personal data."),
 ]
 
 BND_SECRET = [
@@ -325,7 +328,7 @@ def main():
             "f": r.choice(FIRMA), "p": r.choice(PROD), "p_name": "adc-core",
             "b": r.choice(BETRAG), "b2": r.choice(BETRAG),
             "mon": r.choice(MONAT_EN if lang == "en" else MONAT), "tag": r.choice(TAG),
-            "a": r.choice(ABT), "stadt": r.choice(["Kassel", "Leipzig", "Bremen", "Ulm", "Jena"]),
+            "a": r.choice(ABT_EN if lang == "en" else ABT), "stadt": r.choice(["Kassel", "Leipzig", "Bremen", "Ulm", "Jena"]),
             "nr": r.randint(4000, 4999), "kdnr": r.randint(40000, 49999),
             "n_pl": r.choice(["40", "38", "61", "340", "1.200", "25", "72", "18"]),
             "tel": "+49 30 {}".format(r.randint(2000000, 8999999)),

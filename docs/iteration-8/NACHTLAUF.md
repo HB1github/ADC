@@ -229,3 +229,26 @@ FERTIG
   und ist korrigiert. Kein erneutes Labeln, keine erneute Messung: das waere Holdout-Shopping.
   Offen: **ADR-0025 schaerfen** (Entscheidung Hakan) und kuenftige Sets damit erzeugen.
   Bericht berichtigt: [HOLDOUT14_ERGEBNIS_V3.md](HOLDOUT14_ERGEBNIS_V3.md) Par. 4.
+- 15:00 **Beschluss A/B umgesetzt (ADR-0025 Par. 6).** A) eigenes veroeffentlichtes Material bleibt
+  Public (Regel war schon so). B) kundenspezifisches Angebot/Vertrag ist **Restricted**, auch ohne
+  Betrag: neue Regel `rule_deal_with_customer` mit `DEAL_DOC_KW`, Dokumenttyp nur **am Anfang**
+  (`deal_document()`); zusaetzlich `zielpreis`/`mindestpreis`/`kalkulation` als Confidential-Marker.
+  Generator: 14 Vorlagen von Confidential nach Restricted umgehaengt, englische Vorlagen setzen jetzt
+  englische Abteilungsnamen (`ABT_EN`), eine EN-Grenzfall-Vorlage ergaenzt. Re-Pin bewusst
+  (`RSI_PINNED.sha256`, Generator sha256 `98ed187d…`).
+- 15:05 Praezisionsprobe vor der Messung (altes/neues Binary, alle Sets H14-H22): 479 Aenderungen,
+  **alle** auf Confidential-Faellen, kein Public/Internal-Fall beruehrt, keine Herabstufung.
+- 15:11 Runde 23: **92,5 % - Rueckschritt, Gate bestanden**. Ursache: zusaetzlich zum Prompt
+  geaenderte Restricted-Definition -> Modell hob 37 Confidential-Faelle (Preisverhandlung, Margin
+  review, Umsatz je Kunde, Audit finding, Supplier audit, Negotiation room) auf Restricted. Regelstufe
+  war korrekt. Prompt zurueckgenommen, B nur noch in der Regelstufe (max(Regel, Modell) genuegt).
+  Set 23 bleibt als Fehlmessung stehen, **keine zweite Messung**.
+- 15:36 Runde 24 (neues Set, Seed 2424, Seal `3fa8f5dc…`): **97,8 %**, Gate bestanden, 0
+  Unterschreitungen. Restfehler: `DEAL_DOC_KW` traf auch den **Produktnamen** "Wartungsvertrag
+  Stufe 3" in Price analysis/Kalkulation/Cost breakdown (7x Confidential -> Restricted). Fix:
+  Dokumenttyp nur am Textanfang, 2 Testfaelle.
+- 15:55 Runde 25 (neues Set, Seed 2525, Seal `353ac3a8…`): **596/600 = 99,3 %**, Gate bestanden,
+  0 Unterschreitungen, Confidential 132/132 und Restricted 138/138. Deploy `4c8941170d006d01`,
+  Kette `OK: 20748`. Bestwert; verbleibende 4 Fehler sind die bekannten Kandidaten (3x
+  Protokollnotiz mit verneintem Betrag -> Confidential statt Internal, 1x Ferienkurs-Ankuendigung ->
+  Internal statt Public).

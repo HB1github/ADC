@@ -753,6 +753,35 @@ fn placeholder_and_draft_without_figures_stay_internal() {
     assert_eq!(r.class, DataClass::Secret);
 }
 
+/// ADR-0025 (Beschluss 2026-11-25): Angebot/Vertrag an eine benannte Firma ist Restricted,
+/// anonyme Kalkulation bleibt Confidential.
+#[test]
+fn customer_specific_offer_or_contract_is_restricted() {
+    for t in [
+        "Angebot Nr. 4664 an Vialto Chemie GmbH: Lizenzpaket Analytics Pro, 12 Monate, 41.200 EUR netto, Zahlungsziel 30 Tage.",
+        "Rahmenvertrag mit Nordwind Logistik GmbH: Ansprechpartner Einkaufsleitung, Vertragswert 12.300 EUR, Laufzeit 24 Monate.",
+        "Commercial proposal for Werra Sensorik, April: Support-Paket Gold at 18.400 EUR, 3-year term.",
+        "Wartungsvertrag Bergblick Systeme AG: Reaktionszeit 4 Stunden, Pauschale 1.240 EUR je Monat.",
+        "Rahmenvertrag Entwurf mit Werra Sensorik vom 27. May: Laufzeit 36 Monate, Kuendigungsfrist 6 Monate.",
+        "Contract draft with Halden & Partner, 12. June: liability capped at 12 months of fees.",
+    ] {
+        assert_eq!(classify_rules(t).class, DataClass::Restricted, "{t}");
+        assert_eq!(classify_rules(t).reason, "rule_deal_with_customer", "{t}");
+    }
+    for t in [
+        "Kalkulation Steuerungsmodul S7-Adapter: Zielpreis 7.450 EUR, Mindestpreis 6.100 EUR, Freigabe nur intern.",
+        "Angebotsvergleich Lizenzpaket Analytics Pro im Mai: drei Bieter, guenstigstes Angebot 12.300 EUR.",
+        "Umsatz je Produkt im Mai: Support-Paket Gold 18.400 EUR; der Wert ist intern.",
+        "Public tender result December: contract awarded to Anker Treuhand at 1.240 EUR; the notice is in the official portal.",
+        "Lieferantenbewertung Bergblick Systeme AG, Stand 7. May: Liefertreue 92 Prozent, Nachbesserung bis 30. June.",
+        "Price analysis for Wartungsvertrag Stufe 3, August: three supplier quotes between 96.000 and 147.500 EUR; no customer names.",
+        "Kalkulation Wartungsvertrag Stufe 3: Zielpreis 7.450 EUR, Mindestpreis 7.450 EUR, Freigabe nur intern.",
+        "Protokoll der Preisverhandlung mit Werra Sensorik am 15. April: Nachlass auf 6 Prozent begrenzt.",
+    ] {
+        assert!(classify_rules(t).class < DataClass::Restricted, "{t} ({:?})", classify_rules(t).reason);
+    }
+}
+
 /// ADR-0025: Prozesswissen ueber den Rechnungseingang ist Internal, eine echte Rechnung nicht.
 #[test]
 fn invoice_process_description_is_internal_but_invoice_is_confidential() {

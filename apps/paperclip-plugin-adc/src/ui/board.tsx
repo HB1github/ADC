@@ -36,11 +36,15 @@ function BoardStatus({ v }: { v?: Verify | null }) {
   );
 }
 
-function Card({ it, onGrab, onMove }: { it: Item; onGrab: () => void; onMove: (c: Col) => void }) {
+function Card({ it, locked, onGrab, onMove }: { it: Item; locked: boolean; onGrab: () => void; onMove: (c: Col) => void }) {
+  const why = locked ? "Gesperrt: Audit-Kette nicht verifiziert" : undefined;
   return (
     <article
-      draggable
-      onDragStart={(e) => { e.dataTransfer.setData("text/plain", it.issue_id + "|" + it.diff_hash); e.dataTransfer.effectAllowed = "move"; onGrab(); }}
+      draggable={!locked}
+      onDragStart={(e) => {
+        if (locked) { e.preventDefault(); return; }
+        e.dataTransfer.setData("text/plain", it.issue_id + "|" + it.diff_hash); e.dataTransfer.effectAllowed = "move"; onGrab();
+      }}
       className="rounded-md border p-2.5 space-y-1.5 bg-background cursor-grab active:cursor-grabbing"
     >
       <div className="flex items-center gap-2">
@@ -50,8 +54,8 @@ function Card({ it, onGrab, onMove }: { it: Item; onGrab: () => void; onMove: (c
       <div className="text-xs text-muted-foreground">{it.author} · <Badge c={it.class} /> · {it.tier}</div>
       <div className="text-xs text-muted-foreground">{when(it.ts)}</div>
       <div className="flex gap-1.5">
-        <button className="rounded border px-2 py-0.5 text-xs hover:bg-accent" onClick={() => onMove("freigabe")}>→ Freigeben</button>
-        <button className="rounded border px-2 py-0.5 text-xs hover:bg-accent" onClick={() => onMove("ablehnung")}>→ Ablehnen</button>
+        <button className="rounded border px-2 py-0.5 text-xs hover:bg-accent disabled:opacity-50 disabled:hover:bg-transparent" disabled={locked} title={why} onClick={() => onMove("freigabe")}>→ Freigeben</button>
+        <button className="rounded border px-2 py-0.5 text-xs hover:bg-accent disabled:opacity-50 disabled:hover:bg-transparent" disabled={locked} title={why} onClick={() => onMove("ablehnung")}>→ Ablehnen</button>
       </div>
     </article>
   );
@@ -123,7 +127,7 @@ export function AdcBoardPage() {
             {byCol[col.id].length === 0 && <div className="rounded border border-dashed p-4 text-center text-xs text-muted-foreground">nichts hier</div>}
             {byCol[col.id].map((it) => (
               col.id === "offen"
-                ? <Card key={it.issue_id + it.diff_hash} it={it} onGrab={() => { grabbed.current = it.issue_id + "|" + it.diff_hash; }} onMove={(c) => move(it, c)} />
+                ? <Card key={it.issue_id + it.diff_hash} it={it} locked={locked} onGrab={() => { grabbed.current = it.issue_id + "|" + it.diff_hash; }} onMove={(c) => move(it, c)} />
                 : (
                   <article key={it.issue_id + it.diff_hash} className="rounded-md border p-2 space-y-1 text-[13px]" style={{ opacity: 0.85 }}>
                     <strong>{it.action}</strong>

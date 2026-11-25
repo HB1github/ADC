@@ -62,10 +62,14 @@ done
 
 b "3. Deine Punkte (brauchen dich, nicht mich)"
 todo "Holdout 14: CEO labelt h14-blind.jsonl (2-3 h, Vorlage fertig)" "docs/iteration-8/LABELING_ANLEITUNG.md, Werkzeug: docs/iteration-8/prototyp/labeling.html"
+todo "ADR-0034 annehmen oder ablehnen (Sprachassistent lokal, Sprache als eigener Kanal)" "Entwurf: DECISIONS/ADR-0034-sprachassistent-lokal.md, Plan: docs/iteration-8/PLAN_CHAT_VOICE_ASSISTANT.md"
+todo "Assistent: Telefonie, Stimme, Aufbewahrungsfrist entscheiden" "PLAN_CHAT_VOICE_ASSISTANT.md Par. 9; ohne Entscheidung bleibt P2 gesperrt"
 
 b "4. Automatisch machbar (ohne dich)"
 todo "Preisliste/Vergabe: Marker-Regel erweitern, nur mit bestandenem Sicherheits-Gate" "Entschieden 2026-11-24; bei Rueckfall bleibt die Regel, siehe RSI_RUNDE_18.md"
-todo "Freigabe-Board im laufenden Paperclip laden (Plugin neu installieren)" "apps/paperclip-plugin-adc/src/ui/board.tsx, Seite /adc-board; Build und 3 Logiktests gruen, UI-Ansicht offen"
+todo "Assistent P0.1: Aufgaben-Zustandsmodell als Schema + Validator + Tests" "docs/iteration-8/PLAN_CHAT_VOICE_ASSISTANT.md Par. 11; reine Logik, keine neue Abhaengigkeit"
+todo "Assistent P0.2: Sprach-Vorverarbeitung (Fuellwoerter, Zahlwoerter, Eigennamen) + Tests" "deterministisch, offline pruefbar; Klassengrenze bleibt davor"
+todo "Assistent P0.3: Ausgabe-Redaktion (keine Secrets/IBAN vorlesen) mit Sicherheitstestset" "ADR-0034 Par. 2; Testset aus Dummy-Daten"
 todo "P3: Tool-Registry mit Risikoklasse, allowed_tools im laufenden Pfad erzwingen" "offen in ADR-0029 Par. 4; kleine echte Luecke nach MCP"
 todo "Deploy-Stand gegen HEAD pruefen" "tools/autonom.sh --run; dann VM-Binary-Hash gegen frischen Build von HEAD vergleichen"
 todo "RSI-Runde nur bei anstehender Aenderung" "tools/rsi_loop.py --round; ohne Codeaenderung nur eine weitere Messung desselben Stands"

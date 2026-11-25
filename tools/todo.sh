@@ -67,9 +67,8 @@ todo "Assistent: Telefonie, Stimme, Aufbewahrungsfrist entscheiden" "PLAN_CHAT_V
 
 b "4. Automatisch machbar (ohne dich)"
 todo "Preisliste/Vergabe: Marker-Regel erweitern, nur mit bestandenem Sicherheits-Gate" "Entschieden 2026-11-24; bei Rueckfall bleibt die Regel, siehe RSI_RUNDE_18.md"
-todo "Assistent P0.1: Aufgaben-Zustandsmodell als Schema + Validator + Tests" "docs/iteration-8/PLAN_CHAT_VOICE_ASSISTANT.md Par. 11; reine Logik, keine neue Abhaengigkeit"
-todo "Assistent P0.2: Sprach-Vorverarbeitung (Fuellwoerter, Zahlwoerter, Eigennamen) + Tests" "deterministisch, offline pruefbar; Klassengrenze bleibt davor"
-todo "Assistent P0.3: Ausgabe-Redaktion (keine Secrets/IBAN vorlesen) mit Sicherheitstestset" "ADR-0034 Par. 2; Testset aus Dummy-Daten"
+todo "Assistent P0.4: Session-Store und Aufgaben-Lauf ueber MCP/Broker" "baut auf tools/task_state.py auf; Schritt=Aufruf, Ergebnis=Audit-Eintrag"
+todo "Assistent P0.5: Chat-Seite /adc-chat im Plugin (Text zuerst, ohne Audio)" "ADR-0033-Katalog nutzen; Sprache kommt erst in P1"
 todo "P3: Tool-Registry mit Risikoklasse, allowed_tools im laufenden Pfad erzwingen" "offen in ADR-0029 Par. 4; kleine echte Luecke nach MCP"
 todo "Deploy-Stand gegen HEAD pruefen" "tools/autonom.sh --run; dann VM-Binary-Hash gegen frischen Build von HEAD vergleichen"
 todo "RSI-Runde nur bei anstehender Aenderung" "tools/rsi_loop.py --round; ohne Codeaenderung nur eine weitere Messung desselben Stands"
@@ -90,6 +89,7 @@ printf '  [x] Zweiter Fix deployt (f81b9de8, Kette OK 606, Live-Pfad Public/Rest
 printf '  [x] Platzhalter/Entwurf-Deckel + Secret-Regel: Holdout 17 Gate bestanden, 96,2 %% exakt\n'
 printf '  [x] Dritter Fix deployt (c10c6b5c, Kette OK 613, Live-Pfad Internal/Secret)\n'
 printf '  [x] RSI-Loop (tools/rsi_loop.py), Gate gepinnt, Holdout 18: 96,5 %%, Gate bestanden\n'
+printf '  [x] Assistent P0.1-P0.3: Aufgabenmodell, Sprach-Vorverarbeitung, Ausgabe-Redaktion (32 Tests)\n'
 
 b "5. Wartet auf extern"
 todo "GitHub-CI auf main nachziehen" "Reset 2026-12-01 01:00 Berlin; dann: gh run list --branch main --limit 5"

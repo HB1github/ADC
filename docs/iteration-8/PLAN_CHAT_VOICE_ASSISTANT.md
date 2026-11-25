@@ -213,3 +213,15 @@ P0 beginnt mit dem Zustandsmodell, nicht mit Audio:
 Diese vier Punkte stehen in `tools/todo.sh` unter „Automatisch machbar", damit der 02:00-Lauf sie
 ohne Rückfrage beginnen kann. Audio-Downloads (Whisper-Gewichte, Piper-Stimmen) sind **neue externe
 Abhängigkeiten** und brauchen dein Wort – sie sind deshalb nicht Teil des autonomen Starts.
+
+### 11.1 Umsetzungsstand (2026-11-25)
+
+| Punkt | Datei | Stand |
+|---|---|---|
+| Aufgaben-Zustandsmodell | `tools/task_state.py` | gebaut: Klassen/Schritte/Artefakte, Reihenfolge erzwungen, Abbruch mit Grund, Wiederaufnahme aus `to_dict()`; 16 Tests |
+| Sprach-Vorverarbeitung | `tools/speech_preprocess.py` | gebaut: Fülllaute, Stottern, Zahlwörter (`zwei drei tausend` → 23000), buchstabierte Namen; 7 Tests |
+| Ausgabe-Redaktion | `tools/speech_redact.py` | gebaut: Passwort-/Token-Zuweisung, IBAN, Konto-/Kartennummer, E-Mail; `speakable()` liefert bei Treffer nur den Sperrhinweis; 9 Tests |
+| Tests | `tests/tools/test_task_state.py`, `tests/tools/test_speech.py` | 32 Tests, grün, `ruff` sauber |
+
+Nächste autonome Schritte: Session-Store/Aufgabenlauf über MCP/Broker (P0.4), Chat-Seite `/adc-chat`
+(P0.5). Offen und bewusst nicht gebaut: Audio-Pipeline, Whisper-/Piper-Gewichte, Telefonie.

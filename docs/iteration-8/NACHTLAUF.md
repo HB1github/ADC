@@ -310,3 +310,17 @@ FERTIG
   echten Daten. Live in der VM belegt: Metafrage -> statische Antwort, Statusbericht-Zeile -> "Die
   bereitgestellte Datei enthaelt keinen Statusbericht" (ehrlich), echter Statusbericht -> Zusammenfassung
   + Vorlage. 7 Tests, `ruff` und `ci-local python` gruen.
+- 22:15 **Alle vier Agenten gegen den CEO-Fehler geprueft, drei weitere Luecken gefunden und behoben.**
+  Matrix ueber research/qm/ceo/project_management x (Auftrag, echtes Material, kurze Notiz,
+  Rollenfrage), live in der VM. Befunde: (1) `research` **erfand** bei duenner Grundlage eine Antwort
+  und zitierte dafuer `status.md`, obwohl dort nur die Frage stand - `qwen3.5:4b` ignoriert die
+  Prompt-Regel, deshalb antwortet research in diesem Fall deterministisch ohne Modell
+  (`class_reason: no_material`); (2) `qm` behauptete "Keine Abweichungen gefunden", ohne etwas
+  gehabt zu haben; (3) Rollenfragen wurden von allen Rollen als Material behandelt. Fixes: eine
+  gemeinsame Faehigkeitsliste fuer alle vier Rollen, `looks_like_material()` erkennt Auftraege am
+  Frage-/Imperativ-Anfang statt an der Laenge (eine kurze echte Notiz bleibt Material), kurze
+  Auftraege bekommen den Auftrag "direkt in 2-4 Saetzen, keine Gliederung mit Platzhaltern", und
+  `finish_without_model()` fasst den gemeinsamen Abschluss (Antwort ablegen, Inputs archivieren,
+  JSON mit `data_class Public`). Ergebnis der 16er-Matrix: keine Erfindung, keine erfundene
+  Quellenangabe, ehrliche Meldung bei fehlender Grundlage, Rollenfrage je Rolle korrekt. Echter Weg
+  ueber `adc_audited_run.py` mit Wegwerf-Kette geprueft: 3 Eintraege, `verify` OK.

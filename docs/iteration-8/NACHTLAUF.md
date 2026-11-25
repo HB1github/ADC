@@ -149,3 +149,16 @@ FERTIG
   Deploy: Binary `c2b91ddb084c54de` an zwei Stellen, Kette `OK: 3614`, Broker neu (pid 328542), `rsi_round`
   seq 3614. Live-Gegenprobe: veroeffentlichte Preisliste -> `Public`, vertrauliche -> `Restricted`.
   Ergebnis: [HOLDOUT19_ERGEBNIS.md](HOLDOUT19_ERGEBNIS.md), [RSI_RUNDE_19.md](RSI_RUNDE_19.md).
+- 10:00 Naechster Punkt: **Entwuerfe ohne Betraege**. Deckel `internal_only` um die fehlenden
+  Formulierungen erweitert (`zahlen noch offen`, `betraege wurden nicht genannt`,
+  `gespraechsvorbereitung`) und eigene Gruppe `EXAMPLE_AMOUNT_KW` fuer Schulungs-/Lehrbeispiele.
+  Keine Regel-Umstufung; der Deckel senkt nur Modell-Hochstufungen und nie unter die Regelklasse.
+  Praezisionsprobe (Nachbau ueber H14-H19): 153 betroffene Faelle, **alle mit Soll Internal**.
+  **Holdout 20** (`fe2bad27…db4ff`, Seed 2020, keine Textueberlappung) versiegelt und einmal gemessen:
+  **Gate BESTANDEN, exakt 590/600 = 98,3 %** (H19: 97,2 %), 0 Unterschreitungen, **Ueberhebung 0,0 %**,
+  Confidential 132/132, Restricted 138/138, Secret 90/90, Internal 146/150, Public 84/90.
+  Restfehler: 3x Modell hebt Protokollnotiz mit eingeschobenem Datum, 2x Bundesanzeiger-Jahresabschluss,
+  2x Case Study, 2x Ferienkurs, 1x Prozess-Text mit `Rechnung`.
+  Deploy `070d1ede2c552f65` an zwei Stellen, Kette `OK: 6521`, Broker neu (pid 340755), `rsi_round`
+  seq 6521. Live: beide Zielentwuerfe jetzt `Internal` / `internal_draft`.
+  Ergebnis: [HOLDOUT20_ERGEBNIS.md](HOLDOUT20_ERGEBNIS.md), [RSI_RUNDE_20.md](RSI_RUNDE_20.md).

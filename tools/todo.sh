@@ -66,7 +66,6 @@ todo "ADR-0034 annehmen oder ablehnen (Sprachassistent lokal, Sprache als eigene
 todo "Assistent: Telefonie, Stimme, Aufbewahrungsfrist entscheiden" "PLAN_CHAT_VOICE_ASSISTANT.md Par. 9; ohne Entscheidung bleibt P2 gesperrt"
 
 b "4. Automatisch machbar (ohne dich)"
-todo "Entwuerfe mit \"Angebot, Zahlen noch offen\" bleiben Internal" "Deckel internal_draft erkennt diese Negation nicht; erwartet bis 11 Faelle, alle Soll Internal, neues Set noetig"
 todo "Prozess-Text mit Wort Rechnung bleibt Internal" "rechnung in CONF_KW greift ohne Betrag; getrennt von Preisen pruefen, neues Set noetig"
 todo "RSI-Runde nur bei anstehender Aenderung" "tools/rsi_loop.py --round; ohne Codeaenderung nur eine weitere Messung desselben Stands"
 
@@ -95,6 +94,8 @@ printf '  [x] Dubletten im Chat beseitigt: gleiche Frage setzt offene Aufgabe fo
 printf '  [x] esbuild als devDependency im Plugin festgenagelt\n'
 printf '  [x] Preisliste/Vergabe: Holdout 19 Gate bestanden, 97,2 %% (583/600), 0 Unterschreitungen\n'
 printf '  [x] Deploy c2b91ddb084c54de, Kette OK 3614, Live-Gegenprobe Preisliste Public\n'
+printf '  [x] Entwuerfe ohne Betraege: Holdout 20 Gate bestanden, 98,3 %% (590/600), Ueberhebung 0,0 %%\n'
+printf '  [x] Deploy 070d1ede2c552f65, Kette OK 6521, Live internal_draft\n'
 
 b "5. Wartet auf extern"
 todo "GitHub-CI auf main nachziehen" "Reset 2026-12-01 01:00 Berlin; dann: gh run list --branch main --limit 5"

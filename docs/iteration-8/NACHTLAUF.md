@@ -324,3 +324,19 @@ FERTIG
   JSON mit `data_class Public`). Ergebnis der 16er-Matrix: keine Erfindung, keine erfundene
   Quellenangabe, ehrliche Meldung bei fehlender Grundlage, Rollenfrage je Rolle korrekt. Echter Weg
   ueber `adc_audited_run.py` mit Wegwerf-Kette geprueft: 3 Eintraege, `verify` OK.
+- 23:05 **NCM geprueft, nicht uebernommen (gemessen).** Next-Concept Modeling (Stanford Hazy
+  Research, arXiv 2610.14162, MIT) ist eine Generierungsarchitektur: Residual-VQ-Hierarchie grob nach
+  fein, 10-31x schneller als Diffusionsmodelle. Fuer uns nicht einsetzbar: VM hat 6 CPUs und keine
+  GPU (Projekt verlangt CUDA-PyTorch, Benchmarks auf H100/BF16), die Pruefpunkte sind
+  aufgabenspezifisch (XSum-Englisch, WMT14 De-En, Sudoku, LM1B/TinyStories) - kein deutsches
+  Anweisungsmodell, kein GGUF/Ollama. Statt nur zu urteilen wurde das **Prinzip** gemessen
+  (`tools/ncm_probe.py`, Prompts zur Laufzeit aus `classify.rs`): 112 strittige Faelle aus
+  `h14-streit.md` (Entwicklungsmaterial, kein Holdout verbraucht), einmal Klassenprompt direkt,
+  einmal mit vorheriger Grobpruefung. Ergebnis: 110/112 identisch, im Paar 108 zu 108, unsicher 0 zu
+  0, Latenz 105 -> 259 ms; die zwei Aenderungen gehen in die falsche Richtung (einmal in die
+  niedrigere Klasse). Also kein Gewinn bei doppelten Kosten. Einordnung: unser Klassifizierer ist
+  bereits coarse-to-fine auf Entscheidungsebene (Regel -> Klassenstimme -> Secret- und
+  Sensitive-Stimme, nur anhebend). NCM waere spaeter nur fuer Massenarbeit interessant
+  (Holdout-Erzeugung, Vault-Neuklassifikation) - und braucht dafuer ein deutsches Modell, das es
+  nicht gibt. Festgehalten in `docs/iteration-8/NCM_PRUEFUNG.md` inkl. Wiederaufnahme-Kriterien.
+  4 Tests, `ruff` sauber.

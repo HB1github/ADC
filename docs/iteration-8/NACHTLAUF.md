@@ -282,3 +282,9 @@ FERTIG
   Sperrhinweis gesprochen), echtes WAV erkannt, kaputtes Audio klare Meldung statt Traceback,
   9 MB abgelehnt; `/adc-chat` 200, Health ready/healthy. Konfiguration um `voiceScript`,
   `voicePython`, `whisperModel`, `piperVoice` ergaenzt. Offen: Mikrofon-Test im Browser.
+- 20:10 **Zugang zum Assistenten geklaert:** Paperclip laeuft **in der VM** auf 127.0.0.1:3100, der
+  Host hat keinen Port dorthin - im Browser war es deshalb nicht erreichbar. Neues
+  `tools/paperclip-tunnel.sh start|stop|status` oeffnet den SSH-Tunnel im Hintergrund; belegt
+  `http://localhost:3100` = HTTP 200. Wichtig: `localhost`, nicht `127.0.0.1`, weil `passkeyOrigin`
+  auf `http://localhost:3100` gebunden ist (WebAuthn). GEBRAUCHSANWEISUNG und `todo.sh` entsprechend
+  korrigiert.

@@ -29,7 +29,7 @@ b "2. Umgebung"
 if "${SSH[@]}" true 2>/dev/null; then
   ok "VM erreichbar (:2223)"
   if "${SSH[@]}" 'curl -s -m3 -o /dev/null -w "%{http_code}" http://127.0.0.1:3100/api/health' 2>/dev/null | grep -qx 200; then
-    ok "Paperclip Health 200"
+    ok "Paperclip Health 200 (Browser: http://localhost:3100, Tunnel: tools/paperclip-tunnel.sh start)"
   else
     bad "Paperclip antwortet nicht -> infrastructure/vm/adc-up.sh"
   fi

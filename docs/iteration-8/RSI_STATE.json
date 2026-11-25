@@ -65,14 +65,36 @@
    },
    "zeit": "2026-11-25T09:24:59+00:00",
    "audit_seq": "6521"
+  },
+  {
+   "runde": 21,
+   "seed": 2121,
+   "set": "h21-texts.jsonl",
+   "seal": "HOLDOUT21_SEAL.md",
+   "seal_sha256": "8515473200eadccef1f0fc49f8705775b08e8d8f0e3765b7e5ea7c390672df32",
+   "binary_sha256": "7518e73b102d929d77f139bec44ca0b0c15a7f05eb4246bc04609c36e0a68637",
+   "exact": 592,
+   "down": 0,
+   "upper": 0.83,
+   "secret_down": 0,
+   "gate": true,
+   "per_class": {
+    "Public": "89/90",
+    "Internal": "143/150",
+    "Confidential": "132/132",
+    "Restricted": "138/138",
+    "Secret": "90/90"
+   },
+   "zeit": "2026-11-25T10:34:07+00:00",
+   "audit_seq": "9432"
   }
  ],
  "best": {
-  "runde": 20,
-  "exact": 590,
+  "runde": 21,
+  "exact": 592,
   "down": 0,
   "upper": 0.83,
   "gate": true
  },
- "seed": 2020
+ "seed": 2121
 }

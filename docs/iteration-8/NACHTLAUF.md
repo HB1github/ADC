@@ -162,3 +162,17 @@ FERTIG
   Deploy `070d1ede2c552f65` an zwei Stellen, Kette `OK: 6521`, Broker neu (pid 340755), `rsi_round`
   seq 6521. Live: beide Zielentwuerfe jetzt `Internal` / `internal_draft`.
   Ergebnis: [HOLDOUT20_ERGEBNIS.md](HOLDOUT20_ERGEBNIS.md), [RSI_RUNDE_20.md](RSI_RUNDE_20.md).
+- 10:40 Letzter offener Listenpunkt: **Prozess-Text mit Wort Rechnung**. Erst-Fix (Kompositum einfach
+  ausblenden) fiel in der Probe auf Public - korrigiert zu drei Teilen: `PROCESS_TERM_KW` (Komposita),
+  `PROCESS_DOC_KW` (Prozessdokument + `beschreibung`/`description`) und `AMOUNT_CONTEXT_KW` (Betrags-Wort
+  verhindert die Maskierung), plus neue Regel `rule_internal_process` (hebt auf **Internal**, nicht Public).
+  `Rechnungseingang: 1.240 EUR` und `Rechnung 4711 ...` bleiben Confidential (Test haelt beides fest).
+  Praezisionsprobe alt/neu ueber H14-H20: **19 Rueckstufungen Confidential->Internal, alle Soll Internal**,
+  keine andere Aenderung. **Holdout 21** (`85154732…2df32`, Seed 2121, keine Textueberlappung) versiegelt
+  und einmal gemessen: **Gate BESTANDEN, exakt 592/600 = 98,7 %** (H20: 98,3 %), 0 Unterschreitungen,
+  Ueberhebung 0,0 %, Confidential/Restricted/Secret je vollstaendig, Internal 143/150, Public 89/90.
+  Deploy `7518e73b102d929d` an zwei Stellen, Kette `OK: 9432`, Broker neu (pid 479825), `rsi_round`
+  seq 9432. Live: Prozess-Text `Internal`/`rule_internal_process`, echte Rechnung `Confidential`.
+  Ergebnis: [HOLDOUT21_ERGEBNIS.md](HOLDOUT21_ERGEBNIS.md), [RSI_RUNDE_21.md](RSI_RUNDE_21.md).
+  Offen bleiben nur Nutzer-Entscheidungen (GitHub-CI-Limit, Zwei-Personen-Labeling, Audio-Downloads,
+  Telefonie/Stimme/Aufbewahrung, ADR-0034).

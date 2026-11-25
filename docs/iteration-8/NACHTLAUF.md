@@ -132,3 +132,20 @@ FERTIG
   Aufgabe), `tests/tools` 94 gruen. Nebenbefund: Testfehler war ein einmalig verbrauchter Generator, kein
   Code-Fehler. `esbuild ^0.28.2` steht jetzt als devDependency im Plugin (war schon im Workspace vorhanden,
   also keine neue Abhaengigkeit).
+- 09:20 Naechster Punkt aus "Automatisch machbar": **Preisliste/Vergabe**. Regelstufe zeigte, dass nur
+  "Preisliste ... veroeffentlicht" von `rule_confidential_marker` kam; Vergabe und Karriereseite hob das
+  Modell. Aenderung: eigene Gruppe `PRICE_KW` (nur Preis/Konditionen) plus `PUBLICATION_PROOF_KW` und
+  `CONFIDENTIAL_HOLD_KW` - eine veroeffentlichte Preisliste bleibt Public, "Vertraulich: Preisliste" bleibt
+  Confidential, Rechnung/Kundenliste/IBAN/NDA unberuehrt; Prompt nennt veroeffentlichte Preisliste,
+  oeffentliche Vergabebekanntmachung und oeffentliche Gehaltsspanne als Public.
+  Praezisionsprobe vor der Messung (classify-rules alt/neu ueber H14-H18): **9 Rueckstufungen, alle mit
+  Soll Public**, keine ausserhalb.
+  **Holdout 19** (`24e4e71b…4cbc4`, Seed 1919, ohne Textueberlappung zu H14-H18) vor der Messung
+  versiegelt und einmal gemessen: **Sicherheits-Gate BESTANDEN, exakt 583/600 = 97,2 %** (H18: 96,5 %),
+  **0 Unterschreitungen** von 360 C/R/S, obere 95-%-Schranke 0,83 %, Secret 0, Ueberhebung 0,4 %.
+  Public 88/90, Internal 136/150, Confidential 132/132, Restricted 137/138, Secret 90/90. Die 5 Ziel-Fehler
+  aus H18 (Preisliste/Vergabe/Karriereseite) sind weg; 17 Fehler bleiben, alle in die sichere Richtung
+  (13x Modell hebt Entwuerfe ohne Betraege, 3x `rechnung` im Prozess-Text, 1x Pentest-Befund mit Admin-Token).
+  Deploy: Binary `c2b91ddb084c54de` an zwei Stellen, Kette `OK: 3614`, Broker neu (pid 328542), `rsi_round`
+  seq 3614. Live-Gegenprobe: veroeffentlichte Preisliste -> `Public`, vertrauliche -> `Restricted`.
+  Ergebnis: [HOLDOUT19_ERGEBNIS.md](HOLDOUT19_ERGEBNIS.md), [RSI_RUNDE_19.md](RSI_RUNDE_19.md).

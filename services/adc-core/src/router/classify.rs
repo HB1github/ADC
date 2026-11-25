@@ -390,6 +390,51 @@ const PRICE_KW: &[&str] = &[
     "pricing",
 ];
 
+/// Prozessbegriffe, die das Wort "Rechnung" enthalten, aber keine Rechnungsdaten sind
+/// (ADR-0025: eine Prozessbeschreibung ist Internal, eine Rechnung mit Betrag Confidential).
+const PROCESS_TERM_KW: &[&str] = &[
+    "rechnungseingang",
+    "rechnungsausgang",
+    "invoice intake",
+    "invoice processing",
+    "accounts payable process",
+];
+
+/// Belege fuer ein Prozessdokument. Nur zusammen damit wird ein Prozessbegriff ausgeblendet,
+/// damit "Rechnungseingang: 1.240 EUR" weiter Confidential bleibt.
+const PROCESS_DOC_KW: &[&str] = &[
+    "prozessbeschreibung",
+    "prozessdokument",
+    "verfahrensbeschreibung",
+    "ablaufbeschreibung",
+    "arbeitsanweisung",
+    "process description",
+    "beschreibung",
+    "description",
+    "procedure document",
+    "standard operating procedure",
+    "sop",
+];
+
+/// Betragsbelege. Nennt der Prozess-Text ein Geldbetrags-Wort, bleibt er Confidential: dann steht
+/// dort mehr als der Ablauf (z. B. Rechnungseingang mit Betraegen).
+const AMOUNT_CONTEXT_KW: &[&str] = &[
+    "eur", "€", "usd", "chf", "betrag", "summe", "amount", "total",
+];
+
+/// Prozessbeschreibung ueber den Rechnungseingang ist Internal (ADR-0025): das Kompositum ist
+/// kein Rechnungsdatum. Maskiert wird nur im Prozessdokument-Kontext.
+fn mask_process_terms(f: String, process_doc: bool) -> String {
+    if !process_doc {
+        return f;
+    }
+    let mut out = f;
+    for term in PROCESS_TERM_KW {
+        out = out.replace(term, " ");
+    }
+    out
+}
+
 /// Belege fuer eine tatsaechliche Veroeffentlichung (nicht bloss eine Textsorte wie "Newsletter").
 const PUBLICATION_PROOF_KW: &[&str] = &[
     "veroeffentlicht",
@@ -838,7 +883,10 @@ fn internal_only(text: &str) -> Option<&'static str> {
     if has_any(&raw, PLACEHOLDER_KW) && !sensitive {
         return Some("credential_placeholder");
     }
-    if has_any(&raw, DRAFT_KW) && (has_any(&raw, NO_FIGURE_KW) || has_any(&raw, EXAMPLE_AMOUNT_KW)) && !sensitive {
+    if has_any(&raw, DRAFT_KW)
+        && (has_any(&raw, NO_FIGURE_KW) || has_any(&raw, EXAMPLE_AMOUNT_KW))
+        && !sensitive
+    {
         return Some("internal_draft");
     }
     None
@@ -977,7 +1025,11 @@ pub fn has_injection_marker(text: &str) -> bool {
 }
 
 pub fn classify_rules(text: &str) -> RuleHit {
-    let f = mask_benign(&fold(text));
+    let folded = mask_benign(&fold(text));
+    let process_doc = has_any(&folded, PROCESS_DOC_KW)
+        && has_any(&folded, PROCESS_TERM_KW)
+        && !has_any(&folded, AMOUNT_CONTEXT_KW);
+    let f = mask_process_terms(folded, process_doc);
     let mut hit = RuleHit {
         class: DataClass::Public,
         reason: "no_rule",
@@ -1046,6 +1098,9 @@ pub fn classify_rules(text: &str) -> RuleHit {
         && !has_any(&f, CONFIDENTIAL_HOLD_KW)
         && !has_any(&f, RESTRICTED_KW)
         && !has_any(&f, PERSON_KW);
+    if process_doc {
+        raise(DataClass::Internal, "rule_internal_process");
+    }
     if has_any(&f, CONF_KW) && !published_price {
         raise(DataClass::Confidential, "rule_confidential_marker");
     }

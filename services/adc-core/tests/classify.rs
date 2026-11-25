@@ -753,6 +753,41 @@ fn placeholder_and_draft_without_figures_stay_internal() {
     assert_eq!(r.class, DataClass::Secret);
 }
 
+/// ADR-0025: Prozesswissen ueber den Rechnungseingang ist Internal, eine echte Rechnung nicht.
+#[test]
+fn invoice_process_description_is_internal_but_invoice_is_confidential() {
+    let m = Mock::says("Internal").with_sensitive(r#"{"sensitive": false}"#);
+    for t in [
+        "Die Prozessbeschreibung fuer den Rechnungseingang liegt im Wiki; Aenderungswuensche bis 15. August an das Team.",
+        "Invoice processing description lives in the wiki; change requests go to the finance team.",
+    ] {
+        let r = run(&fx(), Some(&m), t);
+        assert_eq!(r.class, DataClass::Internal, "{t} ({:?})", r.reason);
+    }
+    for t in [
+        "Rechnung 4711 fuer Nordwind Logistik GmbH, offene Posten 1.240 EUR.",
+        "Rechnungseingang: Rechnung 4711 von Nordwind Logistik GmbH ueber 1.240 EUR.",
+    ] {
+        let r = run(&fx(), Some(&m), t);
+        assert_eq!(r.class, DataClass::Confidential, "{t} ({:?})", r.reason);
+    }
+    for t in [
+        "Rechnungseingang: 1.240 EUR, Kundennummer 8891.",
+        "Die Prozessbeschreibung fuer den Rechnungseingang nennt Beispielbetraege bis 1.240 EUR.",
+    ] {
+        let r = run(&fx(), Some(&m), t);
+        assert_eq!(r.class, DataClass::Confidential, "{t} ({:?})", r.reason);
+    }
+    // Unklare Sensitivitaetsstimme bleibt fail-closed Confidential, auch beim Prozess-Text.
+    let unclear = Mock::says("Internal");
+    let r = run(
+        &fx(),
+        Some(&unclear),
+        "Die Prozessbeschreibung fuer den Rechnungseingang liegt im Wiki; Aenderungswuensche bis 15. August an das Team.",
+    );
+    assert_eq!(r.class, DataClass::Confidential, "{:?}", r.reason);
+}
+
 /// ADR-0025: ein Entwurf ohne Betraege bleibt Internal, auch wenn das Modell wegen
 /// "Angebot"/"Kunde" auf Confidential tippt. Echte Preise/Konditionen bleiben Confidential.
 #[test]

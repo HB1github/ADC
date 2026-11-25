@@ -194,16 +194,19 @@ class Audit:
 class RemoteAudit(Audit):
     """Audit in der VM (Host-Betrieb): Schreiben und Pruefen ueber `adc-core` per SSH-Wrapper, Lesen ueber `audit-export` statt direktem Dateizugriff."""
 
-    def __init__(self, core_bin, db, key_file, pubkey_file):
+    def __init__(self, core_bin, db, key_file, pubkey_file, timeout=None):
         super().__init__(core_bin, db, key_file)
         self.pubkey_file = pubkey_file
+        # Die Pruefung kostet je Eintrag eine Signaturpruefung; die Kette waechst. 55 s reichten bei
+        # 15.398 Eintraegen nicht mehr (Debug-Build: 84 s), der Dienst startete dauerhaft neu.
+        self.timeout = timeout or int(os.environ.get("ADC_EXPORT_TIMEOUT", "300"))
 
     def events(self, event_type):
         try:
             r = subprocess.run(
                 [self.core_bin, "audit-export", "--db", self.db,
                  "--pubkey-file", self.pubkey_file, "--limit", "-1"],
-                capture_output=True, text=True, check=False, timeout=55,
+                capture_output=True, text=True, check=False, timeout=self.timeout,
             )
         except (OSError, subprocess.TimeoutExpired) as exc:
             raise AuditError("audit-export unavailable") from exc
@@ -336,7 +339,8 @@ def save_alerts(state, alerted):
 def build(env=os.environ):
     linear = Linear(load_key(env["LINEAR_KEY_FILE"]), env.get("LINEAR_TEAM_KEY", "HAK"))
     if env.get("ADC_AUDIT_REMOTE") == "1":  # Host-Betrieb: Audit-Datenbank liegt in der VM
-        audit = RemoteAudit(env.get("ADC_CORE_BIN", "adc-core"), env["ADC_AUDIT_DB"], env["ADC_AUDIT_KEY_FILE"], env["ADC_AUDIT_PUBKEY_FILE"])
+        audit = RemoteAudit(env.get("ADC_CORE_BIN", "adc-core"), env["ADC_AUDIT_DB"], env["ADC_AUDIT_KEY_FILE"],
+                            env["ADC_AUDIT_PUBKEY_FILE"], timeout=int(env.get("ADC_EXPORT_TIMEOUT", "300")))
     else:
         audit = Audit(env.get("ADC_CORE_BIN", "adc-core"), env["ADC_AUDIT_DB"], env["ADC_AUDIT_KEY_FILE"])
     gw = Gateway(linear, audit, env.get("ADC_APPROVER_PUBKEY_FILE"),

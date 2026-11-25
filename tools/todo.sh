@@ -100,6 +100,8 @@ printf '  [x] Deploy 7518e73b102d929d, Kette OK 9432, Live rule_internal_process
 printf '  [x] Assistent nennt Quellen statt Sackgasse: Trefferkopfzeilen, kein Notiztext, 96 Tools-Tests\n'
 printf '  [x] Rollenfragen an den Assistenten: Holdout 22 Gate bestanden, 98,5 %% (591/600), 0 Unterschreitungen\n'
 printf '  [x] Deploy 4fbb56ccc8fd0fc9, Kette OK 15398, Live Rollenfrage Internal mit Quellen\n'
+printf '  [x] adc-bridge Dauerneustart behoben: Release-Build (verify 0,5 s statt 84 s) + Export-Timeout 300 s\n'
+printf '  [x] Deploy Release 1a895948432c1949, Bridge active ohne Neustart, Kette OK 15398\n'
 
 b "5. Wartet auf extern"
 todo "GitHub-CI auf main nachziehen" "Reset 2026-12-01 01:00 Berlin; dann: gh run list --branch main --limit 5"

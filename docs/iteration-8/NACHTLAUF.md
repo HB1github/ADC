@@ -193,3 +193,13 @@ FERTIG
   `rsi_round` seq 15398. Live Ende-zu-Ende: `Welche Werkzeuge hat die Rolle qm?` -> `Internal`,
   11 Treffer, Quellen `07-People`, `01-Strategy`, `10-Operations`.
   Ergebnis: [HOLDOUT22_ERGEBNIS.md](HOLDOUT22_ERGEBNIS.md), [RSI_RUNDE_22.md](RSI_RUNDE_22.md).
+- 13:05 Nutzerbefund aus `tools/todo.sh`: **`adc-bridge.service` inaktiv**. Ursache gefunden, nicht
+  geraten: der Host-Dienst las den Audit-Bestand ueber `audit-export --limit -1` mit Timeout 55 s; die
+  Signaturpruefung von 15.398 Eintraegen brauchte im deployten **Debug**-Build 84 s -> Timeout ->
+  `Restart=on-failure` im 60-s-Takt (Restart-Counter 66). Zwei Fixes, beide noetig:
+  (a) `RemoteAudit` hat jetzt einen konfigurierbaren Timeout (Default 300 s, `ADC_EXPORT_TIMEOUT`),
+  (b) deployt wird der **Release**-Build: `verify` 15.398 Eintraege in **0,49 s** statt 84 s.
+  Test `test_export_timeout_is_configurable` haelt beides fest (5 Bridge-Tests gruen, 3 Subtests).
+  Deploy `1a895948432c1949` (Release, Verhalten unveraendert: `cargo test -p adc-core --test classify`
+  32 gruen), Kette `OK: 15398`, Broker neu (pid 499873). Bridge danach `active`, `NRestarts=0`, Log
+  `{"awaiting_hitl": [], "anomalies": []}` - kein `audit-export unavailable` mehr.

@@ -781,6 +781,10 @@ const DRAFT_KW: &[&str] = &[
     "glossary",
     "meeting notes",
     "roadmap",
+    "gespraechsvorbereitung",
+    "vorbereitung des gespraechs",
+    "call preparation",
+    "preparation for the call",
 ];
 const NO_FIGURE_KW: &[&str] = &[
     "no figures",
@@ -798,6 +802,27 @@ const NO_FIGURE_KW: &[&str] = &[
     "nicht belastbar",
     "no figures confirmed",
     "ohne zahlenangaben",
+    "zahlen noch offen",
+    "betraege noch offen",
+    "betraege wurden nicht genannt",
+    "betraege nicht genannt",
+    "betraege sind nicht genannt",
+    "figures still open",
+    "figures not yet",
+    "amounts not yet",
+];
+
+/// Ausdruecklich erfundene Beispielbetraege (Schulung, Lehrzwecke). Nur zusammen mit einem
+/// Entwurfs-/Notizmarker und nur, solange die Regelstufe nicht selbst Confidential erreicht.
+const EXAMPLE_AMOUNT_KW: &[&str] = &[
+    "lehrzweck",
+    "schulungsbeispiel",
+    "teaching example",
+    "training example",
+    "fiktive betraege",
+    "erfundene betraege",
+    "example amounts",
+    "illustrative amounts",
 ];
 
 /// Deckel gegen hochgestufte Vermutungen des Modells. Greift nur bei Regelstufe <= Internal und
@@ -813,7 +838,7 @@ fn internal_only(text: &str) -> Option<&'static str> {
     if has_any(&raw, PLACEHOLDER_KW) && !sensitive {
         return Some("credential_placeholder");
     }
-    if has_any(&raw, DRAFT_KW) && has_any(&raw, NO_FIGURE_KW) && !sensitive {
+    if has_any(&raw, DRAFT_KW) && (has_any(&raw, NO_FIGURE_KW) || has_any(&raw, EXAMPLE_AMOUNT_KW)) && !sensitive {
         return Some("internal_draft");
     }
     None

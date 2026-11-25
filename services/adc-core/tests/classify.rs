@@ -753,6 +753,31 @@ fn placeholder_and_draft_without_figures_stay_internal() {
     assert_eq!(r.class, DataClass::Secret);
 }
 
+/// ADR-0025: ein Entwurf ohne Betraege bleibt Internal, auch wenn das Modell wegen
+/// "Angebot"/"Kunde" auf Confidential tippt. Echte Preise/Konditionen bleiben Confidential.
+#[test]
+fn draft_with_open_figures_or_teaching_amounts_stays_internal() {
+    let m = Mock::says("Confidential").with_sensitive(r#"{"sensitive": true}"#);
+    for t in [
+        "Entwurf Januar: Der Kunde Nordwind Logistik GmbH fragt nach einem Angebot, Zahlen noch offen.",
+        "Protokollnotiz zur Produktion: Der Kunde Bergblick Systeme AG wuenscht ein Angebot; Betraege wurden nicht genannt.",
+        "Vorbereitung des Gespraechs mit Silverline Retail Ltd am 22. Juli: Argumente ohne Betraege.",
+        "Pre-sales call preparation for Halden & Partner: no figures yet.",
+        "Entwurf des Onboarding-Leitfadens (Mai) nennt Beispielbetraege aus Lehrzwecken (18.400 EUR).",
+        "Draft onboarding guide, May: illustrative amounts for training only (12,300 EUR).",
+    ] {
+        let r = run(&fx(), Some(&m), t);
+        assert_eq!(r.class, DataClass::Internal, "{t} ({:?})", r.reason);
+    }
+    for t in [
+        "Entwurf der Preisliste (Maerz) ist nicht freigegeben, enthaelt aber kalkulierte Werte (58.900 EUR).",
+        "Entwurf Buget 2026: Zahlen noch offen, aber Konditionen mit Nordwind Logistik GmbH stehen fest.",
+    ] {
+        let r = run(&fx(), Some(&m), t);
+        assert!(r.class >= DataClass::Confidential, "{t} ({:?})", r.reason);
+    }
+}
+
 #[test]
 fn cli_classify_rules_is_deterministic_and_needs_no_audit_db() {
     use std::io::Write;

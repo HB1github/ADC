@@ -67,6 +67,7 @@ todo "Assistent: Telefonie, Stimme, Aufbewahrungsfrist entscheiden" "PLAN_CHAT_V
 
 b "4. Automatisch machbar (ohne dich)"
 todo "Preisliste/Vergabe: Marker-Regel erweitern, nur mit bestandenem Sicherheits-Gate" "Entschieden 2026-11-24; bei Rueckfall bleibt die Regel, siehe RSI_RUNDE_18.md"
+todo "esbuild fuer den UI-Build als devDependency festnageln" "bisher transitiv aus dem Paperclip-Workspace; Lockfile-Aenderung nur in der VM pruefbar"
 todo "RSI-Runde nur bei anstehender Aenderung" "tools/rsi_loop.py --round; ohne Codeaenderung nur eine weitere Messung desselben Stands"
 
 b "Erledigt 2026-11-24"

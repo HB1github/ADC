@@ -1,4 +1,3 @@
-import { build } from "esbuild";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -11,6 +10,17 @@ import { fileURLToPath } from "node:url";
  */
 const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, "..");
+
+let build;
+try {
+  ({ build } = await import("esbuild"));
+} catch {
+  console.error(
+    "esbuild fehlt. Es kommt aus dem Paperclip-Workspace (bereits transitiv vorhanden);\n" +
+      "im Plugin-Ordner bauen: npm run build  (bzw. pnpm --filter <plugin> build).",
+  );
+  process.exit(1);
+}
 
 await build({
   entryPoints: [join(root, "src/ui/index.tsx")],

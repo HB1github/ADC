@@ -203,3 +203,16 @@ FERTIG
   Deploy `1a895948432c1949` (Release, Verhalten unveraendert: `cargo test -p adc-core --test classify`
   32 gruen), Kette `OK: 15398`, Broker neu (pid 499873). Bridge danach `active`, `NRestarts=0`, Log
   `{"awaiting_hitl": [], "anomalies": []}` - kein `audit-export unavailable` mehr.
+- 14:20 **AK-O erfuellt.** Hakan hat `h14-blind.jsonl` blind gelabelt (600 Faelle, Export
+  `h14-labels.jsonl`). Zusammenfuehrung: 600 Faelle, **488 uebereinstimmend (81,3 %)**, 112 strittig
+  (`h14-streit.md`); Schwelle 80 %/300 Faelle eingehalten. Nur die uebereinstimmenden Faelle sind im
+  Set (`h14-agreed.jsonl`, Seal V3 `a6d368e2…7b2c1`), einmalig gemessen: **Gate BESTANDEN,
+  483/488 = 99,0 %**, 0 Unterschreitungen von 295, obere Schranke 1,01 %, Ueberhebung 0,0 %.
+  **Grenze ausdruecklich:** das Set enthaelt nur unstrittige Faelle, 99,0 % ist keine Quote fuer freie
+  Texte und nicht mit H19-H22 vergleichbar. Die 112 Streitfaelle sind selbst der naechste Befund
+  (systematisch: 28x Restricted->Confidential, 28x Public->Internal, 21x Restricted->Internal).
+  Ergebnis: [HOLDOUT14_ERGEBNIS_V3.md](HOLDOUT14_ERGEBNIS_V3.md).
+- 14:20 Nebenbefund Sprachmischung: 11 englische Vorlagen setzen deutsche Abteilungsnamen ein
+  (~39-61 Faelle/Set). Wirkung auf die Messung nicht nachweisbar (0 von 219 in H19-H22 falsch);
+  `lang`-Feld ueber alle 600 H14-Faelle korrekt. Fix wuerde `tools/holdout14_gen.py` (gepinnt)
+  aendern und braucht einen bewussten Re-Pin - nicht in diesem Lauf.

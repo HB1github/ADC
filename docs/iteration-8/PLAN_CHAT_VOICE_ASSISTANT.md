@@ -241,3 +241,16 @@ Offen und bewusst nicht gebaut: Audio-Pipeline, Whisper-/Piper-Gewichte, Telefon
 Modell. Der Assistent ersetzt kein Modell: Entscheiden und Entwerfen bleiben beim Modell, Freigeben beim
 Menschen. Ein offener Punkt aus dem Live-Test: dieselbe Frage legt derzeit eine neue Aufgabe an statt die
 bestehende fortzusetzen (die Oberflaeche bietet das Fortsetzen bereits an).
+
+### 11.2 Sprachschicht P1 (2026-11-25)
+
+ADR-0034 angenommen -> P1 begonnen. **Gebaut und belegt:** STT (faster-whisper `small`, int8, CPU)
+und TTS (Piper `de_DE-thorsten-medium`) laufen **lokal in der VM**, offline installiert
+(`tools/voice-fetch.sh` + `tools/voice-install.sh`; die VM hat kein DNS und kein `python3-venv`).
+Ausgabe geht durch die Redaktion aus P0.3: bei Secret/IBAN/Kontakt wird die **ganze** Antwort
+gesperrt. WER-Messung (Roundtrip, 20 Fachsaetze): **7,0 %**, Ziel ≤ 12 % erreicht; TTS 0,17 s,
+STT 1,1 s fuer 5,5 s Audio. Offen und dokumentiert: "Konten" wurde als "Kunden" erkannt
+(sicherheitsrelevant), Eigennamen schwach, und der Roundtrip ersetzt **kein** Mikrofon - die
+Abnahme "30 gesprochene Aufgaben" ist nicht erfuellt. Details:
+[SPRACHE_P1_ERGEBNIS.md](SPRACHE_P1_ERGEBNIS.md). Naechster Schritt: Push-to-talk in `/adc-chat`
+ueber **einen** Weg (Rollen-/Klassengrenze nicht umgehen).

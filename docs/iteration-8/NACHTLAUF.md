@@ -259,3 +259,12 @@ FERTIG
   Praezisionsprobe Regelstufe ueber 7200 Faelle: 0 Aenderungen. **Einordnung:** 100 % heisst
   Vorlagen abgedeckt, nicht Problem geloest; naechster ehrlicher Schritt sind echte Texte bzw. die
   112 H14-Streitfaelle, kein weiterer Generatorlauf.
+- 18:30 **P1 Sprachschicht gebaut und belegt.** Die VM hat kein DNS und kein `python3-venv`; deshalb
+  Host-Download (`tools/voice-fetch.sh`, Wheels + Whisper-small 464 MB + Piper-Stimme 61 MB) und
+  Offline-Installation in der VM (`tools/voice-install.sh`, `venv-voice` mit `pip --python
+  ~/venv-adc`). `faster-whisper 1.2.1` braucht `av < 19` (mit 19: `metadata_errors` kaputt), also
+  `av==15.1.0` festgenagelt. `tools/voice.py` (stt/tts/plan) + `tools/voice_wer.py` (WER-Messung),
+  17 Tests ohne Modelle, `ruff` sauber. Belege: TTS 0,17 s fuer 4,6 s, STT 1,1 s fuer 5,5 s,
+  **WER 7,0 %** auf 20 Dummy-Fachsaetzen (Ziel ≤ 12 %), Secrets werden nicht vorgelesen.
+  **Grenzen:** Roundtrip statt Mikrofon (Abnahme "30 gesprochene Aufgaben" offen), "Konten" wurde
+  als "Kunden" erkannt, Eigennamen schwach. Doku: [SPRACHE_P1_ERGEBNIS.md](SPRACHE_P1_ERGEBNIS.md).

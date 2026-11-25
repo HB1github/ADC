@@ -1,0 +1,76 @@
+# Sprachschicht P1: lokal hören und sprechen (Ergebnis 2026-11-25)
+
+Grundlage: [ADR-0034](../../DECISIONS/ADR-0034-sprachassistent-lokal.md) (angenommen am 2026-11-25:
+lokal, keine Telefonie, nur intern, Transkripte 30 Tage). Dieses Dokument belegt, was **läuft** und
+was **nicht** belegt ist.
+
+## 1. Was gebaut ist
+
+| Teil | Datei | Stand |
+|---|---|---|
+| STT (hören) | `tools/voice.py` `transcribe()` | faster-whisper 1.2.1, Modell `small`, int8 auf CPU, `vad_filter` gegen Stille |
+| TTS (sprechen) | `tools/voice.py` `synthesize()` | Piper 1.8.0, Stimme `de_DE-thorsten-medium` (22050 Hz) |
+| Ausgabe-Redaktion vor TTS | `tools/speech_redact.py` (P0.3) | Passwort/Token, IBAN, Konto-/Kartennummer, E-Mail → **ganze Antwort gesperrt** statt halb vorgelesen |
+| Sprach-Vorverarbeitung | `tools/speech_preprocess.py` (P0.2) | Zahlwörter → Ziffern, Fülllaute, buchstabierte Namen |
+| WER-Messung | `tools/voice_wer.py` | 20 Dummy-Fachsätze, Roundtrip Piper → whisper, WER + schlechteste Fälle |
+| Offline-Beschaffung | `tools/voice-fetch.sh`, `tools/voice-install.sh` | Host mit Netz lädt, VM installiert ohne Netz |
+| Tests | `tests/tools/test_voice.py`, `test_voice_wer.py` | 17 Tests, ohne Modelle lauffähig, `ruff` sauber |
+
+## 2. Installation: die VM hat kein DNS
+
+Ein `pip install` in der VM scheitert (`Temporary failure in name resolution`), und
+`python3-venv` ist dort nicht installiert (`python3 -m venv` bricht ohne pip ab). Deshalb:
+
+1. Host (mit Netz): `tools/voice-fetch.sh /tmp/adc-voice --push` — lädt Wheels (114 MB),
+   Whisper-`small` (464 MB), Piper-Stimme (61 MB) und schiebt sie in die VM.
+2. VM: `venv-voice` ohne pip anlegen, dann das **vorhandene** `~/venv-adc/bin/pip` mit `--python`
+   verwenden und `--no-index` installieren. Kein apt, kein Netz.
+
+Version, die zusammenspielt: `faster-whisper 1.2.1` braucht `av < 19` (mit 19 bricht
+`metadata_errors`), deshalb ist `av==15.1.0` festgenagelt.
+
+## 3. Belege
+
+| Prüfung | Ergebnis |
+|---|---|
+| TTS 4,6 s Audio | 0,17 s Rechenzeit |
+| STT 5,5 s Audio | 1,1 s (nach 0,5 s Modellladen) |
+| Roundtrip „vierundzwanzigtausend Euro" | „24.000 Euro" — Zahl korrekt |
+| **WER, 20 Fachsätze** | **7,0 %** (Ziel ≤ 12 % **erreicht**) |
+| Secret-Text | wird nicht vorgelesen: nur „Diese Antwort enthält Daten, die ich nicht vorlesen darf." (Tests) |
+| Zu langes Audio (> 120 s) | klarer Abbruch statt Teil-Transkript |
+| Leere/fehlende Datei | klarer Fehler, kein stiller Erfolg |
+
+Schlechteste Einzelfälle (ehrlich, nicht geglättet):
+
+| Soll | Erkannt | WER |
+|---|---|---|
+| „die auf Confidential zugreifen dürfen" | „auf konfidential zu greifen dürfen" | 33,3 % |
+| „Der Rahmenvertrag mit Werra Sensorik läuft noch sechs Monate" | „mit Werrasensorik leuft noch 6 Monate" | 33,3 % |
+| „Der Lieferant Bergblick Systeme hat eine Reaktionszeit von vier Stunden" | „Der Lieferantbergblick Systeme hat 1 Reaktionszeit von 4 Stunden" | 18,2 % |
+| **„Der Sicherheitsvorfall betraf achtzehn Konten"** | **„betraf 18 Kunden"** | 12,5 % |
+
+Der letzte Fall ist der wichtigste: **„Konten" wird zu „Kunden"** — inhaltlich falsch, und bei einem
+Sicherheitsvorfall nicht harmlos. Eigennamen und englische Fachbegriffe (`Confidential`) sind
+schwach. Beides ist mit dem Aussprache-Wörterbuch bzw. `initial_prompt` angehbar, aber **nicht**
+in diesem Schritt gelöst.
+
+## 4. Grenzen dieser Messung (wichtig)
+
+1. **Roundtrip, nicht Mikrofon.** Gemessen wurde Piper-Stimme → Whisper. Das prüft die Kette, aber
+   nicht Raumhall, Mikrofonqualität, Nuscheln oder Dialekt. Die Abnahme aus dem Plan („30 gesprochene
+   Aufgaben") ist damit **nicht** erfüllt.
+2. Die Sätze sind Vorlagen mit Fachbegriffen, keine freie Rede. 7,0 % ist eine Untergrenze für
+   sauberes Audio, keine Erwartung für echte Nutzung.
+3. Kein Streaming, kein Barge-in, keine Sprechertrennung — laut ADR-0034 P3, nicht Teil von P1.
+4. **Keine Freigabe per Sprache.** Der Kanal endet vor jeder HITL-Entscheidung; das bleibt so.
+5. Transkripte werden noch **nicht** nach 30 Tagen gelöscht, weil noch nichts persistiert wird
+   (die Chat-Seite hält die Sitzung im Speicher). Die Frist greift, sobald Transkripte abgelegt
+   werden — das ist der nächste Schritt und braucht dieselbe Sorgfalt wie die Audit-Kette.
+
+## 5. Nächster Schritt
+
+Aufnahme-Knopf in `/adc-chat` (Push-to-talk): Browser nimmt auf, schickt `webm/opus` an einen
+lokalen Endpunkt, der `voice.py` aufruft; Antwort geht durch die Redaktion und wird auf Wunsch
+vorgelesen. Vorher zu klären: **wo** der Endpunkt läuft (eigener Dienst in der VM oder über den
+bestehenden Worker), damit kein zweiter Weg an Rollen- und Klassengrenze vorbei entsteht.

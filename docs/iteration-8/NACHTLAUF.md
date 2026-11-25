@@ -327,7 +327,8 @@ FERTIG
 - 23:05 **NCM geprueft, nicht uebernommen (gemessen).** Next-Concept Modeling (Stanford Hazy
   Research, arXiv 2610.14162, MIT) ist eine Generierungsarchitektur: Residual-VQ-Hierarchie grob nach
   fein, 10-31x schneller als Diffusionsmodelle. Fuer uns nicht einsetzbar: VM hat 6 CPUs und keine
-  GPU (Projekt verlangt CUDA-PyTorch, Benchmarks auf H100/BF16), die Pruefpunkte sind
+  GPU-Passthrough und ohne torch (die GPU sitzt auf dem Host hinter Ollama, 100 % GPU belegt;
+  NCM braucht dagegen CUDA-PyTorch am Modell), die Pruefpunkte sind
   aufgabenspezifisch (XSum-Englisch, WMT14 De-En, Sudoku, LM1B/TinyStories) - kein deutsches
   Anweisungsmodell, kein GGUF/Ollama. Statt nur zu urteilen wurde das **Prinzip** gemessen
   (`tools/ncm_probe.py`, Prompts zur Laufzeit aus `classify.rs`): 112 strittige Faelle aus
@@ -340,3 +341,14 @@ FERTIG
   (Holdout-Erzeugung, Vault-Neuklassifikation) - und braucht dafuer ein deutsches Modell, das es
   nicht gibt. Festgehalten in `docs/iteration-8/NCM_PRUEFUNG.md` inkl. Wiederaufnahme-Kriterien.
   4 Tests, `ruff` sauber.
+- 23:40 **Korrektur an der NCM-Begruendung.** Hakans Einwand war berechtigt: die erste Fassung
+  schrieb "keine GPU" und meinte nur die VM - tatsaechlich laeuft jede Modellantwort auf der
+  **RTX 3080 des Hosts** (`ollama ps`: `gemma4:e4b 100% GPU`, 5.217 MiB, 183 tok/s laut ADR-0031),
+  die VM erreicht sie ueber `guestfwd` auf `10.0.2.100:11434` (HTTP 200 in 8 ms) und hat selbst kein
+  Passthrough. Die Entscheidung gegen NCM traegt trotzdem, aber aus anderen Gruenden: NCM laeuft
+  nicht ueber Ollama und braucht CUDA-PyTorch (in der VM nicht vorhanden, auf dem Host ebenfalls
+  nicht installiert - mehrere GB neue Abhaengigkeit), die veroeffentlichten Pruefpunkte sind
+  aufgabenspezifisch (XSum-Englisch, WMT14 De-En, Sudoku, LM1B/TinyStories), und das gemessene
+  Prinzip brachte 0 Gewinn bei 2,5x Latenz. `NCM_PRUEFUNG.md` §2 berichtigt; die
+  Wiederaufnahme-Kriterien verlangen jetzt GPU-Betrieb auf dem Host oder ein GGUF statt einer neuen
+  torch-Installation.

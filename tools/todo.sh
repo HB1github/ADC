@@ -54,6 +54,18 @@ else
   bad "Ollama/gemma4:e4b nicht erreichbar -> sudo systemctl start ollama"
 fi
 
+# Die GPU sitzt auf dem Host hinter Ollama, nicht in der VM (siehe GEBRAUCHSANWEISUNG 1b).
+if command -v nvidia-smi >/dev/null 2>&1; then
+  gpu=$(nvidia-smi --query-gpu=name,memory.used,memory.total --format=csv,noheader 2>/dev/null | head -1)
+  if [ -n "$gpu" ]; then
+    ok "GPU: $gpu (Modell laeuft dort, nicht in der VM)"
+  else
+    warn "nvidia-smi ohne Antwort -> Treiber pruefen"
+  fi
+else
+  warn "nvidia-smi fehlt -> GPU-Nutzung nicht pruefbar (Ollama laeuft trotzdem auf dem Host)"
+fi
+
 for s in adc-worker.service adc-bridge.service; do
   if systemctl --user is-active --quiet "$s" 2>/dev/null; then ok "$s aktiv"; else bad "$s inaktiv"; fi
 done

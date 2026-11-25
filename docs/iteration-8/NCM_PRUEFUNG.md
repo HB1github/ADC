@@ -15,22 +15,41 @@ Wichtig fuer die Einordnung: NCM ist eine **Generierungsarchitektur** - eine Ant
 erzeuge ich Text schnell", nicht auf "wie entscheide ich richtig" und nicht auf "wie antworte ich
 belegt".
 
-## 2. Kann unsere VM das ueberhaupt?
+## 2. Wo laeuft was - und wo die GPU wirklich sitzt
 
-Nein, jedenfalls nicht sinnvoll:
+**Korrektur (2026-11-25):** Die erste Fassung dieses Abschnitts sagte "keine GPU" und meinte damit
+nur die VM. Das war irrefuehrend, denn das Projekt nutzt die GPU sehr wohl. Gemessener Aufbau:
+
+| Ort | Befund |
+|---|---|
+| Host | NVIDIA GeForce RTX 3080, **10 GiB VRAM**, Treiber 595.112.07, CUDA 13.2 (GA102 = Ampere, BF16-faehig) |
+| Host-Ollama | `127.0.0.1:11434`, laedt `gemma4:e4b` mit **`100% GPU`** (5.217 MiB belegt), 183 tok/s Median laut ADR-0031 |
+| VM | 6 CPUs, 15 GB RAM, **kein GPU-Passthrough** (`keine /dev/nvidia*`), kein PyTorch; erreicht Host-Ollama ueber `guestfwd` auf `10.0.2.100:11434` (gemessen: HTTP 200 in 8 ms) |
+
+Also: **jede** Modellantwort bei uns laeuft auf der GPU - nur eben auf dem Host, hinter Ollama, und
+die VM sieht davon nichts. GPU-Passthrough in die VM ist in `docs/iteration-0/hardware_inventory.md`
+als `[OFFEN]` vermerkt und war nie noetig.
+
+**Was daraus fuer NCM folgt:** NCM laeuft nicht ueber Ollama, sondern braucht CUDA-PyTorch direkt
+am Modell. In der VM gibt es weder GPU noch torch; auf dem Host gaebe es die GPU, aber torch ist
+dort ebenfalls nicht installiert (`ModuleNotFoundError: torch`), und ein CUDA-PyTorch-Stack ist eine
+mehrere GB grosse neue Abhaengigkeit - die braucht ohnehin Hakans Wort. Die **10 GiB** VRAM reichen
+fuer die kleinen NCM-Pruefpunkte (Sudoku 103 MB, XSum 354 MB); die veroeffentlichten Benchmarks
+liefen auf einer H100 80 GB, sind also fuer uns nicht direkt uebertragbar.
+
+Die eigentlichen Blocker sind nicht die Hardware, sondern Modell und Aufgabe:
 
 | Punkt | Befund |
 |---|---|
-| Hardware der VM | 6 CPUs, 15 GB RAM, **keine GPU**, kein PyTorch installiert |
-| Anforderung laut Projekt | Python >= 3.10, CUDA-PyTorch empfohlen; alle Benchmarks auf H100 80 GB, BF16 |
 | Veroeffentlichte Pruefpunkte | XSum (354 MB + 300 MB Tokenizer), WMT14 De-En (481 + 646 MB), Sudoku (103 + 60 MB), LM1B small/medium/large (390 MB - 2,9 GB), TinyStories, OpenWebText |
 | Was die Pruefpunkte koennen | englische Zusammenfassung (XSum), Uebersetzung De-En (WMT14), Sudoku, unkonditionierte Textgenerierung |
 | Was wir brauchen | deutschsprachige, anweisungsfolgende Antworten aus Belegen, plus Klassifikation |
 
 Es gibt also **kein Modell zum Anstecken**: kein deutsches Chat-Modell, kein GGUF/Ollama-Pfad, und
 ein Modell in der Groessenordnung "LM1B small" beantwortet keine Fragen aus dem Second Brain. Ein
-Einbau waere zudem eine schwere neue Abhaengigkeit (torch + CUDA-Kernel) - das braucht ohnehin
-Hakans Wort und passt nicht zu ADR-0031.
+Einbau waere zudem eine schwere neue Abhaengigkeit (torch + CUDA-Kernel) neben dem bestehenden
+Ollama-Pfad - das braucht ohnehin Hakans Wort und passt nicht zu ADR-0031, das die Modellwahl ueber
+Ollama festlegt.
 
 ## 3. Was wir stattdessen geprueft haben: hilft das Prinzip?
 
@@ -81,7 +100,8 @@ Erneut pruefen, wenn alle drei Punkte erfuellt sind:
 
 1. ein deutschsprachiges, anweisungsfolgendes NCM-Modell ist veroeffentlicht (oder ein
    NCM-Tokenizer passt nachweislich auf ein bestehendes deutsches Modell),
-2. es laeuft ohne GPU in unserer VM (CPU, <= 8 GB, <= ~1 s pro Antwort),
+2. es laeuft auf der Host-GPU (10 GiB, kein Passthrough in die VM noetig) oder als Ollama-GGUF -
+   ohne dass eine neue CUDA-PyTorch-Abhaengigkeit daneben installiert werden muss,
 3. es gibt eine Massenaufgabe, bei der Durchsatz der Engpass ist.
 
 Dann zuerst `tools/ncm_probe.py` erweitern und auf Entwicklungsmaterial messen - kein Holdout,

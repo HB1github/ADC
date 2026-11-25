@@ -62,8 +62,6 @@ done
 
 b "3. Deine Punkte (brauchen dich, nicht mich)"
 
-todo "ADR-0025 schaerfen: eigenes veroeffentlichtes Material (A) und Firmen-Angebot (B)" "41 + 9 Streitfaelle aus H14; entscheidet die Soll-Klasse fuer kuenftige Sets, siehe HOLDOUT14_ERGEBNIS_V3.md Par. 4"
-
 b "4. Automatisch machbar (ohne dich)"
 todo "RSI-Runde nur bei anstehender Aenderung" "tools/rsi_loop.py --round; ohne Codeaenderung nur eine weitere Messung desselben Stands"
 

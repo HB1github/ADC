@@ -177,7 +177,13 @@ Eindruck.
 
 Die Werte gehören in `PROCESSES/kpis.json` (Pilot-Metriken), nicht in eine Folie.
 
-## 9. Offene Entscheidungen (brauchen Hakan, nicht mich)
+## 9. Entscheidungen (2026-11-25 getroffen, siehe ADR-0034 §2a)
+
+Beschlossen: lokaler Assistent **ja**, **keine geschäftliche Telefonie** (P2 gestrichen, nicht
+aufgeschoben), **nur interne Verwendung**, Transkripte **30 Tage**. Die Nummern 1–4 unten sind damit
+beantwortet und bleiben als Begründung stehen.
+
+## 9a. Ursprünglich offene Fragen (beantwortet)
 
 1. **Telefonie ja/nein.** Ein Sprachassistent im Browser ist in einer Woche nutzbar; Telefonie
    verdoppelt den Aufwand (SIP, Nummern, Rufumleitung, Notruf-Thema). Ohne geschäftlichen Zwang:

@@ -1,8 +1,8 @@
 # ADR-0034: Sprach- und Chat-Assistent lokal, Sprache als eigener Kanal mit eigener Grenze
 
-- Status: `proposed`
+- Status: `accepted` (Hakan, 2026-11-25)
 - Verantwortlicher (Entscheider): Hakan
-- Datum: 2026-11-25
+- Datum: 2026-11-25, angenommen 2026-11-25
 
 ## 1. Kontext
 Der Assistent soll Chat **und** Sprache können, sich aus der Wissensdatenbank (Obsidian-Vault)

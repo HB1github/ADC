@@ -1,5 +1,6 @@
 """Tests fuer adc_audited_run.py (Fake-Agent, kein Ollama). Braucht ADC_CORE_BIN (Release-Binary)."""
 import os
+import shutil
 import sqlite3
 import subprocess
 import sys
@@ -20,6 +21,8 @@ print(json.dumps({"role":"qm","model":"m","endpoint":"e","prompt_sha256":"a"*64,
 
 class T(unittest.TestCase):
     def setUp(self):
+        if shutil.which(CORE) is None and not Path(CORE).exists():
+            self.skipTest(f"adc-core fehlt ({CORE}); ADC_CORE_BIN auf das Binary setzen")
         self.d = Path(tempfile.mkdtemp())
         (self.d / "fake.py").write_text(FAKE)
         (self.d / "key").write_text(os.urandom(32).hex())

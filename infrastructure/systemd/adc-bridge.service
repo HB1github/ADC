@@ -14,6 +14,9 @@ Environment=ADC_AUDIT_DB=/home/deb/adc-wp1b/run/audit.db
 Environment=ADC_AUDIT_KEY_FILE=/home/deb/adc-wp1b/run/audit.key
 Environment=ADC_AUDIT_PUBKEY_FILE=/home/deb/adc-wp1b/run/audit.pub
 Environment=ADC_BRIDGE_STATE=%h/Projekte/adc-research/bridge-alerted.json
+# ADR-0035: ab diesem Eintrag zaehlt nur eine von adc-core bestaetigte Freigabe (Stichtag wie ~/adc-anchor/approvals.from).
+Environment=ADC_APPROVERS_FILE=/home/deb/adc-wp1b/run/approvers.json
+Environment=ADC_APPROVALS_FROM=60210
 ExecStart=/usr/bin/python3 %h/Dokumente/ADC/services/linear-bridge/bridge.py poll
 Restart=on-failure
 RestartSec=60

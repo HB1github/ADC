@@ -27,7 +27,7 @@ Derselbe Lauf prueft auf derselben Kopie jede Freigabe ab dem Stichtag (`adc-cor
 Einrichten, nur von Hand:
 1. `~/adc-anchor/approvers.json` anlegen:
    `{"rp_id": "localhost", "origin": "http://localhost:3100", "approvers": {"hakan": {"ed25519": "<Hex>", "passkeys": [{"credential_id": "...", "spki": "..."}]}}}`.
-   `ed25519` ist der Inhalt von `~/adc-secrets/hakan_approver.pub.hex`; den Passkey-Eintrag zeigt die Seite ADC Steuerung.
+   `ed25519` leitet Hakan selbst ab: `target/debug/adc-core pubkey --key-stdin < ~/adc-secrets/hakan_approver.seed` (der Wert stammt so nicht aus der VM; er muss `run/demo-approver.pub` in der VM entsprechen). Den Passkey-Eintrag zeigt die Seite ADC Steuerung.
 2. `tools/audit_anchor_host.py fingerprints` ausfuehren und den Passkey-Fingerabdruck mit dem auf der Seite vergleichen. Beide Anzeigen stammen aus der VM: der Vergleich deckt Uebertragungsfehler auf und setzt voraus, dass die VM beim Uebernehmen vertrauenswuerdig ist.
 3. Ein `adc-core` mit `verify-approvals` bewusst nach `~/adc-anchor/bin/` kopieren.
 4. Zuletzt den Stichtag setzen: `echo <naechste Eintragsnummer> > ~/adc-anchor/approvals.from`. Das schaltet die Pruefung ein.

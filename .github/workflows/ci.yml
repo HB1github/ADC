@@ -42,6 +42,14 @@ jobs:
       - run: python3 tests/roles/build_roles.py --check
       - run: python3 tests/brain/check_vault.py second-brain
       - run: python3 -I PROCESSES/validate_bpmn.py PROCESSES/*.bpmn
+  plugin:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: "24"}
+      - run: node --import ./test/ts-resolve.mjs --test test/*.test.mjs
+        working-directory: apps/paperclip-plugin-adc
   mermaid:
     runs-on: ubuntu-latest
     steps:

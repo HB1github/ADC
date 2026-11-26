@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createHash, generateKeyPairSync, sign } from "node:crypto";
-import { challengeFor, verifyAssertion } from "../dist/webauthn.js";
+import { challengeFor, verifyAssertion } from "../src/webauthn.ts";
 
 const RP = "localhost", ORIGIN = "http://localhost:3100";
 const sha = (b) => createHash("sha256").update(b).digest();

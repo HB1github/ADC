@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { can, capabilities, denyReason, roleOf } from "../dist/humanroles.js";
+import { can, capabilities, denyReason, roleOf } from "../src/humanroles.ts";
 
 const cfg = { allowedUserIds: "adm1, adm2", operatorUserIds: "op1" };
 const user = (id) => ({ type: "user", userId: id });

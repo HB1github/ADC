@@ -19,3 +19,9 @@ for (const [kind, hook, register] of [["Daten", "usePluginData", "ctx\\.data\\.r
     assert.deepEqual(wanted.filter((k) => !offered.includes(k)), []);
   });
 }
+
+test("Chat und Stimme koennen nichts freigeben oder steuern (ADR-0034)", () => {
+  const chat = readFileSync(join(src, "ui", "chat.tsx"), "utf8");
+  assert.deepEqual(keys(chat, /usePluginAction(?:<[^>]*>)?\("([a-z-]+)"/g), ["chat", "voice-say", "voice-transcribe"]);
+  assert.doesNotMatch(chat, /DecisionCard|PasskeyButton/);
+});

@@ -40,7 +40,3 @@ test("UI-Einstiegspunkt ist gebuendelt und hat keine relativen Importe", { skip 
   assert.deepEqual(relative, [], "relative Importe im UI-Bundle");
   assert.ok(/"@paperclipai\/plugin-sdk\/ui"/.test(indexJs), "SDK-Import muss external bleiben");
 });
-
-test("Chat-Seite ist ohne Sprachaufnahme gebaut (P0.5)", { skip }, () => {
-  assert.ok(!/getUserMedia|MediaRecorder/.test(indexJs), "Chat-Seite darf in P0.5 kein Mikrofon oeffnen");
-});

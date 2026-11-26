@@ -26,6 +26,8 @@ import sys
 import urllib.request
 from pathlib import Path
 
+from audit_guard import require_eval_db
+
 ROOT = Path(__file__).resolve().parent.parent
 GATE = ROOT / "tests" / "benchmark" / "gate_classify.py"
 HOST_OLLAMA = "http://10.0.2.100:11434"
@@ -79,6 +81,8 @@ def main():
 
     if not a.rules and not (a.db and a.key):
         sys.exit("volle Pipeline braucht --db und --key (oder --rules fuer den Regellauf)")
+    if not a.rules:
+        require_eval_db(a.db)
     if not a.rules and not a.vm:
         sys.exit(
             "volle Pipeline nur mit --vm: der Router erlaubt ausschliesslich "

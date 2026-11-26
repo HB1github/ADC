@@ -6,6 +6,7 @@ import pytest
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tools"))
+import holdout_pipeline
 import stimme_regression
 import streit_analyse
 
@@ -31,3 +32,18 @@ def test_produktionsdatenbank_wird_abgelehnt(tool, extra, db):
 def test_eigene_messdatenbank_ist_erlaubt(db):
     from audit_guard import require_eval_db
     require_eval_db(db)
+
+
+def test_holdout_messlauf_lehnt_die_produktionskette_ab(monkeypatch, tmp_path):
+    monkeypatch.setattr(sys, "argv", ["x", "--cases", str(tmp_path / "keine.jsonl"), "--out", str(tmp_path / "o.json"),
+                                      "--vm", "--db", "/home/deb/adc-wp1b/run/audit.db", "--key", "k"])
+    with pytest.raises(SystemExit) as e:
+        holdout_pipeline.main()
+    assert "Produktionskette" in str(e.value)
+
+
+def test_sprachprobe_nutzt_nicht_die_produktionskette():
+    source = (ROOT / "tools" / "adc-classify-one.py").read_text()
+    assert "/run/audit." not in source
+    assert "/eval/audit.db" in source and "/eval/audit.key" in source
+

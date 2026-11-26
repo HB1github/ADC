@@ -1,4 +1,4 @@
-"""Kleine Hilfe fuer die Sprachprobe: Text -> Klasse ueber adc-core (schreibt Audit).
+"""Kleine Hilfe fuer die Sprachprobe: Text -> Klasse ueber adc-core (schreibt in die Messkette `eval/`, nie in die Produktion).
 
 Wird von `tools/voice-test.sh` in die VM kopiert und dort aufgerufen. Trennt die
 Klasse vom Transkript, damit man beides einzeln sieht.
@@ -12,8 +12,8 @@ home = os.path.expanduser("~/adc-wp1b")
 with open(sys.argv[1], encoding="utf-8") as fh:
     text = fh.read()
 r = subprocess.run(
-    [home + "/bin/adc-core", "classify", "--db", home + "/run/audit.db",
-     "--audit-key-file", home + "/run/audit.key", "--actor", "voice-test",
+    [home + "/bin/adc-core", "classify", "--db", home + "/eval/audit.db",
+     "--audit-key-file", home + "/eval/audit.key", "--actor", "voice-test",
      "--ollama", "http://10.0.2.100:11434"],
     input=text, capture_output=True, text=True, timeout=180, check=False,
 )

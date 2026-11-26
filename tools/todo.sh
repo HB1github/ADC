@@ -76,6 +76,9 @@ b "3. Deine Punkte (brauchen dich, nicht mich)"
 
 b "4. Automatisch machbar (ohne dich)"
 todo "RSI-Runde nur bei anstehender Aenderung" "tools/rsi_loop.py --round; ohne Codeaenderung nur eine weitere Messung desselben Stands"
+todo "Praezisionsprobe vor jeder Prompt-Aenderung" "tools/secret_probe_check.py --probe secret|sensitive --prompt-file /tmp/neu.txt (alt/neu, alle Sets)"
+todo "Streitfaelle gegen die volle Pipeline" "tools/streit_analyse.py --binary ~/adc-wp1b/bin/adc-core --db ... --key ... (in der VM)"
+todo "Coarse-to-fine erneut pruefen" "tools/ncm_probe.py --mode single|coarse (Wiederaufnahme-Kriterien in NCM_PRUEFUNG.md)"
 
 b "Erledigt 2026-11-24"
 printf '  [x] Pilot C (Eingangsrechnungen) gewaehlt; A bleibt zweiter Fall\n'
@@ -121,6 +124,11 @@ printf '  [!] Gegenprobe alle 600 Labels: 81,2 %%, 22 Unterschreitungen - 21 dav
 printf '  [x] ADR-0034 angenommen: lokaler Assistent, keine Telefonie, interne Nutzung, Transkripte 30 Tage\n'
 printf '  [x] adc-bridge Dauerneustart behoben: Release-Build (verify 0,5 s statt 84 s) + Export-Timeout 300 s\n'
 printf '  [x] Deploy Release 1a895948432c1949, Bridge active ohne Neustart, Kette OK 15398\n'
+printf '  [x] Holdout 27 Gate bestanden, 100,0 %% (600/600), Deploy f2348eeb998dc9a2\n'
+printf '  [x] Secret-Stimme: 41 falsche Blockaden -> 0 bei 1170/1170 echten Secrets (Praezisionsprobe alle 13 Sets)\n'
+printf '  [x] Streitfaelle: 112 gegen die volle Pipeline, 0 unter beiden Labels, 1 ueber beiden\n'
+printf '  [x] NCM geprueft und nach Messung verworfen (0 Gewinn, 2,5x Latenz, kein deutsches Modell)\n'
+printf '  [x] GPU-Doku berichtigt: Modell laeuft auf der Host-RTX-3080, VM ohne Passthrough\n'
 
 b "5. Wartet auf extern"
 todo "GitHub-CI auf main nachziehen" "Reset 2026-12-01 01:00 Berlin; dann: gh run list --branch main --limit 5"

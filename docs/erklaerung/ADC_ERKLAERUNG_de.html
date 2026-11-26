@@ -166,11 +166,11 @@ sequenceDiagram
 <p>CEO, Entwicklung, Finanzen/Controlling, Betrieb, Projektmanagement, Qualitätssicherung, Recherche/Innovation, Admin/Sicherheit, Second-Brain-Wissen sowie Test/Simulation. Jede Rolle legt fest, welche Werkzeuge sie nutzt, welche Datenklasse sie sehen darf und welches Budget gilt. Der Broker setzt das bei jedem Aufruf durch, der Agent kann es nicht selbst ändern.</p>
 
 <h2 id="modelle">6. Welche KI-Modelle laufen?</h2>
-<p>Standard ist ein lokales Modell, derzeit <b>qwen3.5:9b</b> auf einer RTX 3080 mit 10 GB. Gemessen wurden 98 Token pro Sekunde und 96,9 % richtige Werkzeugaufrufe. Kandidaten werden mit festen Kriterien verglichen, die vor den Messungen feststanden. Die drei neuen Kandidaten (qwen3:8b, phi4-mini, Fin-R1) sind getestet und schlagen die Favoriten nicht: beim Code-Lesen erreichen qwen3:8b 85 %, phi4-mini 62,5 % und Fin-R1 27,5 % gegenüber 87,5 % bei qwen3.5:9b. Fin-R1 ist ein Finanzmodell und schwach in den übrigen Aufgaben. Phi4-mini fällt beim Tool-Calling durch (5 von 32). Nach der Auswertung mit festen Kriterien bekommt jede Rolle ein eigenes Modell: Entwicklung und Tests qwen3.5:4b, Finanzen gemma4:12b, Qualität und Sicherheit gemma4:e4b. Für die Wissens-Rolle (Second Brain) erfüllt noch kein Modell das Quellen-Kriterium.</p>
+<p>Alles läuft lokal auf einer RTX 3080 mit 10 GB, in der VM steckt keine GPU: Ollama läuft auf dem Host und ist zu 100 % auf der GPU (rund 5,2 GB belegt, ~180 Token pro Sekunde). Kandidaten wurden mit festen Kriterien verglichen, die vor den Messungen feststanden; zehn Modelle sind durchgelaufen. Danach bekommt jede Rolle ein eigenes Modell: <b>gemma4:e4b</b> für CEO, Projektmanagement, Qualität/Sicherheit und Admin (zugleich Standard für die Klassifizierung), <b>qwen3.5:4b</b> für Entwicklung und Tests, <b>gemma4:12b</b> für Finanzen, <b>bge-m3</b> für Suche. Für die Wissens-Rolle (Second Brain) erfüllt weiterhin kein Modell das Quellen-Kriterium, deshalb gilt dort Quellenpflicht mit menschlicher Prüfung. Der Klassifizierer wurde zuletzt auf 13 versiegelten Prüfsätzen mit je 600 Fällen gemessen (der letzte: 600 von 600 richtig); falsche Secret-Warnungen wurden von 41 auf 0 gesenkt, ohne ein echtes Geheimnis zu verlieren.</p>
 <figure><pre class="mermaid">
 flowchart LR
   subgraph T0["T0: lokal, kostenlos, alle Datenklassen außer Secret"]
-    M1["qwen3.5:9b Standard"]
+    M1["gemma4:e4b Standard"]
     M2["Kandidaten: gemma4, granite4.2, ministral-3, qwen3:8b, phi4-mini, Fin-R1"]
     M3["bge-m3 Suche und Embeddings"]
   end
@@ -219,18 +219,18 @@ flowchart LR
 
 <h2 id="stand">9. Wie weit ist das Projekt?</h2>
 <figure>
-<svg viewBox="0 0 760 150" role="img" aria-label="Zeitleiste der Iterationen 0 bis 7 und der Quartale bis 2027">
+<svg viewBox="0 0 760 150" role="img" aria-label="Zeitleiste der Iterationen 0 bis 8">
 <line x1="30" y1="60" x2="730" y2="60" stroke="currentColor" stroke-width="2"/>
 <g fill="var(--accent)"><circle cx="50" cy="60" r="7"/><circle cx="130" cy="60" r="7"/><circle cx="210" cy="60" r="7"/><circle cx="290" cy="60" r="7"/><circle cx="370" cy="60" r="7"/><circle cx="450" cy="60" r="7"/><circle cx="530" cy="60" r="7"/></g>
 <circle cx="610" cy="60" r="7" fill="var(--warn)"/><circle cx="690" cy="60" r="7" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="3 2"/>
-<g text-anchor="middle"><text x="50" y="44">It. 0</text><text x="130" y="44">It. 1</text><text x="210" y="44">It. 2–3</text><text x="290" y="44">It. 4</text><text x="370" y="44">It. 5</text><text x="450" y="44">It. 6</text><text x="530" y="44">It. 6+</text><text x="610" y="44" fill="var(--warn)">It. 7 läuft</text><text x="690" y="44">Q1/27</text>
+<g text-anchor="middle"><text x="50" y="44">It. 0</text><text x="130" y="44">It. 1</text><text x="210" y="44">It. 2–3</text><text x="290" y="44">It. 4</text><text x="370" y="44">It. 5</text><text x="450" y="44">It. 6</text><text x="530" y="44">It. 6+</text><text x="610" y="44">It. 7</text><text x="690" y="44" fill="var(--warn)">It. 8 läuft</text>
 <text x="50" y="90">Recherche</text><text x="130" y="90">Spikes</text><text x="210" y="90">Router,</text><text x="210" y="104">Klassifizierung</text><text x="290" y="90">Broker,</text><text x="290" y="104">Isolation</text><text x="370" y="90">Passkey-</text><text x="370" y="104">Freigabe</text><text x="450" y="90">Rollen</text><text x="450" y="104">erzwungen</text><text x="530" y="90">Second</text><text x="530" y="104">Brain</text><text x="610" y="90">Modellwahl,</text><text x="610" y="104">Vision</text><text x="690" y="90">Härten,</text><text x="690" y="104">Isolation</text></g>
 </svg>
-<figcaption>Gefüllte Punkte sind erledigt, der orange Punkt läuft gerade, der gestrichelte ist geplant. Die Zuordnung der Etiketten folgt den Iterationsordnern im Repository und ist vereinfacht.</figcaption></figure>
+<figcaption>Gefüllte Punkte sind erledigt, der orange Punkt läuft gerade. Die Zuordnung der Etiketten folgt den Iterationsordnern im Repository und ist vereinfacht.</figcaption></figure>
 <ul>
-<li><b>Läuft:</b> Plattform in der VM, Audit-Kette, Freigabe per Passkey, erzwungene Rollen, Router für lokale Modelle, Second Brain.</li>
-<li><b>Gerade:</b> Modellvergleich, Bild-Klassifizierung (Zero-Shot gegen Training), Test der drei neuen Modelle.</li>
-<li><b>Noch offen:</b> Cloud-Fallback (Client, Schlüsselablage, Budgetdeckel), Test mit echten statt synthetischen Daten, zweites Konto zum Testen der Rollen.</li>
+<li><b>Läuft:</b> Plattform in der VM, Audit-Kette (zuletzt 22.006 Einträge geprüft), Freigabe per Passkey, erzwungene Rollen, Router für lokale Modelle auf der Grafikkarte des Rechners, Second Brain.</li>
+<li><b>Gerade (Iteration 8):</b> Assistent mit Chat-Seite, Spracheingabe und Vorlesen (offline, Wörterfehlerquote 7,0 %), Rollen für Agenten, Härtung des Klassifizierers.</li>
+<li><b>Noch offen:</b> Cloud-Fallback (Client, Schlüsselablage, Budgetdeckel), Prüfung mit echten statt synthetischen Texten aus dem Wissensbestand, Abnahme der Spracheingabe mit Mikrofon, GitHub-CI (Abrechnungslimit bis 01.12.).</li>
 </ul>
 
 <h2 id="glossar">10. Glossar</h2>

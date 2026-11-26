@@ -20,3 +20,5 @@ Rollen standen bisher nur als YAML (`AGENTS/*.yaml`, Schema geprueft) und wurden
 
 ## 4. Entscheidung
 Angenommen durch Hakan (2026-11-21: "Ja, passt, nehme ich an"). Rollen-Anpassung fuer die Demo-Agenten (Hakan: "Ich folge deinen Vorschlaegen", 2026-11-21): `research_innovation` Public -> Internal, aktiv und read_only (Schreibzugriff `obsidian.write_draft` entfernt, da aktive Rollen nur lesen duerfen), nur T0; `qm` aktiv und read_only; beide erhalten Lesezugriff auf das Second Brain (`obsidian.read_note`, `adc-db.vector_search`). Im Betrieb laeuft heute kein Broker mit `roles_file` (die Paperclip-Agenten nutzen den Broker noch nicht); die Erzwingung ist getestet und einsatzbereit.
+
+Nachtrag 2026-11-25 (P3): `AGENTS/tools.json` ist die versionierte Werkzeug-Registry (Art read/write/exec, Risikoklasse, Freigabepflicht, Aliase). Der MCP-Server prueft sie vor jedem Aufruf (unbekanntes Werkzeug, fehlende Rollenfreigabe, inaktive Rolle und fehlende Registry werden abgelehnt) und filtert `tools/list`; `tools/tool_registry.py` prueft Registry gegen Rollen (`check_roles`). Der Broker nutzt sie noch nicht selbst - dort gilt weiter die Rollenliste aus `roles.json`.

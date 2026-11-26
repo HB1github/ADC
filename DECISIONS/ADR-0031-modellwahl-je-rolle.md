@@ -43,7 +43,23 @@ Kurzlauf statt 60-Minuten-Gate (Zeit); Rohdaten `~/Projekte/adc-model-bench/daue
 
 Hinweis: Die VRAM-Zahl am Ende des Soak-Laufs (`ps_end`) ist unbrauchbar, weil das Modell dort schon entladen wird; massgeblich sind die Werte aus Runde 3. Grenze: 5 Minuten sind kein Beleg fuer Dauerbetrieb ueber Stunden (Hitze, Speicherfragmentierung); der 60-Minuten-Lauf wurde fuer das Standardmodell nachgeholt:
 
-**60 Minuten `gemma4:e4b`** (2026-11-23, Intervall 12 s, Rohdaten `~/Projekte/adc-model-bench/dauerlast60/`): 300 Anfragen, **0 Fehler**, tok/s Median 183 (P10 160, Min 158), erstes Viertel 180 gegen letztes Viertel 187 (kein Abfall), GPU 100 %, Temperatur danach 55 Grad. Fuer `qwen3.5:4b` und `gemma4:12b` bleibt es bei den 5-Minuten-Laeufen [OFFEN].
+**60 Minuten `gemma4:e4b`** (2026-11-23, Intervall 12 s, Rohdaten `~/Projekte/adc-model-bench/dauerlast60/`): 300 Anfragen, **0 Fehler**, tok/s Median 183 (P10 160, Min 158), erstes Viertel 180 gegen letztes Viertel 187 (kein Abfall), GPU 100 %, Temperatur danach 55 Grad.
+
+**60 Minuten `qwen3.5:4b` und `gemma4:12b`** (2026-11-24, Intervall 12 s, Rohdaten `~/Projekte/adc-model-bench/dauerlast60b/`): je 300 Anfragen, **0 Fehler**, `stop_reason` „Zeit abgelaufen", GPU 100 % bei jeder Messung, kein Abfall zwischen erstem und letztem Viertel.
+
+| Modell | Median tok/s | P10 | Min | Max | 1. Viertel | 4. Viertel |
+|---|---|---|---|---|---|---|
+| `qwen3.5:4b` | 142,0 | 140,6 | 135,2 | 143,2 | 141,3 | 142,2 |
+| `gemma4:12b` | 122,1 | 107,5 | 102,5 | 132,6 | 122,2 | 122,0 |
+
+Hinweis: die `ps_end`-VRAM-Werte dieser Läufe (3,4 bzw. 1,08 GiB) sind wie oben unbrauchbar, weil das Modell beim Messpunkt schon entladen wird; massgeblich sind die Runde-3-Werte (4,6 bzw. 9,1 GiB). Damit ist der letzte Dauerlast-Restpunkt aus AK-P geschlossen.
 
 ## 6. Entscheidung
-Angenommen durch Hakan (2026-11-23): **Option B**. `gemma4:e4b` (ceo, project_management, qm, admin_security, operations), `qwen3.5:4b` (development, testing_simulation, research_innovation), `gemma4:12b` (finance_controlling). `second_brain_knowledge`: kein Modell erfuellt das Quellen-Kriterium, Betrieb nur mit Quellenpflicht und menschlicher Pruefung. Nur lokal (T0). Der 60-Minuten-Dauerlauf bleibt offen.
+Angenommen durch Hakan (2026-11-23): **Option B**. `gemma4:e4b` (ceo, project_management, qm, admin_security, operations), `qwen3.5:4b` (development, testing_simulation, research_innovation), `gemma4:12b` (finance_controlling). `second_brain_knowledge`: kein Modell erfuellt das Quellen-Kriterium, Betrieb nur mit Quellenpflicht und menschlicher Pruefung. Nur lokal (T0). Der 60-Minuten-Dauerlauf ist am 2026-11-24 fuer alle drei Modelle nachgeholt (siehe §5).
+
+**Vermerk 2026-11-24 (Pruefung, keine Aenderung).** Auf Hakans Wunsch ("mache mit dem naechsten Punkt weiter") nachgeprueft, Entscheidung unveraendert:
+
+- `services/adc-core/src/router/classes.rs`: `Purpose::Default => "gemma4:e4b"`, `Fast => "qwen3.5:4b"`, `Embed => "bge-m3"`; `qwen3.5:9b` kommt in `services/adc-core/src/` nicht mehr vor.
+- `infrastructure/vm/adc_ollama_agent.py` (`ROLES`): research `qwen3.5:4b`, qm/ceo/project_management `gemma4:e4b`; Materialfragen im Worker `gemma4:12b` (`adc_worker.py`).
+- Deploytes Binary (`~/adc-wp1b/bin/adc-core`, sha256 `2913adee…`): ein Klassifizierungslauf schreibt drei `route_decision`/`model_call`-Paare, alle mit `model: gemma4:e4b`, `endpoint: http://10.0.2.100:11434`, `decision: allow`.
+- Offen bleibt nur der Holdout gegen die volle Pipeline (AK-O-Rest); der 60-Minuten-Dauerlauf ist seit 2026-11-24 fuer alle drei Modelle belegt.

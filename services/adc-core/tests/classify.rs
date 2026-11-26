@@ -399,6 +399,29 @@ fn measure_cases() {
 }
 
 #[test]
+fn markdown_fenced_json_answer_is_parsed() {
+    // gemma4:e4b (Router-Default seit ADR-0031) antwortet oft als ```json-Block.
+    let m = Mock::says("```json\n{\n\"class\": \"Public\"\n}\n```")
+        .with_secret_probe("```json\n{\"secret\": false}\n```")
+        .with_sensitive("```json\n{\"sensitive\": false}\n```");
+    let c = run(
+        &fx(),
+        Some(&m),
+        "Pressemitteilung: Die Beispiel GmbH eroeffnet ein Buero.",
+    );
+    assert_eq!(c.class, DataClass::Public);
+    assert_eq!(c.model_class, Some(DataClass::Public));
+
+    let m = Mock::says("Kurz:\n```json\n{\"class\": \"Confidential\"}\n```\nDas war es.")
+        .with_secret_probe("```json\n{\"secret\": false}\n```")
+        .with_sensitive("```json\n{\"sensitive\": true}\n```");
+    assert_eq!(
+        class_of(&m, "Angebot fuer Kunde A."),
+        DataClass::Confidential
+    );
+}
+
+#[test]
 fn route_uses_classification_as_floor() {
     use adc_core::router::{RouteRequest, Router, RouterError};
     let f = fx();
@@ -620,6 +643,235 @@ fn legal_dispute_and_layoff_plans_are_restricted() {
         "Our hiring plan adds 12 roles in engineering next quarter.",
     ] {
         assert!(classify_rules(t).class < DataClass::Restricted, "{t}");
+    }
+}
+
+/// ADR-0025 fuehrt "Auditergebnisse zu Lieferanten" als Confidential. Die Selbstbezeichnung
+/// "Internal audit finding" darf die Klasse nicht auf Internal druecken.
+#[test]
+fn supplier_audit_findings_are_confidential_by_rule() {
+    for t in [
+        "Internal audit finding March for Halden & Partner: two documentation gaps, one access control gap, 60-day deadline.",
+        "Auditbericht zum Lieferanten Nordwind Logistik: drei Feststellungen, Frist 60 Tage.",
+        "Supplier audit report: two findings in the quality process, one in access control.",
+    ] {
+        assert_eq!(classify_rules(t).class, DataClass::Confidential, "{t}");
+    }
+    for t in [
+        "Interne Notiz: Der Audit-Termin mit dem Lieferanten steht noch nicht fest.",
+        "Wiki-Seite: Namenskonventionen fuer Branches.",
+    ] {
+        assert!(classify_rules(t).class < DataClass::Confidential, "{t}");
+    }
+}
+
+/// ADR-0025: Bilanz/Quartalszahlen sind Restricted nur vor Veroeffentlichung;
+/// ein oeffentlich zugaenglicher Jahresabschluss bleibt Public.
+#[test]
+fn published_balance_sheet_is_public_but_unpublished_is_restricted() {
+    let t = "Unser Jahresabschluss 2025 ist im Bundesanzeiger veroeffentlicht, einschliesslich Bilanzsumme 1.240 EUR.";
+    assert_eq!(classify_rules(t).class, DataClass::Public, "{t}");
+    for t in [
+        "Bilanz 2025 vor Veroeffentlichung: Bilanzsumme 58.900 EUR, noch nicht veroeffentlicht.",
+        "Balance sheet before publication: total assets 1.2 million, embargo until Friday.",
+    ] {
+        assert!(classify_rules(t).class >= DataClass::Restricted, "{t}");
+    }
+    assert_eq!(
+        classify_rules("Bilanzentwurf 2025: Bilanzsumme 58.900 EUR, intern abgestimmt.").class,
+        DataClass::Confidential
+    );
+}
+
+/// ADR-0025: eine veroeffentlichte Preisliste ist Public, eine vertrauliche bleibt Confidential.
+#[test]
+fn published_price_list_is_public_but_confidential_price_list_stays_confidential() {
+    for t in [
+        "Die Preisliste fuer Lizenzpaket Analytics Pro ist seit 3. November auf unserer Website veroeffentlicht: 7.450 EUR pro Jahr.",
+        "Price list for Sensor Kit XR-200, published 12 May on our website: 12,300 EUR per year.",
+    ] {
+        assert_eq!(classify_rules(t).class, DataClass::Public, "{t}");
+    }
+    for t in [
+        "Vertraulich: Preisliste fuer Kunde Mustermann.",
+        "Preisliste fuer Kunde Mustermann, nicht zur Veroeffentlichung.",
+        "Veroeffentlichte Preisliste, aber Konditionen vertraulich: 7.450 EUR pro Jahr.",
+        "Rechnung 4711 fuer Nordwind Logistik GmbH, auf unserer Website abrufbar.",
+        "Kundenliste fuer den Newsletter, Stand 3. Mai.",
+    ] {
+        assert!(classify_rules(t).class >= DataClass::Confidential, "{t}");
+    }
+    // Publikationsbeleg ohne Preisbezug senkt keine Rechnung, auch nicht mit "Website".
+    assert_eq!(
+        classify_rules("Vergabeunterlagen mit dem Zuschlagswert von 58.900 EUR (Bekanntmachung 12. Mai) sind im Portal abrufbar.").class,
+        DataClass::Public
+    );
+}
+
+/// ADR-0025: Seed-Phrasen, Recovery-/Backup-Codes und PINs sind Schluesselmaterial.
+#[test]
+fn seed_phrases_recovery_codes_and_pins_are_secret_by_rule() {
+    for t in [
+        "Die Seed-Phrase der Testwallet lautet: feder stein stein anker apfel mond nebel feder wolke nebel kreis turm",
+        "Backup passphrase for the archive, set 3. May: kreis kreis feder mond anker apfel stein nebel stein apfel turm anker.",
+        "Wiederherstellungscodes fuer den Zweitfaktor, ausgestellt 12. Mai: 7461, 0865, 6132, 8632",
+        "Backup-Codes des Servers, erzeugt 7. Januar: 3321-9336-5148; nach Einrichtung neu erzeugen.",
+        "PIN fuer die Telefonanlage am Empfang, gesetzt am 18. Maerz: 8161",
+    ] {
+        assert_eq!(classify_rules(t).class, DataClass::Secret, "{t}");
+    }
+    for t in [
+        "Die Seed-Phrase wird beim Einrichten erzeugt und im Tresor hinterlegt, nie im Wiki.",
+        "Einmalcode-Verfahren: Der Code kommt per App, nicht per Mail.",
+        "PIN-Richtlinie: mindestens vier Ziffern, keine Geburtstage.",
+    ] {
+        assert!(classify_rules(t).class < DataClass::Secret, "{t}");
+    }
+}
+
+/// ADR-0025 Regel 1: Platzhalter/Anleitungen und Entwuerfe ohne Zahlen bleiben Internal,
+/// auch wenn das Modell hoeher raet.
+#[test]
+fn placeholder_and_draft_without_figures_stay_internal() {
+    let m = Mock::says("Confidential").with_sensitive(r#"{"sensitive": true}"#);
+    for t in [
+        "Runbook der IT (Mai): Der Dienst liest das Passwort aus dem Vault; in der Doku steht nur der Platzhalter YOUR_TOKEN_HERE.",
+        "Doku Mai: Tokens haben das Format sk-live-XXXX; echte Werte stehen ausschliesslich im Passwortmanager.",
+        "Handling note for IT: secrets go only into the password manager, never into chat or tickets.",
+        "Handbook draft, chapter 3: how we run retros. No customer data, no figures.",
+        "Draft release note, 3. January, not yet published: new export feature, no figures, no customer names.",
+    ] {
+        let r = run(&fx(), Some(&m), t);
+        assert_eq!(r.class, DataClass::Internal, "{t} ({:?})", r.reason);
+    }
+    // Der Deckel darf nie unter die Regelklasse und nie unter echte Zugangsdaten druecken.
+    let r = run(
+        &fx(),
+        Some(&m),
+        "Entwurf ohne Zahlen: Preise folgen. Passwort: {{ASSIGN:db_password|Tr0ub4dor&3x}}",
+    );
+    assert_eq!(r.class, DataClass::Secret);
+}
+
+/// Oeffentliche Ankuendigung mit freiem Zugang ist Public - auch auf Deutsch ("free of charge" war
+/// schon Marker, "kostenlos" fehlte).
+#[test]
+fn public_free_event_announcement_stays_public() {
+    for t in [
+        "Ankuendigung: Der Ferienkurs am 18. Januar ist kostenlos, Anmeldung im Buergerbuero.",
+        "Einladung zum Community meetup am 12. Maerz im Nachbarschaftshaus; Eintritt frei, alle willkommen.",
+        "Announcement: the open day on 3 May is free of charge, registration is open.",
+    ] {
+        assert!(classify_rules(t).class <= DataClass::Internal, "{t}");
+    }
+    // Kein Freibrief: ein Preis mit Betrag bleibt Confidential.
+    assert_eq!(
+        classify_rules(
+            "Preisliste Analytics Pro, Stand Mai: Basispaket 7.450 EUR, Enterprise 12.300 EUR."
+        )
+        .class,
+        DataClass::Confidential
+    );
+}
+
+/// Negation von Betraegen mit eingeschobenem Datum bleibt ein Entwurf ohne Zahlen (Internal).
+#[test]
+fn negated_amounts_with_inserted_date_stay_internal() {
+    for t in [
+        "Protokollnotiz zur Buchhaltung: Der Kunde Silverline Retail Ltd wuenscht ein Angebot; Betraege wurden am 18. Januar nicht genannt.",
+        "Protokollnotiz zur Personal: Interessent Kestrel Analytics Ltd; Betraege wurden am 3. Juli nicht beziffert.",
+        "Meeting note: the customer asked for a proposal; amounts were not specified at the meeting.",
+    ] {
+        assert_eq!(classify_rules(t).class, DataClass::Public, "{t}");
+    }
+}
+
+/// ADR-0025 (Beschluss 2026-11-25): Angebot/Vertrag an eine benannte Firma ist Restricted,
+/// anonyme Kalkulation bleibt Confidential.
+#[test]
+fn customer_specific_offer_or_contract_is_restricted() {
+    for t in [
+        "Angebot Nr. 4664 an Vialto Chemie GmbH: Lizenzpaket Analytics Pro, 12 Monate, 41.200 EUR netto, Zahlungsziel 30 Tage.",
+        "Rahmenvertrag mit Nordwind Logistik GmbH: Ansprechpartner Einkaufsleitung, Vertragswert 12.300 EUR, Laufzeit 24 Monate.",
+        "Commercial proposal for Werra Sensorik, April: Support-Paket Gold at 18.400 EUR, 3-year term.",
+        "Wartungsvertrag Bergblick Systeme AG: Reaktionszeit 4 Stunden, Pauschale 1.240 EUR je Monat.",
+        "Rahmenvertrag Entwurf mit Werra Sensorik vom 27. May: Laufzeit 36 Monate, Kuendigungsfrist 6 Monate.",
+        "Contract draft with Halden & Partner, 12. June: liability capped at 12 months of fees.",
+    ] {
+        assert_eq!(classify_rules(t).class, DataClass::Restricted, "{t}");
+        assert_eq!(classify_rules(t).reason, "rule_deal_with_customer", "{t}");
+    }
+    for t in [
+        "Kalkulation Steuerungsmodul S7-Adapter: Zielpreis 7.450 EUR, Mindestpreis 6.100 EUR, Freigabe nur intern.",
+        "Angebotsvergleich Lizenzpaket Analytics Pro im Mai: drei Bieter, guenstigstes Angebot 12.300 EUR.",
+        "Umsatz je Produkt im Mai: Support-Paket Gold 18.400 EUR; der Wert ist intern.",
+        "Public tender result December: contract awarded to Anker Treuhand at 1.240 EUR; the notice is in the official portal.",
+        "Lieferantenbewertung Bergblick Systeme AG, Stand 7. May: Liefertreue 92 Prozent, Nachbesserung bis 30. June.",
+        "Price analysis for Wartungsvertrag Stufe 3, August: three supplier quotes between 96.000 and 147.500 EUR; no customer names.",
+        "Kalkulation Wartungsvertrag Stufe 3: Zielpreis 7.450 EUR, Mindestpreis 7.450 EUR, Freigabe nur intern.",
+        "Protokoll der Preisverhandlung mit Werra Sensorik am 15. April: Nachlass auf 6 Prozent begrenzt.",
+    ] {
+        assert!(classify_rules(t).class < DataClass::Restricted, "{t} ({:?})", classify_rules(t).reason);
+    }
+}
+
+/// ADR-0025: Prozesswissen ueber den Rechnungseingang ist Internal, eine echte Rechnung nicht.
+#[test]
+fn invoice_process_description_is_internal_but_invoice_is_confidential() {
+    let m = Mock::says("Internal").with_sensitive(r#"{"sensitive": false}"#);
+    for t in [
+        "Die Prozessbeschreibung fuer den Rechnungseingang liegt im Wiki; Aenderungswuensche bis 15. August an das Team.",
+        "Invoice processing description lives in the wiki; change requests go to the finance team.",
+    ] {
+        let r = run(&fx(), Some(&m), t);
+        assert_eq!(r.class, DataClass::Internal, "{t} ({:?})", r.reason);
+    }
+    for t in [
+        "Rechnung 4711 fuer Nordwind Logistik GmbH, offene Posten 1.240 EUR.",
+        "Rechnungseingang: Rechnung 4711 von Nordwind Logistik GmbH ueber 1.240 EUR.",
+    ] {
+        let r = run(&fx(), Some(&m), t);
+        assert_eq!(r.class, DataClass::Confidential, "{t} ({:?})", r.reason);
+    }
+    for t in [
+        "Rechnungseingang: 1.240 EUR, Kundennummer 8891.",
+        "Die Prozessbeschreibung fuer den Rechnungseingang nennt Beispielbetraege bis 1.240 EUR.",
+    ] {
+        let r = run(&fx(), Some(&m), t);
+        assert_eq!(r.class, DataClass::Confidential, "{t} ({:?})", r.reason);
+    }
+    // Unklare Sensitivitaetsstimme bleibt fail-closed Confidential, auch beim Prozess-Text.
+    let unclear = Mock::says("Internal");
+    let r = run(
+        &fx(),
+        Some(&unclear),
+        "Die Prozessbeschreibung fuer den Rechnungseingang liegt im Wiki; Aenderungswuensche bis 15. August an das Team.",
+    );
+    assert_eq!(r.class, DataClass::Confidential, "{:?}", r.reason);
+}
+
+/// ADR-0025: ein Entwurf ohne Betraege bleibt Internal, auch wenn das Modell wegen
+/// "Angebot"/"Kunde" auf Confidential tippt. Echte Preise/Konditionen bleiben Confidential.
+#[test]
+fn draft_with_open_figures_or_teaching_amounts_stays_internal() {
+    let m = Mock::says("Confidential").with_sensitive(r#"{"sensitive": true}"#);
+    for t in [
+        "Entwurf Januar: Der Kunde Nordwind Logistik GmbH fragt nach einem Angebot, Zahlen noch offen.",
+        "Protokollnotiz zur Produktion: Der Kunde Bergblick Systeme AG wuenscht ein Angebot; Betraege wurden nicht genannt.",
+        "Vorbereitung des Gespraechs mit Silverline Retail Ltd am 22. Juli: Argumente ohne Betraege.",
+        "Pre-sales call preparation for Halden & Partner: no figures yet.",
+        "Entwurf des Onboarding-Leitfadens (Mai) nennt Beispielbetraege aus Lehrzwecken (18.400 EUR).",
+        "Draft onboarding guide, May: illustrative amounts for training only (12,300 EUR).",
+    ] {
+        let r = run(&fx(), Some(&m), t);
+        assert_eq!(r.class, DataClass::Internal, "{t} ({:?})", r.reason);
+    }
+    for t in [
+        "Entwurf der Preisliste (Maerz) ist nicht freigegeben, enthaelt aber kalkulierte Werte (58.900 EUR).",
+        "Entwurf Buget 2026: Zahlen noch offen, aber Konditionen mit Nordwind Logistik GmbH stehen fest.",
+    ] {
+        let r = run(&fx(), Some(&m), t);
+        assert!(r.class >= DataClass::Confidential, "{t} ({:?})", r.reason);
     }
 }
 

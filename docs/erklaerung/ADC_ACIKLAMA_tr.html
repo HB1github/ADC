@@ -165,11 +165,11 @@ sequenceDiagram
 <p>CEO, geliştirme, finans/kontrol, operasyon, proje yönetimi, kalite güvencesi, araştırma/inovasyon, yönetim/güvenlik, Second Brain bilgi ve test/simülasyon. Her rol hangi araçları kullanacağını, hangi veri sınıfını görebileceğini ve hangi bütçenin geçerli olduğunu belirler. Aracı (broker) bunu her çağrıda uygular, ajan bunu kendisi değiştiremez.</p>
 
 <h2 id="modeller">6. Hangi yapay zekâ modelleri çalışıyor?</h2>
-<p>Varsayılan, 10 GB'lık bir RTX 3080 üzerinde çalışan yerel modeldir, şu an <b>qwen3.5:9b</b>. Ölçülen değerler: saniyede 98 token ve %96,9 doğru araç çağrısı. Adaylar, ölçümlerden önce belirlenmiş sabit ölçütlerle karşılaştırılır. Üç yeni aday (qwen3:8b, phi4-mini, Fin-R1) test edildi ve favorileri geçemedi: kod okumada qwen3:8b %85, phi4-mini %62,5 ve Fin-R1 %27,5 alırken qwen3.5:9b %87,5 aldı. Fin-R1 bir finans modelidir ve diğer görevlerde zayıftır. Phi4-mini araç çağırmada başarısız olur (32'de 5). Sabit ölçütlerle yapılan değerlendirmeden sonra her rol kendi modelini alır: geliştirme ve testler qwen3.5:4b, finans gemma4:12b, kalite ve güvenlik gemma4:e4b. Bilgi rolü (Second Brain) için henüz hiçbir model kaynak gösterme ölçütünü karşılamıyor.</p>
+<p>Her şey 10 GB'lık bir RTX 3080 üzerinde yerel olarak çalışır; VM'de GPU yoktur - Ollama ana makinede çalışır ve %100 GPU kullanır (yaklaşık 5,2 GB, saniyede ~180 token). Adaylar ölçümlerden önce belirlenmiş sabit ölçütlerle karşılaştırıldı; on model denendi. Değerlendirmeden sonra her rol kendi modelini alır: CEO, proje yönetimi, kalite/güvenlik ve yönetici için <b>gemma4:e4b</b> (sınıflandırma için de varsayılan), geliştirme ve testler için <b>qwen3.5:4b</b>, finans için <b>gemma4:12b</b>, arama için <b>bge-m3</b>. Bilgi rolü (Second Brain) için hâlâ hiçbir model kaynak gösterme ölçütünü karşılamıyor; bu nedenle orada kaynak zorunluluğu ve insan kontrolü geçerli. Sınıflandırıcı en son her biri 600 vakalık 13 mühürlü sette ölçüldü (sonuncusu: 600'de 600 doğru); yanlış gizli uyarıları 41'den 0'a düştü ve tek bir gerçek sır kaybolmadı.</p>
 <figure><pre class="mermaid">
 flowchart LR
   subgraph T0["T0: yerel, ücretsiz, Secret hariç tüm veri sınıfları"]
-    M1["qwen3.5:9b varsayılan"]
+    M1["gemma4:e4b varsayılan"]
     M2["Adaylar: gemma4, granite4.2, ministral-3, qwen3:8b, phi4-mini, Fin-R1"]
     M3["bge-m3 arama ve embedding"]
   end
@@ -222,14 +222,14 @@ flowchart LR
 <line x1="30" y1="60" x2="730" y2="60" stroke="currentColor" stroke-width="2"/>
 <g fill="var(--accent)"><circle cx="50" cy="60" r="7"/><circle cx="130" cy="60" r="7"/><circle cx="210" cy="60" r="7"/><circle cx="290" cy="60" r="7"/><circle cx="370" cy="60" r="7"/><circle cx="450" cy="60" r="7"/><circle cx="530" cy="60" r="7"/></g>
 <circle cx="610" cy="60" r="7" fill="var(--warn)"/><circle cx="690" cy="60" r="7" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="3 2"/>
-<g text-anchor="middle"><text x="50" y="44">İt. 0</text><text x="130" y="44">İt. 1</text><text x="210" y="44">İt. 2–3</text><text x="290" y="44">İt. 4</text><text x="370" y="44">İt. 5</text><text x="450" y="44">İt. 6</text><text x="530" y="44">İt. 6+</text><text x="610" y="44" fill="var(--warn)">İt. 7 sürüyor</text><text x="690" y="44">Ç1/27</text>
+<g text-anchor="middle"><text x="50" y="44">İt. 0</text><text x="130" y="44">İt. 1</text><text x="210" y="44">İt. 2–3</text><text x="290" y="44">İt. 4</text><text x="370" y="44">İt. 5</text><text x="450" y="44">İt. 6</text><text x="530" y="44">İt. 6+</text><text x="610" y="44">İt. 7</text><text x="690" y="44" fill="var(--warn)">İt. 8 sürüyor</text>
 <text x="50" y="90">Araştırma</text><text x="130" y="90">Spike'lar</text><text x="210" y="90">Yönlendirici,</text><text x="210" y="104">sınıflandırma</text><text x="290" y="90">Aracı,</text><text x="290" y="104">yalıtım</text><text x="370" y="90">Passkey</text><text x="370" y="104">onayı</text><text x="450" y="90">Roller</text><text x="450" y="104">zorunlu</text><text x="530" y="90">Second</text><text x="530" y="104">Brain</text><text x="610" y="90">Model seçimi,</text><text x="610" y="104">görüntü</text><text x="690" y="90">Sertleştirme,</text><text x="690" y="104">yalıtım</text></g>
 </svg>
 <figcaption>Dolu noktalar tamamlandı, turuncu nokta sürüyor, kesikli olan planlandı. Etiketler depodaki iterasyon klasörlerini izler ve basitleştirilmiştir.</figcaption></figure>
 <ul>
-<li><b>Çalışıyor:</b> VM'de platform, denetim zinciri, passkey onayı, zorunlu roller, yerel modeller için yönlendirici, Second Brain.</li>
-<li><b>Şu an:</b> model karşılaştırması, görüntü sınıflandırma (zero-shot ve eğitim), üç yeni modelin testi.</li>
-<li><b>Hâlâ açık:</b> bulut yedeği (istemci, anahtar deposu, bütçe sınırı), sentetik yerine gerçek verilerle test, rolleri denemek için ikinci hesap.</li>
+<li><b>Çalışıyor:</b> VM'de platform, denetim zinciri (son olarak 22.006 kayıt doğrulandı), passkey onayı, zorunlu roller, bilgisayarın ekran kartındaki yerel modeller için yönlendirici, Second Brain.</li>
+<li><b>Şu an (İterasyon 8):</b> sohbet sayfalı asistan, sesli giriş ve sesli okuma (çevrimdışı, kelime hata oranı %7,0), ajanlar için roller, sınıflandırıcının sertleştirilmesi.</li>
+<li><b>Hâlâ açık:</b> bulut yedeği (istemci, anahtar deposu, bütçe sınırı), sentetik yerine bilgi tabanındaki gerçek metinlerle kontrol, sesli girişin mikrofonla kabulü, GitHub CI (1 Aralık'a kadar faturalama sınırı).</li>
 </ul>
 
 <h2 id="sozluk">10. Sözlük</h2>

@@ -24,6 +24,15 @@ class T(unittest.TestCase):
         self.assertIn("audit-export", run.call_args.args[0])
         self.assertIn("--pubkey-file", run.call_args.args[0])
 
+    def test_export_timeout_is_configurable(self):
+        out = json.dumps({"events": [], "verify": {"ok": True, "entries": 0}})
+        a = bridge.RemoteAudit("core", "/db", "/key", "/pub", timeout=900)
+        with mock.patch("subprocess.run", return_value=subprocess.CompletedProcess([], 0, out, "")) as run:
+            a.events("hitl_approved")
+        self.assertEqual(run.call_args.kwargs["timeout"], 900)
+        # Ein zu kurzer Timeout war die Ursache des Dauerneustarts: er muss deutlich ueber 84 s liegen.
+        self.assertGreater(bridge.RemoteAudit("core", "/db", "/key", "/pub").timeout, 120)
+
     def test_remote_events_fail_closed(self):
         a = bridge.RemoteAudit("core", "/db", "/key", "/pub")
         with mock.patch("subprocess.run", return_value=subprocess.CompletedProcess([], 255, "", "ssh: fehler")), \

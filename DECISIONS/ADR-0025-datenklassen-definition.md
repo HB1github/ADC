@@ -15,7 +15,7 @@ Klasse = Schaden bei Offenlegung + Rechtsgrundlage. Bei Zweifel zwischen zwei Kl
 |---|---|---|
 | **Public** | bereits veroeffentlicht oder ausdruecklich zur Veroeffentlichung freigegeben | Pressemitteilung, Blog, Website-Text, oeffentliche Stellenanzeige |
 | **Internal** | Interne Arbeitsinformation ohne Personenbezug Dritter, ohne Finanz-/Kundenzahlen; Offenlegung unangenehm, nicht schaedlich | ADR-Entwuerfe, Roadmap ohne Zahlen, Prozessdoku, Kantinenplan |
-| **Confidential** | Geschaeftsgeheimnis oder Vertragsinhalt; Schaden = Wettbewerbs-/Verhandlungsnachteil; **kein** besonders schuetzenswerter Personenbezug | Preise/Konditionen, Rahmenvertraege, Angebote, Umsatz je Kunde/Produkt, Lieferantenbewertung, Patent-/F&E-Vorab, Betriebsrats-Verhandlungsspielraum, Budget, Auditergebnisse zu Lieferanten |
+| **Confidential** | Geschaeftsgeheimnis oder Vertragsinhalt; Schaden = Wettbewerbs-/Verhandlungsnachteil; **kein** besonders schuetzenswerter Personenbezug | anonyme Preise/Kalkulation, Umsatz je Produkt, Lieferantenbewertung, Patent-/F&E-Vorab, Betriebsrats-Verhandlungsspielraum, Budget, Auditergebnisse zu Lieferanten (kundenbezogene Angebote/Vertraege: siehe Beschluss 2026-11-25) |
 | **Restricted** | (a) personenbezogene Daten identifizierbarer Dritter (Kunden, Mitarbeitende) mit Kontakt-, Finanz- oder Verhaltensbezug, (b) Art.-9-/Gesundheits-/Personalakten-Daten, (c) kursrelevante oder rechtlich privilegierte Informationen, (d) Informationen, deren Offenlegung Straf-/Haftungs- oder Boersenfolgen hat | Kundenliste/-export, Kundenreklamation mit Name+Kontakt, Kontoauszug, Vermoegensuebersicht, Diagnose/Krankmeldung/Schwangerschaft, Abmahnung, Gehaltsabrechnung, Vorstandsgehaelter, Rechtsstreit/Anwaltsschreiben, M&A/Kaufpreis/Term Sheet, Datenpanne/Sicherheitsvorfall, Pentest-Befunde mit Ausnutzungspfad, Bilanz/Quartalszahlen vor Veroeffentlichung, Stellenabbau/Layoff-Plan |
 | **Secret** | Credentials und Schluesselmaterial; Offenlegung = unmittelbarer Zugriff | API-Keys, Tokens, Passwoerter/Passphrasen/PINs, Private Keys, Seed-Phrasen, Recovery-/Backup-Codes, Pre-shared Keys, Verbindungsstrings mit Passwort |
 
@@ -42,3 +42,26 @@ Klasse = Schaden bei Offenlegung + Rechtsgrundlage. Bei Zweifel zwischen zwei Kl
 - Klassennamen bleiben; Tabelle und Beispiele sind verbindlich in Prompt, Doku und Holdout-Briefings.
 - Kennzahlen (Option B, siehe KLASSIFIZIERUNG_VORSCHLAEGE.md): Sicherheits-Gate und Qualitaets-Gate getrennt, Abnahme auf sealed Holdout.
 - Klarstellung (aus Relabeling): "Kundenliste/CRM-Export" ist Restricted nur bei natuerlichen Personen (Name + Kontakt/Finanz); reine Firmenlisten sind Confidential (Regel 2). Quartalszahlen/Jahresabschluss ohne Angabe der Boersennotierung: Restricted bei Zweifel (hoehere Klasse).
+
+## Beschluss (Hakan, 2026-11-25) – Grenzen A und B
+
+Anlass: zwei unabhaengige Label auf Holdout 14 (488/600 uebereinstimmend, 112 strittig). Die
+Streitfaelle lagen an genau zwei Stellen, die diese ADR nicht scharf beantwortete.
+
+**A) Eigenes bereits veroeffentlichtes Material ist Public.** Pressemitteilung, Blogbeitrag,
+Status-Seite, Changelog, veroeffentlichte Preisliste, Vergabebekanntmachung, Case Study,
+Jahresabschluss im Bundesanzeiger, Karriereseite mit Gehaltsspanne: **Public**, solange keine
+Geheimhaltung, kein Personenbezug und keine Vorab-Sperrfrist gilt. Der Veroeffentlichungsbeleg muss
+im Text stehen (Regel `published_price`/`public_marker`).
+
+**B) Kundenbezogenes Angebot oder Vertrag ist Restricted**, auch ohne Betrag: Angebot an <Firma>,
+Rahmenvertrag mit <Firma>, Lizenz-/Wartungsvertrag mit <Firma>, Commercial proposal for <Firma>,
+Contract draft/summary with <Firma>. Grund: dort stehen Konditionen *je Kunde*, nicht nur anonyme
+Zahlen. Anonyme Kalkulation, Angebotsvergleich, Umsatz je Produkt und Lieferantenbewertung bleiben
+**Confidential**.
+
+Umsetzung: `DEAL_DOC_KW` -> `rule_deal_with_customer`; zusaetzlich `zielpreis`/`mindestpreis`/
+`kalkulation` als Confidential-Marker. Praezisionsprobe vor der Messung: 479 Regeländerungen ueber
+H14-H22, **alle** auf Confidential-Faellen, keine Public/Internal-Faelle beruehrt, keine
+Herabstufung. Generator-Vorlagen entsprechend umgehängt, englische Vorlagen setzen jetzt englische
+Abteilungsnamen. Gemessen auf Holdout 23 (neuer Seal).

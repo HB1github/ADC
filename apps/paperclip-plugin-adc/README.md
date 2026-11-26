@@ -3,7 +3,13 @@
 Zeigt im Paperclip-UI die signierte ADC-Audit-Kette: `verify`-/Anker-Status, Laeufe (Agent, Status, Datenklasse, Tier, Modell, Klassifizierungsgrund), Klassifizierungs-Statistik, letzte Eintraege. Seite `/<company-prefix>/adc` und Dashboard-Widget. Schreibt nichts; ruft nur `adc-core audit-export` (Lesezugriff) auf.
 
 Installation (Dev, VM; Plugin in `packages/plugins/examples/adc-audit-view` kopieren, bauen):
-1. `npx tsc` im Plugin-Ordner (dist/ entsteht), Paperclip starten.
+1. `npm run build` im Plugin-Ordner. Das ist `tsc` **plus** `node scripts/build-ui.mjs`: der Host importiert
+   `dist/ui/index.js` als Blob-URL und kann relative Importe (`./board.js`) dort nicht aufloesen, deshalb wird
+   der UI-Einstiegspunkt mit esbuild gebuendelt. React und `@paperclipai/plugin-sdk/ui` bleiben external und
+   kommen aus der Host-Bruecke; esbuild ist im Paperclip-Workspace bereits vorhanden.
 2. `POST /api/plugins/install {"packageName": "<pfad>", "isLocalPath": true}` (Instanz-Admin) oder `npx paperclipai plugin install <pfad>`.
-3. Konfiguration (`POST /api/plugins/<id>/config`, `configJson`): `auditDb`, `pubkeyFile`, optional `anchorsFile`, `coreBin`. Umgebungsvariablen des Servers erreichen den Worker nicht (Isolation).
+3. Konfiguration (`POST /api/plugins/<id>/config`, `configJson`). Die Config ist mandantenbezogen: der Worker
+   liest sie mit `ctx.config.get(companyId)`. Pflicht: `auditDb`, `pubkeyFile`, `coreBin`. Fuer den Chat
+   zusaetzlich `assistantScript`, `assistantRole`, `assistantMaxClass`, `sessionsDir`, `brainSocket`,
+   `rolesFile`, `toolsFile`. Ohne `assistantScript` ist die Chat-Seite gesperrt. Umgebungsvariablen des Servers erreichen den Worker nicht (Isolation).
 Zugriff nur ueber Loopback; aus dem Host per `ssh -L 3100:127.0.0.1:3100`.

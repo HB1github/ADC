@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Prototyp der ADC-Arbeitsfläche: Aufgaben-Blatt mit KI-Vorbereitung, Drag-and-Drop-Freigabe-Board und Audit-Verlauf.">
+<title>ADC Arbeitsfläche – Prototyp</title>
+<style>
+  :root{
+    --bg:#f5f6fa; --surface:#ffffff; --surface-2:#fbfbfd; --line:#e4e7ee;
+    --text:#111827; --muted:#5a6473; --faint:#667085;
+    --accent:#4f46e5; --accent-soft:#eef0ff;
+    --ok:#067647; --ok-soft:#ecfdf3;
+    --warn:#b54708; --warn-soft:#fffaeb;
+    --danger:#b42318; --danger-soft:#fef3f2;
+    --radius:14px; --shadow:0 1px 2px rgba(16,24,40,.05),0 8px 24px -12px rgba(16,24,40,.18);
+  }
+  @media (prefers-color-scheme:dark){
+    :root{
+      --bg:#0c0e14; --surface:#141822; --surface-2:#191e29; --line:#252b38;
+      --text:#e8eaf0; --muted:#9aa4b8; --faint:#6b7688;
+      --accent:#8b85ff; --accent-soft:#1e1d3d;
+      --ok:#6ce9a6; --ok-soft:#0d2a1e;
+      --warn:#fdb022; --warn-soft:#2b1f0a;
+      --danger:#fda29b; --danger-soft:#2d1210;
+      --shadow:0 1px 2px rgba(0,0,0,.4),0 12px 32px -16px rgba(0,0,0,.7);
+    }
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0; background:var(--bg); color:var(--text);
+    font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  .app{min-height:100vh; padding-left:236px}
+  /* ---------- Rail ---------- */
+  .rail{position:fixed; inset:0 auto 0 0; width:236px; border-right:1px solid var(--line); background:var(--surface); padding:18px 14px; display:flex; flex-direction:column; gap:22px; overflow-y:auto; z-index:20}
+  .brand{display:flex; align-items:center; gap:10px; padding:2px 6px}
+  .mark{width:28px;height:28px;border-radius:9px;background:linear-gradient(140deg,var(--accent),#22d3ee);display:grid;place-items:center;color:#fff;font-weight:700;font-size:13px}
+  .brand b{font-size:14px;letter-spacing:.2px}
+  .brand small{display:block;color:var(--muted);font-size:11px;font-weight:500}
+  nav{display:flex;flex-direction:column;gap:2px}
+  nav a{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:9px;color:var(--muted);text-decoration:none;font-size:13.5px;font-weight:500}
+  nav a:hover{background:var(--surface-2);color:var(--text)}
+  nav a[aria-current]{background:var(--accent-soft);color:var(--accent);font-weight:600}
+  .railFoot{margin-top:auto;font-size:11.5px;color:var(--faint);line-height:1.45;padding:0 6px}
+  /* ---------- Top ---------- */
+  .main{min-width:0; display:flex; flex-direction:column}
+  header{display:flex;align-items:center;gap:14px;padding:14px 26px;border-bottom:1px solid var(--line);background:color-mix(in oklab,var(--surface) 88%,transparent);backdrop-filter:blur(8px);position:sticky;top:0;z-index:5}
+  .crumb{font-size:13px;color:var(--muted)}
+  .crumb b{color:var(--text)}
+  .spacer{flex:1}
+  .chip{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:5px 11px;font-size:12px;color:var(--muted)}
+  .dot{width:7px;height:7px;border-radius:50%;background:var(--ok)}
+  .avatar{width:30px;height:30px;border-radius:50%;background:var(--accent-soft);color:var(--accent);display:grid;place-items:center;font-weight:700;font-size:12px}
+  /* ---------- Layout ---------- */
+  .wrap{padding:24px 26px 48px; display:grid; gap:18px; max-width:1280px; margin:0 auto; width:100%}
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow)}
+  .card h2{margin:0;font-size:15px;letter-spacing:.1px}
+  .cardHead{display:flex;align-items:center;gap:10px;padding:14px 16px;border-bottom:1px solid var(--line)}
+  .cardHead .sub{font-size:12px;color:var(--muted)}
+  .cardBody{padding:16px}
+  /* ---------- Task workspace ---------- */
+  .taskHead{padding:18px 20px;border-bottom:1px solid var(--line);display:flex;gap:14px;align-items:flex-start;background:linear-gradient(180deg,var(--surface-2),var(--surface))}
+  .taskHead .sum{font-size:22px;font-weight:650;letter-spacing:-.3px}
+  .taskHead .meta{font-size:12.5px;color:var(--muted);margin-top:2px}
+  .cls{font-size:11px;font-weight:650;padding:3px 8px;border-radius:6px;background:var(--warn-soft);color:var(--warn)}
+  .taskGrid{display:grid;grid-template-columns:320px minmax(0,1fr);min-height:340px}
+  .ctx{border-right:1px solid var(--line);padding:14px;display:flex;flex-direction:column;gap:10px}
+  .ctx h3,.dec h3{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--faint);margin:0 0 2px;font-weight:650}
+  .doc{display:flex;gap:10px;align-items:center;padding:8px;border:1px solid var(--line);border-radius:10px;background:var(--surface-2);font-size:13px}
+  .doc .ico{width:26px;height:26px;border-radius:7px;background:var(--accent-soft);color:var(--accent);display:grid;place-items:center;font-size:11px;font-weight:700;flex:0 0 auto}
+  .drop{border:1.5px dashed var(--line);border-radius:11px;padding:14px 12px;text-align:center;color:var(--muted);font-size:12.5px;transition:.15s}
+  .drop.hot{border-color:var(--accent);background:var(--accent-soft);color:var(--accent)}
+  .dec{padding:16px;display:flex;flex-direction:column;gap:12px}
+  .check{display:flex;gap:10px;padding:9px 10px;border-radius:10px;font-size:13.5px;align-items:flex-start}
+  .check.ok{background:var(--ok-soft);color:var(--ok)}
+  .check.warn{background:var(--warn-soft);color:var(--warn)}
+  .check b{color:var(--text);font-weight:600}
+  .check .why{display:block;color:var(--muted);font-size:12.5px;margin-top:1px}
+  .check .bang{font-weight:800;flex:0 0 auto;line-height:1.4}
+  .acts{display:flex;gap:8px;flex-wrap:wrap;padding:14px 16px;border-top:1px solid var(--line);background:var(--surface-2);border-radius:0 0 var(--radius) var(--radius)}
+  button{font:inherit;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--text);padding:9px 14px;font-size:13.5px;font-weight:600;cursor:pointer;transition:.15s}
+  button:hover{transform:translateY(-1px);box-shadow:0 4px 14px -8px rgba(16,24,40,.35)}
+  button:focus-visible{outline:2.5px solid var(--accent);outline-offset:2px}
+  button.primary{background:var(--accent);border-color:transparent;color:#fff}
+  button.ghost{background:transparent}
+  button:disabled{opacity:.55;cursor:not-allowed;transform:none;box-shadow:none}
+  /* ---------- Steps ---------- */
+  .steps{display:flex;flex-direction:column;gap:7px;font-size:13px}
+  .step{display:flex;gap:9px;align-items:center;color:var(--faint)}
+  .step .p{width:16px;height:16px;border-radius:50%;border:1.5px solid var(--line);display:grid;place-items:center;font-size:9px}
+  .step.done{color:var(--muted)}
+  .step.done .p{background:var(--ok);border-color:var(--ok);color:#fff}
+  .step.now{color:var(--text);font-weight:600}
+  .step.now .p{border-color:var(--accent);border-top-color:transparent;animation:spin 1s linear infinite}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+  /* ---------- Board ---------- */
+  .board{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;padding:16px}
+  .col{background:var(--surface-2);border:1px solid var(--line);border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:8px;min-height:190px;transition:.15s}
+  .col.hot{border-color:var(--accent);background:var(--accent-soft)}
+  .colHead{display:flex;align-items:center;justify-content:space-between;font-size:11.5px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);padding:2px 4px 4px}
+  .count{background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:0 7px;font-size:11px;color:var(--muted)}
+  .ticket{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px;box-shadow:0 1px 2px rgba(16,24,40,.04);cursor:grab;display:flex;flex-direction:column;gap:6px}
+  .ticket:active{cursor:grabbing}
+  .ticket.drag{opacity:.4}
+  .ticket .t1{font-size:13.5px;font-weight:600;line-height:1.35}
+  .ticket .t2{font-size:12px;color:var(--muted);display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  .ticket .t2 .k{background:var(--surface-2);border:1px solid var(--line);border-radius:5px;padding:0 5px;font-size:10.5px;font-weight:650;color:var(--muted)}
+  .ticket .move{display:flex;gap:4px;margin-top:2px}
+  .ticket .move button{padding:2px 7px;font-size:11px;border-radius:6px;font-weight:600;color:var(--muted)}
+  .empty{color:var(--faint);font-size:12px;text-align:center;padding:16px 6px;border:1.5px dashed var(--line);border-radius:10px}
+  /* ---------- Misc ---------- */
+  .note{display:flex;gap:9px;align-items:flex-start;font-size:12px;color:var(--muted);padding:12px 16px;border-top:1px solid var(--line)}
+  .ai{display:inline-flex;align-items:center;gap:5px;background:var(--accent-soft);color:var(--accent);border-radius:6px;padding:2px 7px;font-size:11px;font-weight:650}
+  .src{display:inline-flex;align-items:center;gap:4px;font-size:11.5px;color:var(--muted);border:1px solid var(--line);border-radius:6px;padding:1px 6px;text-decoration:none;background:var(--surface)}
+  .src:hover{color:var(--text);border-color:var(--faint)}
+  .toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,20px);background:var(--text);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:13px;font-weight:600;opacity:0;transition:.25s;pointer-events:none;z-index:50;max-width:min(560px,90vw)}
+  .toast.show{opacity:1;transform:translate(-50%,0)}
+  .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+  @media (max-width:900px){.taskGrid{grid-template-columns:1fr}.ctx{border-right:0;border-bottom:1px solid var(--line)}}
+  @media (max-width:820px){.app{padding-left:0}.rail{display:none}.board{grid-template-columns:1fr}.wrap{padding:16px}}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="rail">
+    <div class="brand">
+      <div class="mark">A</div>
+      <div><b>ADC</b><small>Arbeitsfläche</small></div>
+    </div>
+    <nav aria-label="Hauptnavigation">
+      <a href="#" aria-current="page">◧ Heute</a>
+      <a href="#board">▤ Freigaben <span class="count" id="navCount">3</span></a>
+      <a href="#wissen">◍ Wissen</a>
+      <a href="#prozesse">⌗ Prozesse</a>
+      <a href="#audit">✓ Audit</a>
+    </nav>
+    <div class="railFoot">
+      Alle Aktionen signiert.<br>Kette: <span id="chain">617 Einträge, geprüft</span>
+    </div>
+  </aside>
+
+  <main class="main">
+    <header>
+      <div class="crumb">Freigaben / <b>Rechnung 4711</b></div>
+      <div class="spacer"></div>
+      <span class="chip"><span class="dot"></span> lokal, T0</span>
+      <span class="chip" title="Kein Teil der KI-Ausgabe wird gespeichert: nur Hashes">nur Hashes im Audit</span>
+      <div class="avatar" title="Angemeldet als Hakan">H</div>
+    </header>
+
+    <div class="wrap">
+      <!-- Aufgaben-Arbeitsfläche -->
+      <section class="card" aria-labelledby="taskTitle">
+        <div class="taskHead">
+          <div style="flex:1">
+            <div class="sum" id="taskTitle">Rechnung 4711 · Nord GmbH</div>
+            <div class="meta">18.450,00 € · Zahlungsziel 14 Tage · eingegangen 24.11.2026 · <span class="cls">Confidential</span></div>
+          </div>
+          <span class="ai" title="Vorbereitung durch ein lokales Sprachmodell">✦ KI-Vorbereitung</span>
+        </div>
+
+        <div class="taskGrid">
+          <div class="ctx">
+            <h3>Kontext</h3>
+            <div class="doc"><span class="ico">PDF</span><span>Rechnung_4711.pdf<br><span style="color:var(--faint);font-size:11.5px">3 Seiten · Original</span></span></div>
+            <div class="doc"><span class="ico">PO</span><span>Bestellung 2026-88<br><span style="color:var(--faint);font-size:11.5px">Rahmenvertrag, 30 Tage</span></span></div>
+            <div class="doc"><span class="ico">WE</span><span>Wareneingang 24.11.<br><span style="color:var(--faint);font-size:11.5px">2 von 3 Positionen</span></span></div>
+            <div class="drop" id="drop" tabindex="0" role="button" aria-label="Datei hierher ziehen oder auswählen">
+              Datei hierher ziehen<br><span style="font-size:11.5px">startet Prüfung als neuen Vorgang</span>
+            </div>
+          </div>
+
+          <div class="dec">
+            <h3>Prüfung</h3>
+            <div class="check ok"><span class="bang">✓</span><span><b>Lieferant erkannt</b><span class="why">Stammdaten stimmen mit Bestellung überein</span></span></div>
+            <div class="check ok"><span class="bang">✓</span><span><b>Betrag stimmt</b><span class="why">18.450,00 € = Bestellsumme, keine Nebenkosten</span></span></div>
+            <div class="check warn"><span class="bang">!</span><span><b>Zahlungsziel weicht ab</b><span class="why">14 Tage statt 30 Tage laut Rahmenvertrag</span></span></div>
+            <div class="check warn"><span class="bang">!</span><span><b>1 Position ohne Wareneingang</b><span class="why">Position 3 (1.240,00 €) ist nicht geliefert</span></span></div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:2px">
+              <span class="src">📄 Rahmenvertrag §4</span>
+              <span class="src">📄 Bestellung 2026-88</span>
+              <span class="src">📄 Wareneingang 24.11.</span>
+            </div>
+            <h3 style="margin-top:4px">Verlauf</h3>
+            <div class="steps" id="steps" aria-live="polite">
+              <div class="step done"><span class="p">✓</span>Dokument gelesen</div>
+              <div class="step done"><span class="p">✓</span>Klassifiziert: Confidential</div>
+              <div class="step done"><span class="p">✓</span>Gegen Bestellung und Wareneingang geprüft</div>
+              <div class="step"><span class="p"></span>Wartet auf Entscheidung</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="acts">
+          <button class="primary" id="approve">Freigeben …</button>
+          <button id="ask">Rückfrage an Lieferant</button>
+          <button class="ghost" id="escalate">An Finance eskalieren</button>
+          <div class="spacer"></div>
+          <button class="ghost" id="rerun" title="Erneut prüfen (neuer Lauf, neuer Audit-Eintrag)">Neu prüfen</button>
+        </div>
+        <div class="note">
+          <span>ⓘ</span>
+          <span>Die Prüfung wurde von einem lokalen Sprachmodell vorbereitet. Die Entscheidung trifft ein Mensch; jede Freigabe wird mit Passkey signiert und ist danach unveränderlich protokolliert.</span>
+        </div>
+      </section>
+
+      <!-- Board -->
+      <section class="card" id="board" aria-labelledby="boardTitle">
+        <div class="cardHead">
+          <h2 id="boardTitle">Freigabe-Board</h2>
+          <span class="sub">Ziehen = signierter Schritt</span>
+          <div class="spacer"></div>
+          <span class="count" id="boardCount">3 offen</span>
+        </div>
+        <div class="board" id="boardGrid">
+          <div class="col" data-col="pruefen">
+            <div class="colHead"><span>Prüfen</span><span class="count" data-count>0</span></div>
+          </div>
+          <div class="col" data-col="freigabe">
+            <div class="colHead"><span>Freigabe</span><span class="count" data-count>0</span></div>
+          </div>
+          <div class="col" data-col="eskalation">
+            <div class="colHead"><span>Eskalation</span><span class="count" data-count>0</span></div>
+          </div>
+        </div>
+        <div class="note">
+          <span>⌨</span>
+          <span>Ohne Maus: Karte fokussieren, dann „Verschieben nach …" wählen. Jede Verschiebung erzeugt genau einen Audit-Eintrag.</span>
+        </div>
+      </section>
+    </div>
+  </main>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<div class="sr" id="announce" aria-live="assertive"></div>
+
+<script>
+(function(){
+  "use strict";
+  const $ = (s, r) => (r || document).querySelector(s);
+  const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
+  let seq = 617;
+
+  const toastEl = $("#toast");
+  let toastTimer;
+  function toast(msg){
+    toastEl.textContent = msg;
+    toastEl.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toastEl.classList.remove("show"), 3200);
+  }
+  function announce(msg){ $("#announce").textContent = msg; }
+  function audit(kind, detail){
+    seq += 1;
+    $("#chain").textContent = seq + " Einträge, geprüft";
+    announce("Protokolliert: " + kind + " – " + detail);
+  }
+
+  /* ---------- Tickets ---------- */
+  const TICKETS = [
+    { id:"r-4711", title:"Rechnung 4711 · Nord GmbH", amount:"18.450,00 €", cls:"Confidential", state:"pruefen", flags:2 },
+    { id:"r-4712", title:"Rechnung 4712 · Weber AG", amount:"2.310,00 €", cls:"Internal", state:"pruefen", flags:0 },
+    { id:"r-4709", title:"Gutschrift 4709 · Nord GmbH", amount:"−640,00 €", cls:"Confidential", state:"pruefen", flags:1 }
+  ];
+
+  const board = $("#boardGrid");
+
+  function ticketNode(t){
+    const el = document.createElement("article");
+    el.className = "ticket";
+    el.draggable = true;
+    el.tabIndex = 0;
+    el.dataset.id = t.id;
+    el.setAttribute("aria-label", t.title + ", " + t.amount + ", Status " + t.state);
+    el.innerHTML =
+      '<div class="t1">' + t.title + '</div>' +
+      '<div class="t2"><span>' + t.amount + '</span><span class="k">' + t.cls + '</span>' +
+      (t.flags ? '<span class="k" style="color:var(--warn)">' + t.flags + ' Hinweis' + (t.flags>1?'e':'') + '</span>' : '') +
+      '</div>' +
+      '<div class="move"></div>';
+    const move = $(".move", el);
+    const order = ["pruefen","freigabe","eskalation"];
+    order.filter(s => s !== t.state).forEach(s => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.textContent = "→ " + (s === "pruefen" ? "Prüfen" : s === "freigabe" ? "Freigabe" : "Eskalation");
+      b.addEventListener("click", e => { e.stopPropagation(); moveTicket(t.id, s); });
+      move.appendChild(b);
+    });
+    el.addEventListener("dragstart", e => {
+      e.dataTransfer.setData("text/plain", t.id);
+      e.dataTransfer.effectAllowed = "move";
+      el.classList.add("drag");
+    });
+    el.addEventListener("dragend", () => el.classList.remove("drag"));
+    el.addEventListener("keydown", e => {
+      if (e.key === "Enter") { e.preventDefault(); moveTicket(t.id, t.state === "pruefen" ? "freigabe" : "pruefen"); }
+    });
+    return el;
+  }
+
+  function render(){
+    $$(".col", board).forEach(col => {
+      const state = col.dataset.col;
+      $$(".ticket, .empty", col).forEach(n => n.remove());
+      const list = TICKETS.filter(t => t.state === state);
+      list.forEach(t => col.appendChild(ticketNode(t)));
+      if (!list.length){
+        const e = document.createElement("div");
+        e.className = "empty";
+        e.textContent = state === "freigabe" ? "Nichts freigegeben" : state === "eskalation" ? "Keine Eskalation" : "Alles erledigt";
+        col.appendChild(e);
+      }
+      $("[data-count]", col).textContent = list.length;
+    });
+    const open = TICKETS.filter(t => t.state !== "freigabe").length;
+    $("#boardCount").textContent = open + " offen";
+    $("#navCount").textContent = open;
+  }
+
+  function moveTicket(id, target){
+    const t = TICKETS.find(x => x.id === id);
+    if (!t || t.state === target) return;
+    const from = t.state;
+    t.state = target;
+    render();
+    const label = target === "freigabe" ? "Freigabe vorbereitet" : target === "eskalation" ? "Eskalation" : "zurück in Prüfung";
+    toast(t.title.split(" · ")[0] + " → " + label);
+    audit(target === "freigabe" ? "hitl_request" : target === "eskalation" ? "escalation" : "requeue", t.id + " (" + from + " → " + target + ")");
+    const el = document.querySelector('.ticket[data-id="' + id + '"]');
+    if (el) el.focus();
+  }
+
+  $$(".col", board).forEach(col => {
+    col.addEventListener("dragover", e => { e.preventDefault(); e.dataTransfer.dropEffect = "move"; col.classList.add("hot"); });
+    col.addEventListener("dragleave", () => col.classList.remove("hot"));
+    col.addEventListener("drop", e => {
+      e.preventDefault();
+      col.classList.remove("hot");
+      const id = e.dataTransfer.getData("text/plain");
+      if (id) moveTicket(id, col.dataset.col);
+    });
+  });
+
+  /* ---------- Dropzone ---------- */
+  const drop = $("#drop");
+  ["dragenter","dragover"].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add("hot"); }));
+  ["dragleave","drop"].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove("hot"); }));
+  drop.addEventListener("drop", e => {
+    const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+    toast(f ? ("Neuer Vorgang aus " + f.name + " angelegt (simuliert)") : "Neuer Vorgang angelegt (simuliert)");
+    audit("run_start", "datei-upload");
+  });
+  drop.addEventListener("click", () => { toast("Dateiauswahl ist im Prototyp simuliert"); });
+
+  /* ---------- Actions ---------- */
+  $("#approve").addEventListener("click", () => {
+    const b = $("#approve");
+    b.disabled = true;
+    b.textContent = "Passkey bestätigen …";
+    setTimeout(() => {
+      b.textContent = "Freigegeben ✓";
+      toast("Freigabe signiert · seq " + (seq + 1));
+      audit("hitl_approved", "rechnung-4711, approver hakan");
+      const steps = $("#steps");
+      steps.innerHTML = '<div class="step done"><span class="p">✓</span>Dokument gelesen</div>' +
+        '<div class="step done"><span class="p">✓</span>Klassifiziert: Confidential</div>' +
+        '<div class="step done"><span class="p">✓</span>Gegen Bestellung und Wareneingang geprüft</div>' +
+        '<div class="step done"><span class="p">✓</span>Freigegeben mit Passkey · 24.11.2026 22:58</div>';
+      const t = TICKETS.find(x => x.id === "r-4711");
+      if (t) t.state = "freigabe";
+      render();
+    }, 900);
+  });
+  $("#ask").addEventListener("click", () => { toast("Rückfrage als Entwurf erstellt – Versand bleibt bei dir"); audit("hitl_request", "rueckfrage-entwurf"); });
+  $("#escalate").addEventListener("click", () => { toast("An Finance übergeben, mit Kontextpaket"); audit("escalation", "rechnung-4711"); });
+  $("#rerun").addEventListener("click", () => {
+    const steps = $("#steps");
+    const names = ["Dokument gelesen","Klassifiziert: Confidential","Gegen Bestellung und Wareneingang geprüft"];
+    steps.innerHTML = names.map(n => '<div class="step"><span class="p"></span>' + n + '</div>').join("") +
+      '<div class="step now"><span class="p"></span>Prüfe erneut …</div>';
+    names.forEach((n, i) => setTimeout(() => {
+      const nodes = $$(".step", steps);
+      if (nodes[i]) { nodes[i].className = "step done"; nodes[i].querySelector(".p").textContent = "✓"; }
+    }, 350 * (i + 1)));
+    setTimeout(() => {
+      const nodes = $$(".step", steps);
+      const last = nodes[nodes.length - 1];
+      if (last) { last.className = "step"; last.querySelector(".p").textContent = ""; }
+      const done = document.createElement("div");
+      done.className = "step";
+      done.innerHTML = '<span class="p"></span>Wartet auf Entscheidung';
+      steps.appendChild(done);
+      toast("Neu geprüft: 2 Abweichungen");
+      audit("run_end", "rerun rechnung-4711");
+    }, 1400);
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>

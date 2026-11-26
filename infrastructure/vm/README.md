@@ -20,12 +20,14 @@ Umstellung per Paperclip-API (`PATCH /api/agents/{id}` mit `adapterConfig`, `rep
 - Backup vorab: kaltes Home-Tar `~/adc-wp1b/backup/paperclip-home-pre-wp1b.tar` (sha256 `d7400f47…5b63a`, Manifest `afe6db85…93175`) + `agents-pre.json` (sha256 `90c5b272…bedee`; API redigiert Env-Werte, daher ist das Tar das massgebliche Backup).
 - Lauf je Agent per `POST /api/agents/{id}/heartbeat/invoke`, beide `succeeded`, exit 0. `adc-core verify` -> `OK: 6 entries verified`, Exit 0 (3 Eintraege je Lauf: run_start, model_call, run_end). Paperclip-Run-ID == `run_id` im Payload (Wrapper liest `PAPERCLIP_RUN_ID`, vom process-Adapter gesetzt):
 
-| Agent | Paperclip-Run-ID | Kette seq | Modell |
+| Agent | Paperclip-Run-ID | Kette seq | Modell (Lauf 2026-11-21) |
 |---|---|---|---|
 | research | `1723e630-5370-4172-96ee-1a0781f60a62` | 1-3 | qwen3.5:9b |
 | qm | `9be5dee5-530b-426b-ad07-c98677abeff0` | 4-6 | qwen3.5:4b |
 
-- Egress (`egress-check.sh`): vorher 15 s exit 0; nachher 20 s exit 0; waehrend der Laeufe (240 s) exit 3 mit 2 `VIOLATION` (`74.161.79.192:443`, `146.75.118.137:443`, 01:40:51-52, Prozess bei Erfassung bereits beendet, Name leer). Die Agentenlaeufe lagen 01:40:36-38 und 01:43:46-50, im Kern nur `10.0.2.2:11434` (ALLOW). Die Treffer liegen zwischen den Laeufen und stammen sehr wahrscheinlich von parallelen Arbeiten in der geteilten VM (Cargo/pip-Downloads anderer Pakete); nicht belegt, da PID verschwunden. [OFFEN] sauberer Wiederholungslauf in ruhiger VM, falls Hakan strikte Attribution will.
+- Die Modellspalte haelt fest, womit diese Laeufe am 2026-11-21 liefen; sie ist bewusst historisch. Aktuell gilt ADR-0031 (Option B): research `qwen3.5:4b`, qm `gemma4:e4b` (`ROLES` in `adc_ollama_agent.py`), Router-Default `gemma4:e4b`.
+
+- Egress (`egress-check.sh`): vorher 15 s exit 0; nachher 20 s exit 0; waehrend der Laeufe (240 s) exit 3 mit 2 `VIOLATION` (`74.161.79.192:443`, `146.75.118.137:443`, 01:40:51-52, Prozess bei Erfassung bereits beendet, Name leer). Die Agentenlaeufe lagen 01:40:36-38 und 01:43:46-50, im Kern nur `10.0.2.2:11434` (ALLOW; damals gueltige Adresse, seit WP8 siehe unten `10.0.2.100`). Die Treffer liegen zwischen den Laeufen und stammen sehr wahrscheinlich von parallelen Arbeiten in der geteilten VM (Cargo/pip-Downloads anderer Pakete); nicht belegt, da PID verschwunden. [OFFEN] sauberer Wiederholungslauf in ruhiger VM, falls Hakan strikte Attribution will.
 - Rollback: `PATCH` mit Original-Config (direkter `adc_ollama_agent.py`) -> API-Config identisch zu `agents-pre.json` (redigierter Vergleich `True`); danach Wrapper-Config wieder gesetzt (Endzustand: Wrapper aktiv, Paperclip gestoppt). Voll-Restore per `rollback-test.sh restore` aus dem Tar wurde nicht erneut ausgefuehrt (in WP6 belegt); Tar-Hash geprueft. Annahme: Env-Originalwerte `ADC_WP6_DIR=/home/deb/adc-wp6`, `DO_NOT_TRACK=1`, `PAPERCLIP_TELEMETRY_DISABLED=1` (API redigiert).
 - Hilfsskripte (nur VM): `~/adc-wp1b/run/{patch.py,invoke.py,cmp.py,start.sh}`; Paperclip braucht Node 24 (`~/opt/node/bin`), System-Node 20 fehlt `node:sqlite`. Sign-in ist rate-limitiert (429 bei schnellen Wiederholungen).
 

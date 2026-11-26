@@ -16,7 +16,9 @@ case "${1:-status}" in
   start)
     running && { echo "Broker laeuft (pid $(cat "$PIDF"))"; exit 0; }
     [ -f "$B/AGENTS/roles.json" ] && cp "$B/AGENTS/roles.json" "$D/roles.json"
+    [ -f "$B/AGENTS/tools.json" ] && cp "$B/AGENTS/tools.json" "$D/tools.json"
     [ -f "$D/roles.json" ] || { echo "FEHLT: $D/roles.json (AGENTS/roles.json dorthin kopieren)"; exit 1; }
+    [ -f "$D/tools.json" ] || { echo "FEHLT: $D/tools.json (AGENTS/tools.json dorthin kopieren)"; exit 1; }
     printf '{"brain":{"index":"%s","vault":"%s","max_class":"%s","model":"bge-m3","ollama":"%s"},"roles_file":"%s"}' \
       "$B/run/brain/index.db" "$B/brain-vault" "$MAXC" "$OLLAMA" "$D/roles.json" > "$D/config.json"
     echo '{}' > "$D/creds.json"; chmod 600 "$D"/creds.json "$D"/config.json

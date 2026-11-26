@@ -30,12 +30,29 @@ Zwei Rollen sind getrennt: die **Paperclip-Mitgliedsrolle** (Einladung) und die 
 
 Entfernen: ID aus der Plugin-Konfiguration loeschen und das Mitglied unter Members entfernen oder sperren.
 
+## 1b. Wo rechnet das Modell? (GPU)
+
+Die GPU ist eingebunden, sie sitzt aber **nicht** in der VM:
+
+| Ort | Was laeuft dort |
+|---|---|
+| **Host** (dein Rechner) | NVIDIA RTX 3080, 10 GB VRAM, Treiber mit CUDA. Hier laeuft **Ollama** mit `gemma4:e4b` - laut `ollama ps` **`100% GPU`**, rund 5,2 GB VRAM belegt, ~180 tok/s (ADR-0031). |
+| **VM** (Debian, 6 CPUs, 15 GB) | Paperclip, `adc-core`, Broker, Audit-Kette. **Kein** GPU-Passthrough (`/dev/nvidia*` fehlt), kein PyTorch. |
+| Verbindung | Die VM erreicht das Host-Ollama ueber `guestfwd` auf `10.0.2.100:11434`; nach aussen gilt die Endpoint-Allowlist, es geht nichts an eine Cloud. |
+
+Selbst pruefen: `ollama ps` auf dem Host (Spalte `PROCESSOR` muss `100% GPU` zeigen) und
+`nvidia-smi --query-gpu=memory.used,utilization.gpu --format=csv`.
+
+Merke: **Jede** Modellantwort laeuft also auf der GPU. Wird die GPU zeitweise nicht genutzt
+(0 % Auslastung, Modell nach 5 Minuten Leerlauf entladen), ist das normal. Volle GPU-Auslastung
+entsteht bei Klassifizierungen und Holdout-Laeufen; die blockiert dann auch das Display.
+
 ## 2. Alles starten (Host + VM)
 
-**Einfach (empfohlen):** `$ infrastructure/vm/adc-up.sh` (im Repo-Ordner). Das Skript prueft Ollama (`qwen3.5:9b`), startet die VM und Paperclip falls noetig, prueft die Audit-Kette und gibt am Ende den Tunnel-Befehl aus. Ausgabe `[ok]` je Schritt; bei `[FEHLT]` steht daneben, was zu tun ist (z. B. `sudo systemctl start ollama`).
+**Einfach (empfohlen):** `$ infrastructure/vm/adc-up.sh` (im Repo-Ordner). Das Skript prueft Ollama (`gemma4:e4b`), startet die VM und Paperclip falls noetig, prueft die Audit-Kette und gibt am Ende den Tunnel-Befehl aus. Ausgabe `[ok]` je Schritt; bei `[FEHLT]` steht daneben, was zu tun ist (z. B. `sudo systemctl start ollama`).
 
-1. Tunnel in einem **eigenen Terminal** (offen lassen!): `$ ssh -i ~/.ssh/adc_vm_key -L 3100:127.0.0.1:3100 -p 2223 deb@127.0.0.1`. Schliesst du es, zeigt der Browser "Failed to fetch".
-2. Browser: `http://127.0.0.1:3100`.
+1. Tunnel: `$ tools/paperclip-tunnel.sh start` (Hintergrund, ueberlebt das Terminal; `stop` beendet ihn). Ohne Tunnel zeigt der Browser "Failed to fetch", denn Paperclip laeuft **in der VM** auf 127.0.0.1:3100 - der Host hat keinen Port dorthin.
+2. Browser: **`http://localhost:3100`** - bitte `localhost`, nicht `127.0.0.1`: der Passkey ist an `http://localhost:3100` gebunden (`passkeyOrigin`), mit der IP scheitert WebAuthn.
 
 Herunterfahren (z. B. vor einem Snapshot): `$ infrastructure/vm/adc-down.sh`.
 
@@ -47,7 +64,7 @@ Mit dem Board-Konto (E-Mail `board@adc.invalid`). Das Passwort liegt **nur im Pa
 
 ## 4. Die ADC-Seiten
 
-Links im Menue (ggf. unter "More") oder direkt: `http://127.0.0.1:3100/ADC/<seite>`.
+Links im Menue (ggf. unter "More") oder direkt: `http://localhost:3100/ADC/<seite>`.
 
 | Seite | Adresse | Zweck |
 |---|---|---|

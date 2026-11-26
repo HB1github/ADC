@@ -1,0 +1,167 @@
+{
+  "version": 1,
+  "stand": "2026-11-25",
+  "tools": {
+    "adc_brain_search": {
+      "kind": "read",
+      "risk": "low",
+      "approval": false,
+      "aliases": [
+        "brain.search",
+        "adc-db.vector_search"
+      ],
+      "beschreibung": "Vektorsuche im Second Brain ueber den Broker"
+    },
+    "adc_brain_read": {
+      "kind": "read",
+      "risk": "low",
+      "approval": false,
+      "aliases": [
+        "brain.read",
+        "obsidian.read_note"
+      ],
+      "beschreibung": "Eine Notiz aus dem Second Brain lesen"
+    },
+    "adc_classify": {
+      "kind": "read",
+      "risk": "low",
+      "approval": false,
+      "aliases": [
+        "classify"
+      ],
+      "beschreibung": "Datenklasse eines Textes bestimmen"
+    },
+    "get_issue": {
+      "kind": "read",
+      "risk": "low",
+      "approval": false,
+      "aliases": []
+    },
+    "get_project": {
+      "kind": "read",
+      "risk": "low",
+      "approval": false,
+      "aliases": []
+    },
+    "get_status_updates": {
+      "kind": "read",
+      "risk": "low",
+      "approval": false,
+      "aliases": []
+    },
+    "list_comments": {
+      "kind": "read",
+      "risk": "low",
+      "approval": false,
+      "aliases": []
+    },
+    "list_cycles": {
+      "kind": "read",
+      "risk": "low",
+      "approval": false,
+      "aliases": []
+    },
+    "list_issues": {
+      "kind": "read",
+      "risk": "low",
+      "approval": false,
+      "aliases": []
+    },
+    "list_milestones": {
+      "kind": "read",
+      "risk": "low",
+      "approval": false,
+      "aliases": []
+    },
+    "list_projects": {
+      "kind": "read",
+      "risk": "low",
+      "approval": false,
+      "aliases": []
+    },
+    "registry.read_package_meta": {
+      "kind": "read",
+      "risk": "low",
+      "approval": false,
+      "aliases": []
+    },
+    "scanner.read_reports": {
+      "kind": "read",
+      "risk": "low",
+      "approval": false,
+      "aliases": []
+    },
+    "adc-audit.read_log": {
+      "kind": "read",
+      "risk": "low",
+      "approval": false,
+      "aliases": []
+    },
+    "adc-audit.read_cost_events": {
+      "kind": "read",
+      "risk": "low",
+      "approval": false,
+      "aliases": []
+    },
+    "adc-db.query_cost_views": {
+      "kind": "read",
+      "risk": "low",
+      "approval": false,
+      "aliases": []
+    },
+    "otel.read_metrics": {
+      "kind": "read",
+      "risk": "low",
+      "approval": false,
+      "aliases": []
+    },
+    "web.fetch_public": {
+      "kind": "read",
+      "risk": "medium",
+      "approval": false,
+      "aliases": []
+    },
+    "save_issue": {
+      "kind": "write",
+      "risk": "medium",
+      "approval": false,
+      "aliases": []
+    },
+    "save_comment": {
+      "kind": "write",
+      "risk": "low",
+      "approval": false,
+      "aliases": []
+    },
+    "git.branch_write": {
+      "kind": "write",
+      "risk": "medium",
+      "approval": false,
+      "aliases": []
+    },
+    "obsidian.write_draft": {
+      "kind": "write",
+      "risk": "medium",
+      "approval": false,
+      "aliases": []
+    },
+    "adc-policy.propose_change": {
+      "kind": "write",
+      "risk": "high",
+      "approval": true,
+      "aliases": []
+    },
+    "sandbox.exec": {
+      "kind": "exec",
+      "risk": "high",
+      "approval": true,
+      "aliases": []
+    },
+    "sandbox.exec_tests": {
+      "kind": "exec",
+      "risk": "medium",
+      "approval": false,
+      "aliases": []
+    }
+  }
+}

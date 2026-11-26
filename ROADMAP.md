@@ -3,7 +3,7 @@
 Stand 2026-11-23 · Status: aktiv (Iteration 8 abgeschlossen; ADR-0001/0031 `accepted`) · Verantwortlicher: Hakan
 Basis: `DECISIONS/ADR-0001-adopt-fork-build.md` (Option D2: Paperclip + `adc-core`, Spike-Gate §7), `docs/iteration-0/research/03_MODELL_ROUTING_MATRIX.md`, `04_LINEAR_EVALUIERUNG.md`, `05_PROZESS_ENGINE_UND_SECOND_BRAIN.md`, `docs/iteration-0/OLLAMA_FREIGABEPLAN.md`, `docs/iteration-0/DASHBOARD_KONZEPT.md`.
 
-[ANNAHME] Arbeitsgrundlage: D2, Ollama auf dem Host (installiert 0.40.16, gehärtet: nur Loopback, KEEP_ALIVE=5m, MAX_LOADED_MODELS=1, NO_CLOUD=1; Modelle qwen3.5:9b/4b, bge-m3 geladen; VM-Zugriff über 10.0.2.2), Plattform in der QEMU-VM, keine Prozess-Engine im MVP, Linear als Spiegel (Freigabe-Wahrheit im ADC-Core). Kapazität: 1 Person (Hakan, Teilzeit-/Abendbetrieb) plus Agentenunterstützung; alle Personentage (PT) sind [ANNAHME] ohne Messbasis und tendenziell zu knapp (Faktor 1,5 Puffer eingerechnet).
+[ANNAHME] Arbeitsgrundlage: D2, Ollama auf dem Host (installiert 0.40.16, gehärtet: nur Loopback, KEEP_ALIVE=5m, MAX_LOADED_MODELS=1, NO_CLOUD=1; Modelle `gemma4:e4b`/`qwen3.5:4b`/`bge-m3` geladen, ADR-0031 Option B; VM-Zugriff über 10.0.2.100), Plattform in der QEMU-VM, keine Prozess-Engine im MVP, Linear als Spiegel (Freigabe-Wahrheit im ADC-Core). Kapazität: 1 Person (Hakan, Teilzeit-/Abendbetrieb) plus Agentenunterstützung; alle Personentage (PT) sind [ANNAHME] ohne Messbasis und tendenziell zu knapp (Faktor 1,5 Puffer eingerechnet).
 
 ## 1. Quartals-Roadmap (ab Q4/2026)
 

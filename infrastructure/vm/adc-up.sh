@@ -7,8 +7,8 @@ SSH=(ssh -i "$KEY" -p 2223 -o ConnectTimeout=5 -o StrictHostKeyChecking=accept-n
 ok() { printf '[ok]   %s\n' "$1"; }
 bad() { printf '[FEHLT] %s\n' "$1"; }
 
-if curl -s -m3 http://127.0.0.1:11434/api/tags | grep -q 'qwen3.5:9b'; then ok "Ollama mit qwen3.5:9b"
-else bad "Ollama/qwen3.5:9b nicht erreichbar -> sudo systemctl start ollama"; exit 1; fi
+if curl -s -m3 http://127.0.0.1:11434/api/tags | grep -q 'gemma4:e4b'; then ok "Ollama mit gemma4:e4b"
+else bad "Ollama/gemma4:e4b nicht erreichbar -> sudo systemctl start ollama"; exit 1; fi
 
 if ! "${SSH[@]}" true 2>/dev/null; then
   echo "VM startet ..."

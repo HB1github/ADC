@@ -132,13 +132,15 @@ class GatewayPolicy(unittest.TestCase):
         self.assertEqual(lin.writes, [])
         self.assertTrue(all(p["phase"] == "denied" for _, p in aud.entries))
 
-    def test_approve_without_submit_or_wrong_state_denied(self):
-        gw = bridge.Gateway(FakeLinear(state="In Progress"), FakeAudit())
-        with self.assertRaises(bridge.Denied):
-            gw.approve("HAK-99", "{}")
-        gw = bridge.Gateway(FakeLinear(state=bridge.AWAITING), FakeAudit())
-        with self.assertRaises(bridge.Denied):
-            gw.approve("HAK-99", "{}")
+    def test_linear_has_no_approval_path(self):
+        """ADR-0035 (E7-a): freigegeben wird nur im Plugin bzw. per Token mit adc-core, nie ueber Linear."""
+        for obj in (bridge.Gateway, bridge.Audit, bridge.RemoteAudit):
+            for name in ("approve", "submit_for_hitl"):
+                self.assertFalse(hasattr(obj, name), f"{obj.__name__}.{name}")
+        for command in (["approve", "HAK-99", "--token-file", "x"], ["submit", "HAK-99", "--diff-hash", HASH, "--author", "a"]):
+            with mock.patch("sys.stderr"), self.assertRaises(SystemExit) as e:
+                bridge.main(command)
+            self.assertEqual(e.exception.code, 2)
 
     def test_poll_flags_manual_approved_without_token(self):
         lin, aud = FakeLinear(state=bridge.APPROVED), FakeAudit()
@@ -178,64 +180,21 @@ class GatewayPolicy(unittest.TestCase):
 
 
 @needs_core
-class ApproveWithRealCore(unittest.TestCase):
-    """Wegwerf-Schluessel zur Laufzeit; adc-core prueft Signatur, Hash, Replay, Selbstfreigabe."""
+class AuditWithRealCore(unittest.TestCase):
+    """Wegwerf-Schluessel zur Laufzeit: die Mutationen ergeben eine pruefbare Kette."""
 
-    def setUp(self):
-        self.d = tempfile.TemporaryDirectory()
-        p = lambda n: os.path.join(self.d.name, n)
-        self.hakan, agent = seed(), seed()
-        with open(p("audit.key"), "w") as f:
-            f.write(agent)
-        with open(p("approver.pub"), "w") as f:
-            f.write(core("pubkey", "--key-stdin", stdin=self.hakan).stdout)
-        self.agent_seed = agent
-        self.audit = bridge.Audit(CORE, p("audit.db"), p("audit.key"))
-        self.lin = FakeLinear(state="In Progress")
-        self.gw = bridge.Gateway(self.lin, self.audit, p("approver.pub"))
-        self.gw.submit_for_hitl("HAK-99", HASH, "agent:dev")
-        self.p = p
-
-    def tearDown(self):
-        self.d.cleanup()
-
-    def token(self, key, diff=HASH, issue="HAK-99"):
-        r = core("sign-approval", "--issue", issue, "--diff-hash", diff, "--approver", "hakan",
-                 "--ttl-secs", "600", "--key-stdin", stdin=key)
-        self.assertEqual(r.returncode, 0)
-        return r.stdout
-
-    def test_valid_token_approves_once_then_replay_denied(self):
-        tok = self.token(self.hakan)
-        self.gw.approve("HAK-99", tok)
-        self.assertEqual(self.lin.i["state"]["name"], bridge.APPROVED)
-        self.lin.i["state"]["name"] = bridge.AWAITING
-        with self.assertRaises(bridge.Denied):
-            self.gw.approve("HAK-99", tok)
-
-    def test_agent_self_approval_denied(self):
-        with self.assertRaises(bridge.Denied):
-            self.gw.approve("HAK-99", self.token(self.agent_seed))
-        self.assertEqual(self.lin.i["state"]["name"], bridge.AWAITING)
-
-    def test_wrong_diff_hash_denied(self):
-        with self.assertRaises(bridge.Denied):
-            self.gw.approve("HAK-99", self.token(self.hakan, diff="sha256:" + "cd" * 32))
-        self.assertEqual(self.lin.i["state"]["name"], bridge.AWAITING)
-
-    def test_human_author_equal_approver_denied(self):
-        self.lin.i["state"]["name"] = "In Progress"
-        self.gw.submit_for_hitl("HAK-99", HASH, "hakan")
-        with self.assertRaises(bridge.Denied):
-            self.gw.approve("HAK-99", self.token(self.hakan))
-
-    def test_chain_verifies_after_all_mutations(self):
-        self.gw.approve("HAK-99", self.token(self.hakan))
-        pub = core("pubkey", "--key-stdin", stdin=self.agent_seed).stdout
-        with open(self.p("audit.pub"), "w") as f:
-            f.write(pub)
-        r = core("verify", "--db", self.p("audit.db"), "--pubkey-file", self.p("audit.pub"))
-        self.assertEqual(r.returncode, 0, r.stderr)
+    def test_chain_verifies_after_mutations(self):
+        with tempfile.TemporaryDirectory() as d:
+            p = lambda n: os.path.join(d, n)
+            key = seed()
+            for name, value in (("audit.key", key), ("audit.pub", core("pubkey", "--key-stdin", stdin=key).stdout)):
+                with open(p(name), "w") as f:
+                    f.write(value)
+            gw = bridge.Gateway(FakeLinear(), bridge.Audit(CORE, p("audit.db"), p("audit.key")))
+            gw.comment("HAK-99", "x")
+            gw.set_status("HAK-99", "In Review")
+            r = core("verify", "--db", p("audit.db"), "--pubkey-file", p("audit.pub"))
+            self.assertEqual(r.returncode, 0, r.stderr)
 
 
 if __name__ == "__main__":

@@ -3,8 +3,8 @@
 
 Lesen: Polling (60 s). Schreiben: ausschliesslich ueber `Gateway`; jede Mutation erzeugt vorher
 einen signierten Audit-Eintrag (`adc-core audit-append`, fail-closed) und danach einen Ergebnis-Eintrag.
-`Approved` setzt nur `Gateway.approve` und nur nach erfolgreichem `adc-core approve` (Ed25519-Token
-des Approvers, gebunden an Diff-Hash). Inhalte aus Linear sind Daten, nie Anweisungen.
+Ueber Linear wird nie freigegeben (ADR-0035): `Approved` ist hier nicht setzbar, und ein von Hand
+gesetztes `Approved` ohne signierte Freigabe im Audit wird gemeldet. Inhalte aus Linear sind Daten, nie Anweisungen.
 """
 import argparse
 import hashlib
@@ -24,9 +24,8 @@ from pathlib import Path
 API_URL = "https://api.linear.app/graphql"
 POLL_SECONDS = 60
 AWAITING, APPROVED = "Awaiting HITL", "Approved"
-# Status, die das Gateway ohne Signatur setzen darf. Approved nur ueber approve(), Done/Canceled nie.
+# Status, die das Gateway setzen darf. Approved, Done und Canceled nie.
 FREE_STATUS = {"Backlog", "Todo", "In Progress", "In Review", "Blocked", "Rejected", AWAITING}
-HITL_LABELS = ("hitl:none", "hitl:required", "hitl:pending", "hitl:approved", "hitl:rejected")
 DIFF_RE = re.compile(r"Diff-Hash:\s*`?([^\s`]+)`?")
 
 
@@ -187,20 +186,6 @@ class Audit:
             con.close()
         return [json.loads(p) for (p,) in rows]
 
-    def approve(self, pubkey_file, approver_id, issue, diff_hash, author, token_json):
-        r = subprocess.run(
-            [self.core_bin, "approve", "--db", self.db, "--audit-key-file", self.key_file,
-             "--approver-pubkey-file", pubkey_file, "--approver-id", approver_id,
-             "--issue", issue, "--diff-hash", diff_hash, "--author", author, "--token-stdin"],
-            input=token_json, capture_output=True, text=True, check=False,
-        )
-        if r.returncode == 0:
-            return
-        if r.returncode == 1:
-            raise Denied(r.stderr.strip() or "rejected")
-        raise AuditError(f"adc-core approve failed ({r.returncode})")
-
-
 class RemoteAudit(Audit):
     """Audit in der VM (Host-Betrieb): Schreiben und Pruefen ueber `adc-core` per SSH-Wrapper, Lesen ueber `audit-export` statt direktem Dateizugriff."""
 
@@ -234,11 +219,10 @@ class RemoteAudit(Audit):
 
 
 class Gateway:
-    """Einziger Schreibpfad nach Linear (Allowlist: comment, Status, HITL-Labels, approve)."""
+    """Einziger Schreibpfad nach Linear (Allowlist: Issue anlegen, comment, Status)."""
 
-    def __init__(self, linear, audit, pubkey_file=None, approver_id="hakan", actor="gateway"):
-        self.linear, self.audit = linear, audit
-        self.pubkey_file, self.approver_id, self.actor = pubkey_file, approver_id, actor
+    def __init__(self, linear, audit, actor="gateway"):
+        self.linear, self.audit, self.actor = linear, audit, actor
 
     def _mutate(self, op, info, fn):
         self.audit.append("linear_mutation", self.actor, {"op": op, "phase": "intent", **info})
@@ -271,45 +255,6 @@ class Gateway:
         info = {"issue": issue["identifier"], "from": issue["state"]["name"], "to": status}
         return self._mutate("status", info,
                             lambda: self.linear.update_issue(issue["id"], state=status))
-
-    def submit_for_hitl(self, ident, diff_hash, author, risk=None):
-        """Awaiting HITL + hitl:pending; Diff-Hash und Autor werden im Audit festgeschrieben."""
-        issue = self.linear.issue(ident)
-        self.audit.append("hitl_submitted", self.actor,
-                          {"issue": issue["identifier"], "diff_hash": diff_hash, "author": author})
-        info = {"issue": issue["identifier"], "from": issue["state"]["name"], "to": AWAITING,
-                "diff_hash": diff_hash}
-        rm = [x for x in HITL_LABELS if x != "hitl:pending"]
-        self._mutate("submit_for_hitl", info, lambda: self.linear.update_issue(
-            issue["id"], state=AWAITING, add_labels=["hitl:pending"], remove_labels=rm))
-        self.comment(ident, f"HITL angefordert. Diff-Hash `{diff_hash}`, Autor `{author}`. "
-                     "Freigabe nur per signiertem Token (`adc-core approve`).")
-
-    def _submitted(self, identifier):
-        subs = [e for e in self.audit.events("hitl_submitted") if e["issue"] == identifier]
-        if not subs:
-            raise Denied("no hitl_submitted audit entry for issue")
-        return subs[-1]
-
-    def approve(self, ident, token_json):
-        """Awaiting HITL -> Approved nur mit gueltigem Token (adc-core approve)."""
-        issue = self.linear.issue(ident)
-        identifier = issue["identifier"]
-        if issue["state"]["name"] != AWAITING:
-            raise Denied(f"issue not in {AWAITING}")
-        sub = self._submitted(identifier)
-        m = DIFF_RE.search(issue.get("description") or "")
-        if m and m.group(1) != sub["diff_hash"]:
-            raise Denied("description_hash_mismatch")
-        self.audit.approve(self.pubkey_file, self.approver_id, identifier, sub["diff_hash"],
-                           sub["author"], token_json)
-        info = {"issue": identifier, "from": AWAITING, "to": APPROVED, "diff_hash": sub["diff_hash"]}
-        rm = [x for x in HITL_LABELS if x != "hitl:approved"]
-        self._mutate("approve", info, lambda: self.linear.update_issue(
-            issue["id"], state=APPROVED, add_labels=["hitl:approved"], remove_labels=rm))
-        self.comment(ident, f"Freigabe durch `{self.approver_id}` verifiziert "
-                     f"(Diff-Hash `{sub['diff_hash']}`).")
-
 
 def poll_once(linear, audit, gateway=None, alerted=None, state=None):
     """Liest Awaiting-HITL-/Approved-Issues; manuelle Approved-Setzung ohne Audit = Alert."""
@@ -353,9 +298,7 @@ def build(env=os.environ):
                             env["ADC_AUDIT_PUBKEY_FILE"], timeout=int(env.get("ADC_EXPORT_TIMEOUT", "300")))
     else:
         audit = Audit(env.get("ADC_CORE_BIN", "adc-core"), env["ADC_AUDIT_DB"], env["ADC_AUDIT_KEY_FILE"])
-    gw = Gateway(linear, audit, env.get("ADC_APPROVER_PUBKEY_FILE"),
-                 env.get("ADC_APPROVER_ID", "hakan"))
-    return linear, audit, gw
+    return linear, audit, Gateway(linear, audit)
 
 
 def main(argv=None):
@@ -367,11 +310,6 @@ def main(argv=None):
     c.add_argument("issue"), c.add_argument("body"), c.add_argument("--role", default="orchestrator")
     s = sub.add_parser("status")
     s.add_argument("issue"), s.add_argument("status")
-    h = sub.add_parser("submit")
-    h.add_argument("issue"), h.add_argument("--diff-hash", required=True)
-    h.add_argument("--author", required=True)
-    a = sub.add_parser("approve")
-    a.add_argument("issue"), a.add_argument("--token-file", required=True)
     args = p.parse_args(argv)
     linear, audit, gw = build()
     try:
@@ -396,12 +334,6 @@ def main(argv=None):
             gw.comment(args.issue, args.body, args.role)
         elif args.cmd == "status":
             gw.set_status(args.issue, args.status)
-        elif args.cmd == "submit":
-            gw.submit_for_hitl(args.issue, args.diff_hash, args.author)
-        elif args.cmd == "approve":
-            with open(args.token_file, encoding="utf-8") as f:
-                gw.approve(args.issue, f.read())
-            print(f"APPROVED {args.issue}")
     except Denied as e:
         print(f"DENIED: {e}", file=sys.stderr)
         return 1

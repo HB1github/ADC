@@ -110,5 +110,5 @@ Die vorhandenen Freigaben haben keinen gespeicherten Nachweis und bleiben **nich
 | Inhalt | `submit`/`approve` und `hitl_submitted` entfallen; Abgleich und Alarm "Approved ohne signierte Freigabe" bleiben | `submit` legt per `hitl-request` eine v2-Anfrage an; Linear zeigt den dort berechneten Hash |
 | Folge | ein Freigabeweg weniger; Status `Approved` in Linear gilt nie als Freigabe | zweite Oberflaeche zum Freigeben bleibt, mehr Code und Tests |
 
-Vorschlag: **E7-a**. Der Alarm muss dann `Approved` in Linear einer Freigabe zuordnen, die unter der Linear-ID angefragt wurde. **Offen (Hakan).** Schritt 2 beginnt erst danach.
+**Entschieden: E7-a** (Hakan, 2026-11-26), umgesetzt am selben Tag. Der Alarm ordnet `Approved` in Linear weiter ueber die Linear-ID einer `hitl_approved` zu; ab Schritt 6 zusaetzlich nur mit gueltigem Nachweis.
 

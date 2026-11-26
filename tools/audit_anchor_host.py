@@ -77,7 +77,9 @@ def public_key(core, key_file: Path) -> str:
 def init(cfg: Config, core_source, audit_pub: str) -> None:
     if cfg.key.exists() or cfg.audit_pub.exists():
         raise FileExistsError(f"schon eingerichtet ({cfg.key} bzw. {cfg.audit_pub}); nichts ueberschrieben")
-    cfg.core.parent.mkdir(parents=True, exist_ok=True)
+    cfg.directory.mkdir(parents=True, exist_ok=True)
+    cfg.directory.chmod(0o700)  # Anker und hinterlegte Pruefschluessel darf niemand sonst aendern
+    cfg.core.parent.mkdir(exist_ok=True)
     cfg.key.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
     shutil.copy2(core_source, cfg.core)
     with os.fdopen(os.open(cfg.key, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), "w") as f:

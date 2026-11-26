@@ -124,8 +124,7 @@ Weitere Meldungen: [Gebrauchsanweisung, Abschnitt 11](GEBRAUCHSANWEISUNG.md).
 
 - **ADC Agenten:** „Läufe 24 h“, „Fehler“ und „letzter Lauf“ stammen aus den letzten 1.000 Audit-Einträgen und können unvollständig sein.
 - **ADC Audit:** zeigt nur einen Ausschnitt der jüngsten Einträge.
-- **Audit-Anker:** Die Ankerdatei im Repo endet bei Eintrag 83, und ein regelmäßiger Lauf ist nicht eingerichtet. Wird die Kette am Ende gekürzt, fällt das nach diesem Eintrag nicht auf.
-- **`tools/h6-approve.sh`:** Nach einem fehlgeschlagenen Freigabeversuch hält das Skript die Anfrage für entschieden. Nutze dann die Oberfläche.
+- **Audit-Anker:** Seit 26.11. setzt der Host stündlich eigene Anker (`tools/audit_anchor_host.py status`, Log `~/adc-anchor/anchor.log`; `ALARM` heißt: nichts löschen, untersuchen). Einträge seit dem letzten Anker sind noch ungeschützt, und die Anker liegen nur auf diesem Rechner. Details: [Anker-Doku](../SECURITY/anchors/README.md)
 - **Rollen und Second Brain:** `ceo` und `project_management` dürfen das Second Brain nicht durchsuchen. Eine Ablehnung im Audit ist dort erwartet.
 
 ## 7. Sicherheitsregeln

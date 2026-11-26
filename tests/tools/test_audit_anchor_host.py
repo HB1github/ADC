@@ -54,6 +54,7 @@ def anchors(cfg):
 def test_init_creates_private_key_once(setup):
     cfg, chain, _ = setup
     assert stat.S_IMODE(cfg.key.stat().st_mode) == 0o600
+    assert stat.S_IMODE(cfg.directory.stat().st_mode) == 0o700
     assert cfg.anchor_pub.read_text().strip() != chain.pub
     before = cfg.key.read_text()
     with pytest.raises(FileExistsError):

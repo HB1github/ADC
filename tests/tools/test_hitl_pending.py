@@ -51,3 +51,8 @@ def test_reihenfolge_der_eingabe_ist_egal():
 def test_unbekannte_anfrage():
     with pytest.raises(LookupError, match="keine Anfrage"):
         pending(events(request("sha256:a")), "X-2")
+
+
+def test_approval_without_a_hash_does_not_decide():
+    ev = events(request("sha256:a"), ("hitl_approved", {}))
+    assert pending(ev, "X-1")[0] == "sha256:a"

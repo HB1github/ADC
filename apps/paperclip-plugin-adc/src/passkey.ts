@@ -1,4 +1,4 @@
-import { createPublicKey, randomBytes } from "node:crypto";
+import { createHash, createPublicKey, randomBytes } from "node:crypto";
 import { challengeFor, verifyAssertion, type Assertion } from "./webauthn.js";
 
 /** Passkey-Ablauf (ADR-0027): Registrierung (einmalig, TOFU) und Challenge/Assertion je Freigabe. Speicher und Uhr sind injiziert (testbar). */
@@ -16,7 +16,10 @@ export function createPasskeyService(store: Store, cfg: PkCfg, now: () => number
   return {
     async status() {
       const p = await getReg();
-      return { registered: !!p, credentialId: (p?.credentialId as string | undefined) ?? null, rpId: cfg.rpId, origin: cfg.origin };
+      const publicKeySpki = (p?.publicKeySpki as string | undefined) ?? null;
+      // Oeffentliche Werte fuer approvers.json; der Fingerabdruck wird mit dem auf dem Host verglichen (ADR-0035, 4.4).
+      const fingerprint = publicKeySpki ? createHash("sha256").update(Buffer.from(publicKeySpki, "base64url")).digest("hex") : null;
+      return { registered: !!p, credentialId: (p?.credentialId as string | undefined) ?? null, publicKeySpki, fingerprint, rpId: cfg.rpId, origin: cfg.origin };
     },
 
     async registerOptions(userId: string): Promise<Res<{ challenge: string; rpId: string; userId: string; userName: string }>> {

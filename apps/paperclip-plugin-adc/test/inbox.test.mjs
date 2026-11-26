@@ -39,3 +39,8 @@ test("ohne Ereignisfilter bleibt der Aufruf wie bisher", () => {
   const args = exportArgs({ auditDb: "/db", pubkeyFile: "/pub" }, 300);
   assert.deepEqual(args, ["audit-export", "--db", "/db", "--pubkey-file", "/pub", "--limit", "300"]);
 });
+
+test("eine Freigabe ohne passenden diff_hash zaehlt nicht", () => {
+  const inbox = buildInbox([request("sha256:a"), ev("hitl_approved", { issue_id: "X-1" })]);
+  assert.deepEqual([inbox.pending.length, inbox.decided.length], [1, 0]);
+});

@@ -161,10 +161,40 @@ class Linear:
 
 
 class Audit:
-    """Signierte Audit-Eintraege ueber die adc-core-CLI; Fehler = Abbruch (fail-closed)."""
+    """Signierte Audit-Eintraege ueber die adc-core-CLI; Fehler = Abbruch (fail-closed).
 
-    def __init__(self, core_bin, db, key_file):
-        self.core_bin, self.db, self.key_file = core_bin, db, key_file
+    `approvals` = (approvers.json, Stichtag als Eintragsnummer); ohne gilt jede `hitl_approved` wie bisher.
+    """
+
+    def __init__(self, core_bin, db, key_file, pubkey_file=None, approvals=None, timeout=300):
+        self.core_bin, self.db, self.key_file, self.pubkey_file = core_bin, db, key_file, pubkey_file
+        self.approvals, self.timeout = approvals, timeout
+
+    def _core(self, *args):
+        try:
+            return subprocess.run([self.core_bin, *args], capture_output=True, text=True, check=False,
+                                  timeout=self.timeout)
+        except (OSError, subprocess.TimeoutExpired) as exc:
+            raise AuditError(f"{args[0]} unavailable") from exc
+
+    def approved_issues(self):
+        """IDs mit gueltiger Freigabe. Ab dem Stichtag entscheidet `adc-core verify-approvals`, nicht die Bridge."""
+        if not self.approvals:
+            return {p["issue_id"] for p in self.events("hitl_approved")}
+        approvers, cutoff = self.approvals
+        r = self._core("verify-approvals", "--db", self.db, "--pubkey-file", self.pubkey_file,
+                       "--approvers", approvers, "--from", str(cutoff))
+        try:
+            report = json.loads(r.stdout)
+            if r.returncode not in (0, 1) or report["error"] is not None:
+                raise AuditError("verify-approvals: chain not verified")
+            valid = {a["issue_id"] for a in report["approved"]}
+            for v in report["violations"]:
+                print(f"WARN: ungueltige Freigabe seq {v['seq']} {v['issue_id']}: {v['reason']}",
+                      file=sys.stderr, flush=True)
+        except (ValueError, KeyError, TypeError) as exc:
+            raise AuditError(f"verify-approvals failed ({r.returncode})") from exc
+        return valid | {p["issue_id"] for p in self.events("hitl_approved", before=cutoff)}
 
     def append(self, event, actor, payload):
         r = subprocess.run(
@@ -176,11 +206,12 @@ class Audit:
         if r.returncode != 0:
             raise AuditError(f"audit-append failed ({r.returncode})")
 
-    def events(self, event_type):
+    def events(self, event_type, before=None):
         con = sqlite3.connect(f"file:{self.db}?mode=ro", uri=True)
         try:
             rows = con.execute(
-                "SELECT payload FROM audit WHERE event_type=? ORDER BY seq", (event_type,)
+                "SELECT payload FROM audit WHERE event_type=?1 AND (?2 IS NULL OR seq < ?2) ORDER BY seq",
+                (event_type, before),
             ).fetchall()
         finally:
             con.close()
@@ -189,22 +220,14 @@ class Audit:
 class RemoteAudit(Audit):
     """Audit in der VM (Host-Betrieb): Schreiben und Pruefen ueber `adc-core` per SSH-Wrapper, Lesen ueber `audit-export` statt direktem Dateizugriff."""
 
-    def __init__(self, core_bin, db, key_file, pubkey_file, timeout=None):
-        super().__init__(core_bin, db, key_file)
-        self.pubkey_file = pubkey_file
+    def __init__(self, core_bin, db, key_file, pubkey_file, timeout=None, approvals=None):
         # Die Pruefung kostet je Eintrag eine Signaturpruefung; die Kette waechst. 55 s reichten bei
         # 15.398 Eintraegen nicht mehr (Debug-Build: 84 s), der Dienst startete dauerhaft neu.
-        self.timeout = timeout or int(os.environ.get("ADC_EXPORT_TIMEOUT", "300"))
+        super().__init__(core_bin, db, key_file, pubkey_file, approvals,
+                         timeout or int(os.environ.get("ADC_EXPORT_TIMEOUT", "300")))
 
-    def events(self, event_type):
-        try:
-            r = subprocess.run(
-                [self.core_bin, "audit-export", "--db", self.db,
-                 "--pubkey-file", self.pubkey_file, "--limit", "-1"],
-                capture_output=True, text=True, check=False, timeout=self.timeout,
-            )
-        except (OSError, subprocess.TimeoutExpired) as exc:
-            raise AuditError("audit-export unavailable") from exc
+    def events(self, event_type, before=None):
+        r = self._core("audit-export", "--db", self.db, "--pubkey-file", self.pubkey_file, "--limit", "-1")
         if r.returncode != 0:
             raise AuditError(f"audit-export failed ({r.returncode})")
         try:
@@ -213,7 +236,8 @@ class RemoteAudit(Audit):
             events = export["events"]
             if verified["ok"] is not True or verified["entries"] != len(events):
                 raise AuditError("audit-export unverified or incomplete")
-            return [e["payload"] for e in events if e["event_type"] == event_type]
+            return [e["payload"] for e in events
+                    if e["event_type"] == event_type and (before is None or e["seq"] < before)]
         except (ValueError, KeyError, TypeError) as exc:
             raise AuditError("invalid audit-export response") from exc
 
@@ -259,7 +283,7 @@ class Gateway:
 def poll_once(linear, audit, gateway=None, alerted=None, state=None):
     """Liest Awaiting-HITL-/Approved-Issues; manuelle Approved-Setzung ohne Audit = Alert."""
     alerted = alerted if alerted is not None else set()
-    approved_ok = {e["issue_id"] for e in audit.events("hitl_approved")}
+    approved_ok = audit.approved_issues()
     inbox, anomalies = [], []
     for i in linear.issues([AWAITING, APPROVED]):
         if i["state"]["name"] == AWAITING:
@@ -291,13 +315,27 @@ def save_alerts(state, alerted):
         Path(name).unlink(missing_ok=True)
 
 
+def approval_settings(env):
+    """(approvers.json, Stichtag) oder None; nur eines von beiden ist ein Konfigurationsfehler."""
+    approvers, cutoff = env.get("ADC_APPROVERS_FILE"), env.get("ADC_APPROVALS_FROM")
+    if not approvers and not cutoff:
+        return None
+    if not approvers or not (cutoff or "").isdigit():
+        raise GatewayError("ADC_APPROVERS_FILE und ADC_APPROVALS_FROM (Eintragsnummer) nur gemeinsam setzen")
+    return approvers, int(cutoff)
+
+
 def build(env=os.environ):
+    approvals = approval_settings(env)
     linear = Linear(load_key(env["LINEAR_KEY_FILE"]), env.get("LINEAR_TEAM_KEY", "HAK"))
     if env.get("ADC_AUDIT_REMOTE") == "1":  # Host-Betrieb: Audit-Datenbank liegt in der VM
         audit = RemoteAudit(env.get("ADC_CORE_BIN", "adc-core"), env["ADC_AUDIT_DB"], env["ADC_AUDIT_KEY_FILE"],
-                            env["ADC_AUDIT_PUBKEY_FILE"], timeout=int(env.get("ADC_EXPORT_TIMEOUT", "300")))
+                            env["ADC_AUDIT_PUBKEY_FILE"], timeout=int(env.get("ADC_EXPORT_TIMEOUT", "300")),
+                            approvals=approvals)
     else:
-        audit = Audit(env.get("ADC_CORE_BIN", "adc-core"), env["ADC_AUDIT_DB"], env["ADC_AUDIT_KEY_FILE"])
+        pubkey = env["ADC_AUDIT_PUBKEY_FILE"] if approvals else None
+        audit = Audit(env.get("ADC_CORE_BIN", "adc-core"), env["ADC_AUDIT_DB"], env["ADC_AUDIT_KEY_FILE"],
+                      pubkey, approvals)
     return linear, audit, Gateway(linear, audit)
 
 

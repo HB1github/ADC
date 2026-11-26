@@ -168,7 +168,7 @@ const b64u = {
   enc: (b: ArrayBuffer) => btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""),
   dec: (v: string) => Uint8Array.from(atob(v.replace(/-/g, "+").replace(/_/g, "/") + "=".repeat((4 - (v.length % 4)) % 4)), (c) => c.charCodeAt(0)),
 };
-type PkStatus = { registered: boolean; credentialId: string | null; rpId: string; origin: string };
+type PkStatus = { registered: boolean; credentialId: string | null; publicKeySpki: string | null; fingerprint: string | null; rpId: string; origin: string };
 const wrongHost = () => typeof window !== "undefined" && window.location.hostname !== "localhost";
 
 /** Freigabe/Fortsetzen per Passkey (ADR-0027): Server stellt Challenge, Browser signiert mit dem Passkey, Server prueft und schreibt in die Kette. */
@@ -220,7 +220,14 @@ function PasskeySetup() {
   return (
     <div className="rounded-md border p-3 space-y-2 text-sm">
       <strong>Passkey (Freigabe ohne Terminal)</strong>
-      {data.registered ? <div className="text-green-700">Eingerichtet. Freigeben und Aktivieren gehen jetzt mit einem Klick und Bestaetigung am Handy.</div> : (
+      {data.registered ? (
+        <>
+          <div className="text-green-700">Eingerichtet. Freigeben und Aktivieren gehen jetzt mit einem Klick und Bestaetigung am Handy.</div>
+          <div className="text-xs text-muted-foreground">Eintrag fuer approvers.json (nur oeffentliche Werte) und Fingerabdruck zum Vergleich mit dem Host:</div>
+          <pre className="rounded bg-accent p-2 text-xs whitespace-pre-wrap break-all">{JSON.stringify({ credential_id: data.credentialId, spki: data.publicKeySpki })}</pre>
+          <div className="text-xs font-mono break-all">{data.fingerprint}</div>
+        </>
+      ) : (
         <>
           <div className="text-muted-foreground">Noch nicht eingerichtet. Einmalig am Rechner unter http://localhost:3100 ausfuehren; im Browser den Passkey auf dem Handy waehlen (QR-Code) und dort per Fingerabdruck/PIN bestaetigen.</div>
           {wrongHost() && <div className="text-red-700">Du bist ueber {window.location.hostname} verbunden. Oeffne http://localhost:3100.</div>}

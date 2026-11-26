@@ -11,6 +11,8 @@ Linear ist **nur Anzeige**. Ueber Linear wird nicht freigegeben (ADR-0035, 2026-
 ## Konfiguration (Umgebung)
 `LINEAR_KEY_FILE` (Datei mit einer `lin_api_...`-Zeile, 0600, außerhalb des Repos), `LINEAR_TEAM_KEY` (Default `HAK`), `ADC_CORE_BIN`, `ADC_AUDIT_DB`, `ADC_AUDIT_KEY_FILE` (Hex-Seed des Dienst-Signierschlüssels).
 
+Ab dem Stichtag (ADR-0035) zaehlt eine `hitl_approved` nur, wenn `adc-core verify-approvals` sie bestaetigt: dazu `ADC_APPROVERS_FILE` (Pfad dort, wo `adc-core` laeuft, also in der VM) und `ADC_APPROVALS_FROM` (Eintragsnummer) **gemeinsam** setzen; `ADC_AUDIT_PUBKEY_FILE` ist dann Pflicht. Ungueltige Freigaben stehen als `WARN` im Log. Die Bridge prueft damit in der VM; massgeblich ist der Anker-Lauf auf dem Host (`SECURITY/anchors/README.md`).
+
 ## Tests
 ```
 cargo build -p adc-core

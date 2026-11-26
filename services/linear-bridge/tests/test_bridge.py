@@ -55,6 +55,9 @@ class FakeAudit:
     def events(self, t):
         return [p for e, p in self.entries if e == t]
 
+    def approved_issues(self):
+        return {p["issue_id"] for p in self.events("hitl_approved")}
+
 
 class NetworkFailures(unittest.TestCase):
     """Ein Aussetzer bei Linear darf den Dienst nicht beenden; Audit-Fehler bleiben fail-closed."""
@@ -195,6 +198,85 @@ class AuditWithRealCore(unittest.TestCase):
             gw.set_status("HAK-99", "In Review")
             r = core("verify", "--db", p("audit.db"), "--pubkey-file", p("audit.pub"))
             self.assertEqual(r.returncode, 0, r.stderr)
+
+
+class ApprovalSettings(unittest.TestCase):
+    def build(self, **extra):
+        with tempfile.NamedTemporaryFile("w", suffix=".key") as key:
+            key.write("lin_api_dummy")
+            key.flush()
+            env = {"ADC_AUDIT_DB": "/db", "ADC_AUDIT_KEY_FILE": "/k", "ADC_AUDIT_PUBKEY_FILE": "/p"}
+            return bridge.build({**env, "LINEAR_KEY_FILE": key.name, **extra})[1]
+
+    def test_both_settings_or_none(self):
+        self.assertIsNone(self.build().approvals)
+        both = self.build(ADC_APPROVERS_FILE="/a", ADC_APPROVALS_FROM="7")
+        self.assertEqual(both.approvals, ("/a", 7))
+        for extra in ({"ADC_APPROVERS_FILE": "/a"}, {"ADC_APPROVALS_FROM": "7"},
+                      {"ADC_APPROVERS_FILE": "/a", "ADC_APPROVALS_FROM": "heute"}):
+            with self.subTest(extra=extra), self.assertRaises(bridge.GatewayError):
+                self.build(**extra)
+
+    def test_unusable_verification_is_fail_closed(self):
+        audit = bridge.RemoteAudit("core", "/db", "/k", "/p", approvals=("/a", 1))
+        for code, out in ((2, ""), (0, "not JSON"), (0, "{}"),
+                          (1, '{"ok":false,"error":"bad signature at seq 1","approved":[],"violations":[]}')):
+            result = subprocess.CompletedProcess([], code, out, "")
+            with self.subTest(out=out), mock.patch("subprocess.run", return_value=result), \
+                    self.assertRaises(bridge.AuditError):
+                audit.approved_issues()
+
+
+@needs_core
+class ApprovalsWithRealCore(unittest.TestCase):
+    """B5: ab dem Stichtag zaehlt nur eine Freigabe, deren Nachweis `adc-core` bestaetigt."""
+
+    def setUp(self):
+        d = tempfile.TemporaryDirectory()
+        self.addCleanup(d.cleanup)
+        self.p = lambda name: os.path.join(d.name, name)
+        audit_seed, self.hakan = seed(), seed()
+        for name, text in (("audit.key", audit_seed),
+                           ("audit.pub", core("pubkey", "--key-stdin", stdin=audit_seed).stdout)):
+            with open(self.p(name), "w") as f:
+                f.write(text)
+        trusted = core("pubkey", "--key-stdin", stdin=self.hakan).stdout.strip()
+        with open(self.p("approvers.json"), "w") as f:
+            json.dump({"rp_id": "localhost", "origin": "http://localhost:3100",
+                       "approvers": {"hakan": {"ed25519": trusted}}}, f)
+
+    def approve(self, issue, signer):
+        chain = ["--db", self.p("audit.db"), "--audit-key-file", self.p("audit.key")]
+        rq = json.loads(core("hitl-request", *chain, "--id", issue, "--author", "agent:qm", "--action", "a",
+                             "--class", "Internal", "--tier", "T0", "--policy", "p").stdout)
+        token = core("sign-approval", "--issue", issue, "--diff-hash", rq["diff_hash"], "--approver", "hakan",
+                     "--ttl-secs", "900", "--key-stdin", stdin=signer).stdout
+        pub = core("pubkey", "--key-stdin", stdin=signer).stdout.strip()
+        r = core("approve", *chain, "--approver-pubkey", pub, "--issue", issue, "--diff-hash", rq["diff_hash"],
+                 "--token-stdin", stdin=token)
+        self.assertEqual(r.returncode, 0, r.stderr)
+
+    def audits(self, cutoff):
+        args = (CORE, self.p("audit.db"), self.p("audit.key"), self.p("audit.pub"))
+        approvals = (self.p("approvers.json"), cutoff) if cutoff else None
+        return [kind(*args, approvals=approvals) for kind in (bridge.Audit, bridge.RemoteAudit)]
+
+    def test_only_verified_approvals_count_after_the_cutoff(self):
+        self.approve("ALT-1", seed())       # Eintraege 1, 2: vor dem Stichtag
+        self.approve("HAK-1", self.hakan)   # 3, 4
+        self.approve("HAK-2", seed())       # 5, 6: fremder Schluessel
+        for audit in self.audits(3):
+            with self.subTest(audit=type(audit).__name__), mock.patch("sys.stderr") as err:
+                self.assertEqual(audit.approved_issues(), {"ALT-1", "HAK-1"})
+                self.assertIn("invalid_signature", "".join(c.args[0] for c in err.write.call_args_list))
+        for audit in self.audits(None):
+            self.assertEqual(audit.approved_issues(), {"ALT-1", "HAK-1", "HAK-2"})
+
+    def test_poll_alerts_on_a_linear_approval_with_an_unverified_proof(self):
+        self.approve("HAK-99", seed())
+        with mock.patch("sys.stderr"):
+            _, anomalies = bridge.poll_once(FakeLinear(state=bridge.APPROVED), self.audits(1)[0], None, set())
+        self.assertEqual(anomalies, ["HAK-99"])
 
 
 if __name__ == "__main__":

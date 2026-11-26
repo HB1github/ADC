@@ -35,11 +35,14 @@ Die VM-Kopie veraltet leicht (`infrastructure/vm/` fehlt dann) – **immer zuers
 
 ## 3. Deploy (nur nach grünem Lauf)
 
+Immer den Release-Build installieren: Der Debug-Build braucht für die Kettenprüfung Minuten (Zeitlimit von Bridge und Plugin), der Release-Build bei 60.207 Einträgen unter 2 s.
+
 ```bash
 ssh -i ~/.ssh/adc_vm_key -p 2223 deb@127.0.0.1 'set -e
+  (cd ~/adc-build-it8 && . ~/.cargo/env && cargo build --release --locked -p adc-core)
   cp -a ~/adc-wp1b/bin/adc-core ~/adc-wp1b/bin/adc-core.pre-sync-$(date +%Y%m%d)
-  install -m 755 ~/adc-build-it8/target/debug/adc-core ~/adc-wp1b/bin/adc-core
-  sha256sum ~/adc-wp1b/bin/adc-core ~/adc-build-it8/target/debug/adc-core | cut -c1-16
+  install -m 755 ~/adc-build-it8/target/release/adc-core ~/adc-wp1b/bin/adc-core
+  sha256sum ~/adc-wp1b/bin/adc-core ~/adc-build-it8/target/release/adc-core | cut -c1-16
   ~/adc-wp1b/bin/adc-core verify --db ~/adc-wp1b/run/audit.db --pubkey-file ~/adc-wp1b/run/audit.pub
   ~/adc-wp1b/infrastructure/vm/adc-broker.sh stop; ~/adc-wp1b/infrastructure/vm/adc-broker.sh start'
 

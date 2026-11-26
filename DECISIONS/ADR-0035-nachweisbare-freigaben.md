@@ -1,0 +1,103 @@
+# ADR-0035: Nachweisbare Freigaben
+
+- Status: `accepted` (Hakan, 2026-11-26: "alle wie vorgeschlagen")
+- Verantwortlicher (Entscheider): Hakan
+- Datum: 2026-11-26
+- Bezug: ADR-0027 (Passkey), ADR-0029 (Rollen), `SECURITY/anchors/README.md`
+
+## 1. Kontext
+
+Heute ist eine Freigabe ein Eintrag `hitl_approved` in der Audit-Kette. Die Kette beweist, dass jemand **mit dem Audit-Schluessel der VM** ihn geschrieben hat, nicht dass Hakan zugestimmt hat. Befunde aus dem Code:
+
+| Nr. | Befund | Stelle |
+|---|---|---|
+| B1 | Der Passkey-Weg prueft im Plugin und schreibt `hitl_approved` per `audit-append`. Er durchlaeuft weder die Selbstfreigabe-Pruefung noch die Nonce-Tabelle von `adc-core`. | `apps/paperclip-plugin-adc/src/worker.ts` (`passkey-approve`) |
+| B2 | Kein Eintrag enthaelt den Nachweis (Token bzw. WebAuthn-Assertion). Niemand kann eine Freigabe nachtraeglich pruefen. | `worker.ts`, `services/adc-core/src/hitl/mod.rs` |
+| B3 | `diff_hash` deckt nur `id`, `action`, `class`, `tier` ab. Autor, Policy, Risiko und Kontext-Hash koennen abweichen, ohne dass die Signatur ungueltig wird. | `main.rs` (`hitl-request`) |
+| B4 | `approve` prueft nicht, ob es die Anfrage in der Kette gibt; Autor und `diff_hash` kommen vom Aufrufer. Niemand rechnet `diff_hash` nach. | `hitl/mod.rs` |
+| B5 | Die Linear-Bridge wertet jede `hitl_approved` mit passender `issue_id`, ohne `diff_hash` oder Nachweis. | `services/linear-bridge/bridge.py` |
+| B6 | Die Nonce-Tabelle ist nicht append-only (loeschbar, danach Replay bis zum Ablauf des Tokens). | `hitl/mod.rs` (`hitl_nonce`) |
+| B7 | `Fortsetzen` ignoriert, ob der Audit-Eintrag geschrieben wurde. | `worker.ts` (`control`, `passkey-approve`) |
+
+### Vertrauensgrenze (entscheidend fuer die Optionen)
+In der VM laufen Paperclip, Plugin und Broker unter demselben Benutzer `deb`; ihm gehoert auch `audit.key` (0600). Wer diesen Benutzer uebernimmt, kann Eintraege signieren, Plugin-Code und Plugin-Zustand (dort liegt der Public Key des Passkeys) aendern, die Datei mit Hakans Public Key ersetzen und Agenten direkt ueber Paperclip fortsetzen. **Eine Pruefung nur in der VM verhindert das nicht.**
+
+## 2. Ziel und Nicht-Ziel
+- **Ziel:** Jede Freigabe ab einem Stichtag ist von jemandem, der der VM nicht vertraut, nachpruefbar: Wer hat genau welche Anfrage freigegeben, genau einmal. Faelschungen werden **erkannt**.
+- **Nicht-Ziel:** Faelschungen in einer uebernommenen VM zu **verhindern**. Dafuer braucht es getrennte Benutzer oder eine getrennte Signier-Instanz (Option C, spaeter).
+
+## 3. Optionen
+
+| | A: Pruefung in `adc-core` | B: A + Nachweis in der Kette + Pruefung auf dem Host | C: B + getrennte Benutzer in der VM |
+|---|---|---|---|
+| Schliesst | B1, B3, B4, B7 (gegen Fehler und die Oberflaeche) | B1-B7, B6 und B5 durch Pruefung des Nachweises | zusaetzlich: kein direkter Zugriff von Paperclip auf Audit-Schluessel |
+| Gegen uebernommene VM | kein Schutz | **Erkennung** auf dem Host | teilweise Verhinderung |
+| Aufwand (grobe Schaetzung) | 2-3 PT | 4-5 PT | zusaetzlich 3-5 PT, hohes Umbaurisiko |
+| Neue Abhaengigkeit | ES256 in Rust | ES256 in Rust | wie B |
+
+## 4. Empfehlung: Option B
+Sie folgt demselben Muster wie die Host-Anker: Der Host prueft selbst, mit Schluesseln, die er selbst hinterlegt hat. C bleibt als spaeterer Schritt moeglich und baut auf B auf.
+
+### 4.1 Anfrage v2
+`hitl-request` schreibt `"v": 2`. `diff_hash` = SHA-256 ueber **laengenpraefixierte** Felder (wie `audit/chain.rs`) mit Praefix `adc-hitl-request-v2`: `id`, `author`, `action`, `class`, `tier`, `policy`, `risk`, `context_sha256` (leer, wenn nicht vorhanden). `hitl-request` lehnt eine ID ab, fuer die schon eine offene Anfrage existiert.
+
+Fortsetzen eines Agenten bekommt eine echte Anfrage (`hitl-request`, ID `control:resume:<agent>:<nonce>`) statt eines im Plugin errechneten Hashes. So gilt fuer beide Faelle derselbe Pruefweg.
+
+### 4.2 Eine einzige Stelle, die freigibt
+- `adc-core approve` bleibt der Token-Weg, neu `adc-core approve-passkey` (Assertion auf stdin).
+- Beide **lesen die Anfrage aus der Kette**, rechnen `diff_hash` nach, nehmen den Autor von dort (nicht vom Aufrufer), lehnen bereits entschiedene Anfragen ab und pruefen Selbstfreigabe, Ablauf und Einmaligkeit.
+- Einmaligkeit wird **aus der Kette** bestimmt (Nonce kommt in keiner frueheren `hitl_approved` vor), in derselben Schreibtransaktion wie der neue Eintrag. `hitl_nonce` entfaellt.
+- `audit-append` lehnt `hitl_approved` und `hitl_request` ab. Das verhindert Fehler und Umwege im Code, **nicht** einen Angreifer mit dem Audit-Schluessel.
+
+### 4.3 Nachweis im Eintrag
+`hitl_approved` enthaelt `"v": 2`, `issue_id`, `diff_hash`, `author`, `approver`, `method` und `proof`:
+- `token`: das signierte Token (Nonce, Ablauf, Signatur).
+- `passkey`: `credential_id`, `authenticator_data`, `client_data_json`, `signature`, `nonce`, `expires`. Die Challenge bleibt wie in ADR-0027 (`{v, issue_id, diff_hash, expires, nonce}`); Rust muss dieselben Bytes erzeugen (gemeinsamer Testvektor).
+
+Ein Nachweis ist eine Signatur, kein Geheimnis. Er enthaelt keine Inhalte der Anfrage. Er ist an Anfrage und Nonce gebunden und nach Gebrauch wertlos. Die Regel "Audit nur mit Hashes" (keine Klartext-Inhalte) bleibt eingehalten.
+
+### 4.4 Hinterlegte Freigeber
+Datei `approvers.json`: je Freigeber Ed25519-Public-Key und/oder Passkey (Public Key als SPKI, `credential_id`), dazu `rp_id` und `origin`.
+- **Host** (`~/adc-anchor/approvers.json`): massgeblich fuer die Nachpruefung. Aenderungen nur von Hand; ein Passkey wird erst uebernommen, wenn Hakan seinen Fingerabdruck verglichen hat.
+- **VM**: Kopie fuer die Pruefung beim Freigeben. Die Registrierung im Plugin allein reicht nicht fuer den Host.
+
+### 4.5 Nachpruefung
+`adc-core verify-approvals --db <db> --pubkey-file <pub> --approvers <datei> --from <seq>`: Ab dem Stichtag muss jede `hitl_approved` (a) v2 sein, (b) einen gueltigen Nachweis eines hinterlegten Freigebers haben, (c) zu einer frueheren Anfrage passen, deren `diff_hash` nachgerechnet stimmt, (d) eine noch nicht benutzte Nonce tragen, (e) die einzige Entscheidung zu dieser Anfrage sein. Der stuendliche Anker-Lauf ruft das auf derselben Datenbankkopie auf; Verstoss = `ALARM`.
+
+Der Zeitstempel eines Eintrags stammt aus der VM. Die Pruefung "innerhalb der Gueltigkeit" ist deshalb nur eine Plausibilitaet.
+
+### 4.6 Verbraucher
+Linear-Bridge und Posteingang werten `hitl_approved` ab dem Stichtag nur mit passendem `diff_hash`; die Bridge ruft dafuer `verify-approvals` auf, statt selbst Nachweise zu pruefen. `Fortsetzen` geschieht erst **nach** erfolgreicher Freigabe; Pausieren geschieht immer, ein fehlender Audit-Eintrag wird gemeldet.
+
+### 4.7 Altbestand
+Die vorhandenen Freigaben haben keinen gespeicherten Nachweis und bleiben **nicht nachpruefbar**. Sie werden nicht veraendert. Der Stichtag (Eintragsnummer) wird bei der Umstellung auf dem Host hinterlegt. Offene v1-Anfragen werden vor der Umstellung entschieden (am 2026-11-26 war nach der Ablehnung von `ui-test-1` keine bekannt offen).
+
+## 5. Folgen
+- **Leichter:** Freigaben sind belegbar; ein Pruefweg statt zwei; Faelschungen fallen spaetestens beim naechsten Host-Lauf auf (solange VM an und Host unversehrt).
+- **Schwerer:** Neue Passkeys brauchen einen Schritt auf dem Host. Format-Wechsel verlangt gemeinsames Deployment von `adc-core`, Plugin, Bridge und dem hinterlegten `adc-core` im Anker-Ordner.
+- **Abhaengigkeit:** ADC prueft ES256 bisher bewusst ohne Zusatzpaket in Node (ADR-0027). Fuer Rust wird eine Bibliothek noetig. Vorschlag `ring` (`ECDSA_P256_SHA256_ASN1`): Version 0.17.14 und mehrere benoetigte Pakete liegen im Cargo-Cache der VM. **Noch nicht geprueft:** Bau ohne Netz und `cargo deny` (Lizenzen). `p256` war laut ADR-0027 offline nicht verfuegbar.
+
+## 6. Was dieser Entwurf nicht loest
+1. Eine uebernommene VM kann weiterhin **handeln** (z. B. Agenten direkt ueber Paperclip fortsetzen), ohne eine Freigabe zu schreiben. Der Host sieht nur, was in der Kette steht.
+2. Die Passkey-Abfrage am Handy zeigt **nicht**, welche Aktion signiert wird. Eine manipulierte Oberflaeche kann A anzeigen und fuer B signieren lassen. Die Nachpruefung zeigt danach, dass B freigegeben wurde.
+3. Es gibt noch keinen Agenten, der selbst Freigaben anfordert, und ausser `Fortsetzen` keine Aktion, die technisch an eine Freigabe gebunden ist. Das ist eine eigene Entscheidung.
+4. Eintraege zwischen zwei Anker-Laeufen kann ein Angreifer noch entfernen.
+
+## 7. Umsetzung (nach Annahme), je Schritt Test zuerst
+1. [ ] Abhaengigkeit pruefen: `ring` offline bauen, `cargo deny`. Scheitert das, hier neu entscheiden.
+2. [ ] Anfrage v2 und `approve` mit Anfrage aus der Kette (B3, B4, B6).
+3. [ ] `approve-passkey` mit Testvektoren aus `webauthn.ts`; Sperre in `audit-append`.
+4. [ ] `verify-approvals`, einschliesslich Faelschungstests (fremder Schluessel, falscher Hash, doppelte Nonce, fehlender Nachweis).
+5. [ ] Plugin ruft `adc-core` auf statt selbst zu schreiben; Fortsetzen erst nach Freigabe (B1, B7); `h6-approve.sh` anpassen.
+6. [ ] Bridge (B5) und Anker-Lauf; `approvers.json` auf dem Host.
+7. [ ] Gemeinsames Deployment, Stichtag setzen, je eine Probe-Freigabe per Token und Passkey (durch Hakan).
+
+## 8. Entscheidungen (Hakan, 2026-11-26: alle wie vorgeschlagen)
+| Nr. | Frage | Entscheidung |
+|---|---|---|
+| E1 | Option A, B oder C? | B |
+| E2 | `ring` als neue Abhaengigkeit, falls Schritt 1 gelingt? | ja |
+| E3 | Darf der Nachweis (Signaturdaten) in der Kette stehen? | ja |
+| E4 | Fortsetzen: Anfrage und Freigabe durch dieselbe Person erlauben (heute faktisch so)? | ja, nur fuer `control:resume`; fuer alle anderen Anfragen bleibt Selbstfreigabe verboten |
+| E5 | Terminal-Token als Notfallweg behalten? | ja |
+| E6 | Option C (getrennte Benutzer) vormerken? | ja, als eigene Entscheidung nach B |

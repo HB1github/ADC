@@ -233,10 +233,13 @@ fn audit_export(args: &[String]) -> ExitCode {
         }
     };
     let mut events = Vec::new();
+    // Waehrend der Pruefung angehaengte Eintraege sind ungeprueft und bleiben aussen vor
+    // (die Kette waechst nur, `entries` ist zugleich die letzte gepruefte Nummer).
+    let verified_up_to = if ok { entries as i64 } else { i64::MAX };
     if let Ok(mut st) = conn.prepare(
-        "SELECT seq, ts, event_type, actor, payload, hash FROM audit ORDER BY seq DESC LIMIT ?1",
+        "SELECT seq, ts, event_type, actor, payload, hash FROM audit WHERE seq <= ?2 ORDER BY seq DESC LIMIT ?1",
     ) {
-        if let Ok(rows) = st.query_map([limit], |r| {
+        if let Ok(rows) = st.query_map([limit, verified_up_to], |r| {
             let payload: String = r.get(4)?;
             Ok(serde_json::json!({
                 "seq": r.get::<_, i64>(0)?, "ts": r.get::<_, i64>(1)?,

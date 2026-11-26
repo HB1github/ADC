@@ -1,6 +1,6 @@
 ---
-name: ADC-Betrieb
-description: ADC-Betrieb und Prüfkette – Rust in der QEMU-VM bauen, lokale CI ausführen, adc-core deployen, Audit-Kette verifizieren, Paperclip-Agenten/Worker/Bridge prüfen. Vor jeder Rust- oder Deploy-Arbeit in diesem Repo laden.
+name: adc-betrieb
+description: ADC in der QEMU-VM bauen und prüfen, lokale CI ausführen, adc-core deployen, die Audit-Kette prüfen oder Paperclip-Agenten, Worker und Bridge betreiben.
 ---
 
 # ADC-Betrieb

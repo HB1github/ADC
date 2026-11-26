@@ -26,6 +26,12 @@ CREATE TRIGGER IF NOT EXISTS audit_no_delete BEFORE DELETE ON audit
 BEGIN SELECT RAISE(ABORT, 'audit log is append-only'); END;
 ";
 
+pub struct NewEntry {
+    pub event_type: String,
+    pub actor: String,
+    pub payload: String,
+}
+
 pub struct AuditLog {
     conn: Connection,
 }
@@ -46,7 +52,25 @@ impl AuditLog {
         actor: &str,
         payload: &str,
     ) -> rusqlite::Result<i64> {
+        self.append_with(signer, |_| {
+            Ok::<_, rusqlite::Error>(NewEntry {
+                event_type: event_type.to_owned(),
+                actor: actor.to_owned(),
+                payload: payload.to_owned(),
+            })
+        })
+    }
+
+    /// Wie `append`, aber `decide` liest die Kette in derselben Schreibtransaktion und bestimmt daraus den
+    /// Eintrag: zwischen Pruefung und Eintrag kann niemand anderes anhaengen. `Err` = kein Eintrag.
+    pub fn append_with<E: From<rusqlite::Error>>(
+        &self,
+        signer: &dyn AuditSigner,
+        decide: impl FnOnce(&Connection) -> Result<NewEntry, E>,
+    ) -> Result<i64, E> {
         let tx = rusqlite::Transaction::new_unchecked(&self.conn, TransactionBehavior::Immediate)?;
+        let entry = decide(&tx)?;
+        let (event_type, actor, payload) = (&entry.event_type, &entry.actor, &entry.payload);
         let last: Option<(i64, String)> = tx
             .query_row(
                 "SELECT seq, hash FROM audit ORDER BY seq DESC LIMIT 1",

@@ -84,8 +84,11 @@ Die vorhandenen Freigaben haben keinen gespeicherten Nachweis und bleiben **nich
 4. Eintraege zwischen zwei Anker-Laeufen kann ein Angreifer noch entfernen.
 
 ## 7. Umsetzung (nach Annahme), je Schritt Test zuerst
+
+> **Nicht einzeln deployen.** Ab Schritt 2 lehnt `adc-core` das `Fortsetzen` im heutigen Plugin ab (keine Anfrage in der Kette, `unknown_request`). `adc-core`, Plugin, Bridge und Anker-Lauf gehen erst mit Schritt 7 gemeinsam in den Betrieb.
+
 1. [x] Abhaengigkeit pruefen (2026-11-26, Wegwerf-Kopie in der VM): `ring` 0.17.14 baut offline als Release; neu im Lockfile fuer Linux sind `ring`, `untrusted`, `getrandom` 0.2 (weitere Eintraege sind Windows-/WASI-Ziele). `cargo deny` offline: `bans`, `licenses`, `sources` und `advisories` ok (Advisory-DB Stand 2026-11-21; RUSTSEC-2025-0009 ist ab 0.17.12 behoben). Ins Repo kommt die Abhaengigkeit erst mit Schritt 3.
-2. [ ] Anfrage v2 und `approve` mit Anfrage aus der Kette (B3, B4, B6).
+2. [x] Anfrage v2 und `approve` mit Anfrage aus der Kette (B3, B4, B6), 2026-11-26. `approve` ignoriert ein uebergebenes `--author`; der Token-Nachweis steht unter `proof`.
 3. [ ] `approve-passkey` mit Testvektoren aus `webauthn.ts`; Sperre in `audit-append`.
 4. [ ] `verify-approvals`, einschliesslich Faelschungstests (fremder Schluessel, falscher Hash, doppelte Nonce, fehlender Nachweis).
 5. [ ] Plugin ruft `adc-core` auf statt selbst zu schreiben; Fortsetzen erst nach Freigabe (B1, B7); `h6-approve.sh` anpassen.

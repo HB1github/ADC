@@ -6,10 +6,10 @@ use std::process::ExitCode;
 
 use adc_core::audit::sign::Ed25519Signer;
 use adc_core::audit::AuditLog;
+use adc_core::hitl::request::{file_request, NewRequest};
 use adc_core::hitl::token::ApprovalToken;
 use adc_core::hitl::{authorize, ApprovalPolicy, ApprovalRequest, HitlError};
 use ed25519_dalek::{SigningKey, VerifyingKey};
-use sha2::Digest;
 use std::io::Read;
 
 const USAGE: &str = "usage:
@@ -28,7 +28,7 @@ const USAGE: &str = "usage:
   adc-core pubkey --key-stdin   (Public Key als Hex zum Seed auf stdin)
   adc-core sign-approval --issue <id> --diff-hash <h> --approver <id> --ttl-secs <n> --key-stdin   (Seed als Hex auf stdin)
   adc-core approve --db <audit.db> --audit-key-file <seed-hex> (--approver-pubkey <hex> | --approver-pubkey-file <p>)
-                   [--approver-id hakan] --issue <id> --diff-hash <h> --author <a> (--token-stdin | --token-file <p>)";
+                   [--approver-id hakan] --issue <id> --diff-hash <h> (--token-stdin | --token-file <p>)   (Anfrage und Autor kommen aus der Kette)";
 
 fn arg(args: &[String], name: &str) -> Option<String> {
     args.iter()
@@ -333,32 +333,37 @@ fn hitl_request(args: &[String]) -> ExitCode {
         return ExitCode::from(2);
     };
     let risk = arg(args, "--risk").unwrap_or_else(|| "medium".into());
-    let canon =
-        serde_json::json!({"id": id, "action": action, "class": class, "tier": tier}).to_string();
-    let diff_hash = format!(
-        "sha256:{}",
-        hex::encode(sha2::Sha256::digest(canon.as_bytes()))
-    );
-    let payload = serde_json::json!({
-        "issue_id": id, "diff_hash": diff_hash, "author": author, "action": action, "class": class,
-        "tier": tier, "policy": policy, "risk": risk, "context_sha256": arg(args, "--context-sha256"),
-    });
-    match AuditLog::open(&PathBuf::from(db)).and_then(|l| {
-        l.append(
-            &Ed25519Signer::new(key),
-            "hitl_request",
-            &author,
-            &payload.to_string(),
-        )
-    }) {
-        Ok(_) => {
+    let context = arg(args, "--context-sha256").unwrap_or_default();
+    let request = NewRequest {
+        id: &id,
+        author: &author,
+        action: &action,
+        class: &class,
+        tier: &tier,
+        policy: &policy,
+        risk: &risk,
+        context_sha256: &context,
+    };
+    let log = match AuditLog::open(&PathBuf::from(db)) {
+        Ok(l) => l,
+        Err(e) => {
+            eprintln!("ERROR: {e}");
+            return ExitCode::from(2);
+        }
+    };
+    match file_request(&log, &Ed25519Signer::new(key), &request) {
+        Ok(diff_hash) => {
             println!(
                 "{}",
                 serde_json::json!({"issue_id": id, "diff_hash": diff_hash})
             );
             ExitCode::SUCCESS
         }
-        Err(e) => {
+        Err(HitlError::Rejected(r)) => {
+            eprintln!("REJECTED: {r}");
+            ExitCode::from(1)
+        }
+        Err(HitlError::Db(e)) => {
             eprintln!("ERROR: {e}");
             ExitCode::from(2)
         }
@@ -456,13 +461,12 @@ fn approve(args: &[String]) -> ExitCode {
     } else {
         arg(args, "--token-file").and_then(|p| std::fs::read_to_string(p).ok())
     };
-    let (Some(db), Some(key), Some(approver_key), Some(issue), Some(hash), Some(author), Some(src)) = (
+    let (Some(db), Some(key), Some(approver_key), Some(issue), Some(hash), Some(src)) = (
         arg(args, "--db"),
         audit_key(args),
         approver_key,
         arg(args, "--issue"),
         arg(args, "--diff-hash"),
-        arg(args, "--author"),
         token_src,
     ) else {
         eprintln!("{USAGE}");
@@ -487,10 +491,8 @@ fn approve(args: &[String]) -> ExitCode {
     let req = ApprovalRequest {
         issue_id: &issue,
         diff_hash: &hash,
-        author: &author,
     };
     match authorize(
-        &db,
         &log,
         &Ed25519Signer::new(key),
         &policy,

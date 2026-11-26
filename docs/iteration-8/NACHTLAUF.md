@@ -412,7 +412,7 @@ FERTIG
   "Zahlen nicht belastbar" -> Internal). VM: `fmt`, `clippy -D warnings`, 35 Klassifizierer-Tests.
   **Runde 28** (Seed 2828, Seal `c5ba271448c33368`, neues Set): **596/600 = 99,3 %**, Gate bestanden,
   0 Unterschreitungen, 0 Secret-Unterschreitungen, Internal 146/150. Loop meldet Stop (zwei Runden
-  ohne Verbesserung gegenueber 600/600) - bei 100 % ist keine Steigerung moeglich, der Pruefstand
+  ohne Verbesserung gegenueber Runde 26) - bei 100 % ist keine Steigerung moeglich, der Pruefstand
   ist ausgereizt; der naechste ehrliche Schritt bleibt ein Set aus freien Texten.
   Werkzeug: `tools/stimme_regression.py` (Vergleich zweier Binaries, nur von der Stimme abhaengige
   Faelle), 3 Tests.

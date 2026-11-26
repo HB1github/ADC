@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 // Direkt aus der Quelle (Node 24 entfernt die Typen selbst), kein Build noetig.
-import { buildInbox } from "../src/inbox.ts";
+import { buildInbox, exportArgs, inboxExportArgs } from "../src/inbox.ts";
 
 let seq = 0;
 const ev = (event_type, payload) => ({ seq: ++seq, ts: seq, event_type, actor: "a", payload });
@@ -24,4 +24,18 @@ test("Entscheidung ueber einen unbekannten Hash schliesst nichts", () => {
 test("Altbestand ohne Diff-Hash wird weiter ueber die ID zugeordnet", () => {
   const inbox = buildInbox([request("sha256:a"), ev("hitl_denied", { issue_id: "X-1" })]);
   assert.deepEqual(open(inbox), []);
+});
+
+test("Posteingang holt alle Freigabe-Eintraege, nicht nur ein Fenster der juengsten", () => {
+  const args = inboxExportArgs({ auditDb: "/db", pubkeyFile: "/pub", anchorsFile: "/anker" });
+  const value = (flag) => args[args.indexOf(flag) + 1];
+  assert.equal(args[0], "audit-export");
+  assert.equal(value("--limit"), "-1");
+  assert.equal(value("--event-prefix"), "hitl_");
+  assert.equal(value("--anchors"), "/anker");
+});
+
+test("ohne Ereignisfilter bleibt der Aufruf wie bisher", () => {
+  const args = exportArgs({ auditDb: "/db", pubkeyFile: "/pub" }, 300);
+  assert.deepEqual(args, ["audit-export", "--db", "/db", "--pubkey-file", "/pub", "--limit", "300"]);
 });

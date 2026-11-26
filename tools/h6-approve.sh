@@ -26,7 +26,7 @@ remote() { ssh -i "$SSH_KEY" -p "$SSH_PORT" "$SSH_TARGET" "$@"; }
 
 echo "[1/5] Anfrage $issue suchen"
 read -r hash author < <(
-  remote "$CORE audit-export --db $DB --pubkey-file ~/adc-wp1b/run/audit.pub --limit 1000" \
+  remote "$CORE audit-export --db $DB --pubkey-file ~/adc-wp1b/run/audit.pub --limit -1 --event-prefix hitl_" \
   | python3 -c '
 import json,sys
 d=json.load(sys.stdin)

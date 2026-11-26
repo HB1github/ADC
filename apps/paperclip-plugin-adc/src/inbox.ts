@@ -23,3 +23,17 @@ export function buildInbox(events: Ev[]) {
   const decided = all.filter((x) => x.status !== "offen").sort((a, b) => (b.decided_ts ?? 0) - (a.decided_ts ?? 0));
   return { pending, decided, attempts: attempts.slice(-20).reverse() };
 }
+
+type ExportCfg = { auditDb?: string; pubkeyFile?: string; anchorsFile?: string };
+
+/** Argumente fuer `adc-core audit-export`; `limit` -1 = alle, `eventPrefix` filtert vor dem Limit. */
+export function exportArgs(cfg: ExportCfg, limit: number, eventPrefix?: string): string[] {
+  if (!cfg.auditDb || !cfg.pubkeyFile) throw new Error("Plugin-Konfiguration: auditDb und pubkeyFile setzen");
+  const args = ["audit-export", "--db", cfg.auditDb, "--pubkey-file", cfg.pubkeyFile, "--limit", String(limit)];
+  if (eventPrefix) args.push("--event-prefix", eventPrefix);
+  if (cfg.anchorsFile) args.push("--anchors", cfg.anchorsFile);
+  return args;
+}
+
+/** Freigaben duerfen nie aus einem Fenster fallen: alle `hitl_*`-Eintraege, egal wie alt. */
+export const inboxExportArgs = (cfg: ExportCfg) => exportArgs(cfg, -1, "hitl_");

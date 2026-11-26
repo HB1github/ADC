@@ -396,3 +396,23 @@ FERTIG
   "freie Texte mit zwei unabhaengigen Labelern" (Holdout 28+). Beleg:
   [AK_O_VOLLE_PIPELINE.md](AK_O_VOLLE_PIPELINE.md); `ci-local.sh` komplett (Rust in der VM + Python)
   gruen.
+- 02:00 **Sensitive-Stimme praezisiert (Praezisionsprobe vorher), Runde 28 gemessen, Loop stoppt.**
+  Ausgangsbefund ueber alle 13 Sets (8400 Faelle, je Stimme einzeln): die Sensitivitaets-Stimme
+  verpasste **589 von 5040 vertraulichen Faellen** (Audit findings, Supplier scorecards,
+  Krankmeldungen) und blockierte 134 unnoetig. Neues Prompt nennt die fehlenden Familien
+  (Pruefberichte/Auditergebnisse, Lieferantenbewertungen/Scorecards, Personalentscheidungen,
+  Krankmeldungen/Gesundheitsdaten) und die Ausnahme fuer Notizen, die Zahlen ausdruecklich als
+  offen/unbelastbar kennzeichnen. Probe alt/neu: **Treffer 4451 -> 4754 (+303), verpasst 589 -> 286,
+  falsche Blockaden 134 -> 129**, keine Verschlechterung bei Public.
+  Regressionsprobe **altes gegen neues Binary** im echten `classify`-Pfad ueber die 4992 Faelle der
+  Regelstufe <= Internal (2012 davon von der Stimme abhaengig): **2 Endklassen geaendert, beide auf
+  das Soll** (`h14-047` Internal, `h14-238` Public), **0 Rueckstufungen unter das Soll**.
+  Deployt `00302c58c96d5ef0` (Backup, `verify` OK 60184, Broker neu; Live-Gegenprobe
+  Audit finding -> Confidential, Bundesanzeiger -> Public, Krankmeldung -> Restricted, Entwurf mit
+  "Zahlen nicht belastbar" -> Internal). VM: `fmt`, `clippy -D warnings`, 35 Klassifizierer-Tests.
+  **Runde 28** (Seed 2828, Seal `c5ba271448c33368`, neues Set): **596/600 = 99,3 %**, Gate bestanden,
+  0 Unterschreitungen, 0 Secret-Unterschreitungen, Internal 146/150. Loop meldet Stop (zwei Runden
+  ohne Verbesserung gegenueber 600/600) - bei 100 % ist keine Steigerung moeglich, der Pruefstand
+  ist ausgereizt; der naechste ehrliche Schritt bleibt ein Set aus freien Texten.
+  Werkzeug: `tools/stimme_regression.py` (Vergleich zweier Binaries, nur von der Stimme abhaengige
+  Faelle), 3 Tests.

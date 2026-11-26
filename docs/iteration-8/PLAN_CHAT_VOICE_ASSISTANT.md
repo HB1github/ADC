@@ -261,4 +261,5 @@ der VM, das Transkript geht als Text durch **dieselbe** Aktion `chat` (Rollen, K
 unveraendert). `voice-say` liest auf Wunsch vor und meldet `blocked`, wenn die Redaktion gesperrt hat.
 Belegt per Plugin-API (harmlos, Secret gesperrt, echtes WAV, kaputtes Audio, 9-MB-Grenze), Seite 200,
 Health ready. Offen: Mikrofon-Test im Browser (nicht automatisiert) und die Abnahme "30 gesprochene
-Aufgaben".
+Aufgaben" - Ablauf und Bewertung vorbereitet in [ABNAHME_SPRACHE.md](ABNAHME_SPRACHE.md)
+(`tools/voice_abnahme.py liste|auswerten`, Schwelle 0 Secrets, >= 24/30 richtig, WER <= 12 %).

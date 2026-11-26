@@ -59,7 +59,9 @@ in diesem Schritt gelöst.
 
 1. **Roundtrip, nicht Mikrofon.** Gemessen wurde Piper-Stimme → Whisper. Das prüft die Kette, aber
    nicht Raumhall, Mikrofonqualität, Nuscheln oder Dialekt. Die Abnahme aus dem Plan („30 gesprochene
-   Aufgaben") ist damit **nicht** erfüllt.
+   Aufgaben") ist damit **nicht** erfüllt. Dafür ist der Ablauf vorbereitet:
+   [ABNAHME_SPRACHE.md](ABNAHME_SPRACHE.md) (30 Sätze, Bewertung, Grenzwerte,
+   `tools/voice_abnahme.py`) - 15 Minuten mit Mikrofon.
 2. Die Sätze sind Vorlagen mit Fachbegriffen, keine freie Rede. 7,0 % ist eine Untergrenze für
    sauberes Audio, keine Erwartung für echte Nutzung.
 3. Kein Streaming, kein Barge-in, keine Sprechertrennung — laut ADR-0034 P3, nicht Teil von P1.

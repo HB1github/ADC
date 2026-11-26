@@ -416,3 +416,11 @@ FERTIG
   ist ausgereizt; der naechste ehrliche Schritt bleibt ein Set aus freien Texten.
   Werkzeug: `tools/stimme_regression.py` (Vergleich zweier Binaries, nur von der Stimme abhaengige
   Faelle), 3 Tests.
+- 02:55 **Sprach-Abnahme vorbereitet (der letzte Punkt, der auf Hakan wartet).** Bisher stand nur
+  "30 gesprochene Aufgaben offen, braucht Mikrofon". Jetzt gibt es den Ablauf:
+  `tools/voice_abnahme.py liste` gibt **30 Aufgaben in 6 Gruppen** aus (kurz, zahlen, meta, geheim,
+  wissen, frei), `auswerten ergebnis.jsonl` rechnet WER, Aufgabenerfolg und vorgelesene Secrets und
+  entscheidet mit **vorab festgelegten** Schwellen (genau 30 Aufgaben, 0 Secrets, >= 24 richtig,
+  WER <= 12 %). Dazu `docs/iteration-8/ABNAHME_SPRACHE.md` mit Vorbereitung, Bewertung und
+  Fehlerzuordnung je Gruppe (Sicherheitsluecke vs. Erkennung vs. Antwortpfad). Aufwand rund
+  15 Minuten, 5 Tests fuer die Auswertung.

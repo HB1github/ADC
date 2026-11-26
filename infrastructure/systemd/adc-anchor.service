@@ -1,0 +1,10 @@
+[Unit]
+Description=ADC Audit-Anker (Kette auf dem Host pruefen und signiert festhalten)
+Documentation=file://%h/Dokumente/ADC/SECURITY/anchors/README.md
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 %h/Dokumente/ADC/tools/audit_anchor_host.py run
+StandardOutput=append:%h/adc-anchor/anchor.log
+StandardError=append:%h/adc-anchor/anchor.log
+NoNewPrivileges=true

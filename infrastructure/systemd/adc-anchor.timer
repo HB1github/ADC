@@ -1,0 +1,11 @@
+[Unit]
+Description=ADC Audit-Anker stuendlich
+
+[Timer]
+OnStartupSec=5min
+OnCalendar=hourly
+Persistent=true
+RandomizedDelaySec=2min
+
+[Install]
+WantedBy=timers.target

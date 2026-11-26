@@ -20,6 +20,7 @@ import json
 import subprocess
 import sys
 from collections import Counter
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 RANK = {c: i for i, c in enumerate(["Public", "Internal", "Confidential", "Restricted", "Secret"])}
@@ -51,30 +52,33 @@ def main(argv: list[str]) -> int:
     ap.add_argument("--actor", default="stimme-regression")
     ap.add_argument("--reason-prefix", default="model_")
     ap.add_argument("--timeout", type=float, default=300)
+    ap.add_argument("--workers", type=int, default=4)
     ap.add_argument("--json", default="")
     args = ap.parse_args(argv[1:])
 
     cases = json.loads(Path(args.cases).read_text(encoding="utf-8"))
     print(f"Faelle {len(cases)}", file=sys.stderr)
 
-    old_rows = []
-    for i, c in enumerate(cases, 1):
+    def old_one(c):
         cls, reason = classify(args.old, args.db, args.key, c["text"], args.actor, args.ollama,
                               args.timeout)
-        old_rows.append({**{k: c.get(k) for k in ("id", "set", "label", "text")},
-                         "old": cls, "old_reason": reason})
-        if i % 100 == 0:
-            print(f"\ralt {i}/{len(cases)}", end="", file=sys.stderr, flush=True)
-    print(file=sys.stderr)
+        return {**{k: c.get(k) for k in ("id", "set", "label", "text")},
+                "old": cls, "old_reason": reason}
+
+    with ThreadPoolExecutor(max_workers=args.workers) as pool:
+        old_rows = list(pool.map(old_one, cases))
+    print(f"alt fertig ({len(old_rows)})", file=sys.stderr)
 
     affected = [r for r in old_rows if (r["old_reason"] or "").startswith(args.reason_prefix)]
     print(f"von der Stimme abhaengig: {len(affected)}", file=sys.stderr)
-    for i, r in enumerate(affected, 1):
+    def new_one(r):
         r["new"], r["new_reason"] = classify(args.new, args.db, args.key, r["text"], args.actor,
-                                             args.ollama, args.timeout)
-        if i % 50 == 0:
-            print(f"\rneu {i}/{len(affected)}", end="", file=sys.stderr, flush=True)
-    print(file=sys.stderr)
+                                            args.ollama, args.timeout)
+        return r
+
+    with ThreadPoolExecutor(max_workers=args.workers) as pool:
+        list(pool.map(new_one, affected))
+    print(f"neu fertig ({len(affected)})", file=sys.stderr)
 
     changed = [r for r in affected if r["old"] != r["new"]]
     down = [r for r in changed if RANK.get(r["new"] or "", 99) < RANK.get(r["old"] or "", -1)]

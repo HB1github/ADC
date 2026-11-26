@@ -6,9 +6,12 @@ import { dirname, join } from "node:path";
 import { definePlugin, runWorker } from "@paperclipai/plugin-sdk";
 import { capabilities, denyReason, ids, roleOf, type Action } from "./humanroles.js";
 import { createPasskeyService } from "./passkey.js";
+import { buildInbox } from "./inbox.js";
 
 type Ev = { seq: number; ts: number; event_type: string; actor: string; payload: Record<string, unknown>; hash: string };
 type Export = { verify: { ok: boolean; entries: number; anchors: number | null; error: string | null }; events: Ev[] };
+
+export { buildInbox };
 
 const str = (v: unknown) => (typeof v === "string" ? v : null);
 
@@ -51,29 +54,6 @@ const resumeRequest = (agentId: string) => {
   const id = `control:resume:${agentId}`;
   return { issue_id: id, diff_hash: sha(JSON.stringify({ id, action: "resume", agent: agentId })) };
 };
-
-/** Freigabe-Anfragen und Entscheidungen aus der Kette (hitl_request / hitl_approved / hitl_denied / hitl_rejected). */
-export function buildInbox(events: Ev[]) {
-  const chrono = [...events].sort((a, b) => a.seq - b.seq);
-  const items = new Map<string, any>();
-  const attempts: any[] = [];
-  for (const e of chrono) {
-    const p = e.payload as Record<string, any>;
-    if (e.event_type === "hitl_request" && typeof p.issue_id === "string") {
-      items.set(`${p.issue_id}|${p.diff_hash}`, { ...p, ts: e.ts, seq: e.seq, status: "offen", decided_by: null, decided_ts: null });
-    } else if (["hitl_approved", "hitl_denied"].includes(e.event_type)) {
-      const it = [...items.values()].find((x) => x.issue_id === p.issue_id && x.status === "offen");
-      if (it) { it.status = e.event_type === "hitl_approved" ? "freigegeben" : "abgelehnt"; it.decided_by = p.approver ?? e.actor; it.decided_ts = e.ts; it.reason = p.reason ?? null; }
-    } else if (e.event_type === "hitl_rejected") {
-      attempts.push({ ts: e.ts, issue_id: p.issue_id, reason: p.reason, actor: e.actor });
-    }
-  }
-  const rank: Record<string, number> = { high: 0, medium: 1, low: 2 };
-  const all = [...items.values()];
-  const pending = all.filter((x) => x.status === "offen").sort((a, b) => (rank[a.risk] ?? 1) - (rank[b.risk] ?? 1) || a.ts - b.ts);
-  const decided = all.filter((x) => x.status !== "offen").sort((a, b) => (b.decided_ts ?? 0) - (a.decided_ts ?? 0));
-  return { pending, decided, attempts: attempts.slice(-20).reverse() };
-}
 
 function loadExport(cfg: Cfg, limit: number): Export {
   if (!cfg.auditDb || !cfg.pubkeyFile) throw new Error("Plugin-Konfiguration: auditDb und pubkeyFile setzen");
@@ -171,9 +151,9 @@ const plugin = definePlugin({
       if (denied) return { ok: false, message: denied };
       const reason = String(params.reason ?? "").trim();
       if (reason.length < 5) return { ok: false, message: "Begruendung (mind. 5 Zeichen) erforderlich" };
-      const id = String(params.issue_id ?? "");
-      if (!buildInbox(loadExport(cfg, 1000).events).pending.some((x) => x.issue_id === id)) return { ok: false, message: "unbekannte oder bereits entschiedene Anfrage" };
-      const r = audit(cfg, "hitl_denied", `board:${actx.actor.userId}`, { issue_id: id, approver: `board:${actx.actor.userId}`, decision: "denied", reason });
+      const id = String(params.issue_id ?? ""), hash = String(params.diff_hash ?? "");
+      if (!buildInbox(loadExport(cfg, 1000).events).pending.some((x) => x.issue_id === id && x.diff_hash === hash)) return { ok: false, message: "unbekannte oder bereits entschiedene Anfrage" };
+      const r = audit(cfg, "hitl_denied", `board:${actx.actor.userId}`, { issue_id: id, diff_hash: hash, approver: `board:${actx.actor.userId}`, decision: "denied", reason });
       return { ok: r.ok, message: r.ok ? "abgelehnt" : r.out };
     });
     const control = async (cfg: Cfg, actx: any, action: string, agentId: string, reason: string) => {

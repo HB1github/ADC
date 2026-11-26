@@ -1,0 +1,25 @@
+type Ev = { seq: number; ts: number; event_type: string; actor: string; payload: Record<string, unknown> };
+
+/** Freigabe-Anfragen und Entscheidungen aus der Kette (hitl_request / hitl_approved / hitl_denied / hitl_rejected). */
+export function buildInbox(events: Ev[]) {
+  const chrono = [...events].sort((a, b) => a.seq - b.seq);
+  const items = new Map<string, any>();
+  const attempts: any[] = [];
+  for (const e of chrono) {
+    const p = e.payload as Record<string, any>;
+    if (e.event_type === "hitl_request" && typeof p.issue_id === "string") {
+      items.set(`${p.issue_id}|${p.diff_hash}`, { ...p, ts: e.ts, seq: e.seq, status: "offen", decided_by: null, decided_ts: null });
+    } else if (["hitl_approved", "hitl_denied"].includes(e.event_type)) {
+      // Ohne diff_hash (Ablehnungen im Altbestand) bleibt nur die ID.
+      const it = [...items.values()].find((x) => x.issue_id === p.issue_id && (p.diff_hash == null || x.diff_hash === p.diff_hash) && x.status === "offen");
+      if (it) { it.status = e.event_type === "hitl_approved" ? "freigegeben" : "abgelehnt"; it.decided_by = p.approver ?? e.actor; it.decided_ts = e.ts; it.reason = p.reason ?? null; }
+    } else if (e.event_type === "hitl_rejected") {
+      attempts.push({ ts: e.ts, issue_id: p.issue_id, reason: p.reason, actor: e.actor });
+    }
+  }
+  const rank: Record<string, number> = { high: 0, medium: 1, low: 2 };
+  const all = [...items.values()];
+  const pending = all.filter((x) => x.status === "offen").sort((a, b) => (rank[a.risk] ?? 1) - (rank[b.risk] ?? 1) || a.ts - b.ts);
+  const decided = all.filter((x) => x.status !== "offen").sort((a, b) => (b.decided_ts ?? 0) - (a.decided_ts ?? 0));
+  return { pending, decided, attempts: attempts.slice(-20).reverse() };
+}

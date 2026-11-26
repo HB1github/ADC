@@ -241,7 +241,7 @@ export function DecisionCard({ it, caps, done, initialMode }: { it: Item; caps: 
   const submit = async () => {
     const r = (mode === "approve"
       ? await approve({ issue_id: it.issue_id, diff_hash: it.diff_hash, token: text })
-      : await deny({ issue_id: it.issue_id, reason: text })) as Res;
+      : await deny({ issue_id: it.issue_id, diff_hash: it.diff_hash, reason: text })) as Res;
     setMsg(r.ok ? "OK: " + (r.message || "gespeichert") : fail(r.message));
     if (r.ok) { setMode("none"); setText(""); done(); }
   };

@@ -373,7 +373,7 @@ FERTIG
   Secret 90/90; 0 Unterschreitungen, obere 95-%-Schranke 0,83. Damit ist die Promptverschaerfung
   aus 23:50 auch auf frischen Vorlagen belegt und nicht nur auf den 13 bekannten Sets.
   Set ist verbraucht (kein zweiter Lauf); naechste Messung braucht Runde 28.
-- 01:15 **Streitfall-Analyse der vollen Pipeline (kein Holdout).** `tools/streit_analyse.py` schickt die
+- 01:05 **Streitfall-Analyse der vollen Pipeline (kein Holdout).** `tools/streit_analyse.py` schickt die
   112 Faelle aus `h14-streit.md` (zwei Labeler uneinig, deshalb nicht im Holdout) durch den echten
   `classify`-Pfad (Regeln + Probes + Modell + Audit). Ergebnis: **111 zwischen den beiden Labels,
   1 ueber beiden, 0 unter beiden, 0 Fehler**. Der einzige Ausreisser ist `h14-537` (Pentest-Befund,
@@ -381,13 +381,13 @@ FERTIG
   Fall, den die Promptverschaerfung von 23:50 behebt (jetzt Restricted). Sicherheitsrelevant ist nur
   "unter beiden", und das kommt nicht vor: der Klassifizierer stuft bei Streitfaellen nie unter das
   niedrigere Label.
-- 01:20 **Erklaerungsseiten (de/en/tr) auf den Stand gebracht.** Alle drei nannten `qwen3.5:9b` als
+- 01:10 **Erklaerungsseiten (de/en/tr) auf den Stand gebracht.** Alle drei nannten `qwen3.5:9b` als
   Standard (ist seit ADR-0031 `gemma4:e4b`), beschrieben Iteration 7 als laufend und listeten als
   offen "zweites Konto zum Testen der Rollen" (seit 22.11. erledigt). Jetzt: Rollenmodelle wie in
   ADR-0031, GPU-Satz (Ollama auf dem Host, 100 % GPU, ~180 tok/s), Klassifizierer-Stand
   (13 versiegelte Sets, zuletzt 600/600, falsche Secret-Warnungen 41 -> 0), Iteration 8 mit
   Assistent/Sprache/Klassifizierer-Haertung, offene Punkte aktuell.
-- 02:05 **AK-O-Restpunkt geschlossen, ohne neue Messung.** Der offene Punkt "Holdout gegen die volle
+- 01:35 **AK-O-Restpunkt geschlossen, ohne neue Messung.** Der offene Punkt "Holdout gegen die volle
   Pipeline" ist mit den Runden 18-27 bereits erfuellt: `tools/rsi_loop.py --round` ruft
   `holdout_pipeline.py` im Standardmodus gegen das deployte VM-Binary auf - also Regelstufe, Secret-
   und Sensitivitaets-Stimme, Modell-Klassenstimme, Audit, mit dem Gate. 10 Runden, 6000 Faelle,

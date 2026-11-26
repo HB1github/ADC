@@ -37,8 +37,10 @@ CLASSIFY_RS = ROOT / "services/adc-core/src/router/classify.rs"
 
 PROBES = {
     "secret": {"const": "SECRET_PROBE", "key": "secret", "treffer_labels": {"Secret"}},
+    # Secret zaehlt hier mit: ein Geheimnis ist erst recht vertraulich (die Stimme hebt nur an,
+    # Secret-Faelle erreichen sie im Betrieb aber nie - Regel/Secret-Stimme sind vorher dran).
     "sensitive": {"const": "SENSITIVE_PROBE", "key": "sensitive",
-                  "treffer_labels": {"Confidential", "Restricted"}},
+                  "treffer_labels": {"Confidential", "Restricted", "Secret"}},
 }
 
 
@@ -82,7 +84,7 @@ def load_cases(pattern: str) -> list[dict]:
 
 
 def stats(rows: list[dict], prompt: str, url: str, model: str, workers: int,
-          probe: str = "secret") -> dict:
+          probe: str = "secret", dump: str = "") -> dict:
     treffer_labels = PROBES[probe]["treffer_labels"]
 
     def one(r):
@@ -106,6 +108,12 @@ def stats(rows: list[dict], prompt: str, url: str, model: str, workers: int,
         s["falsch"] += int(key == "falsch")
     out["sekunden"] = round(time.perf_counter() - t0, 1)
     out["pro_set"] = per_set
+    if dump:
+        # Einzelfaelle fuer die Fehleranalyse; enthaelt Testtexte, bleibt deshalb ausserhalb von Git.
+        Path(dump).write_text(json.dumps(
+            [{"id": r.get("id"), "set": r.get("set"), "label": r.get("label"),
+              "answer": a, "text": r.get("text")} for r, a in zip(rows, answers)],
+            ensure_ascii=False, indent=1))
     return out
 
 
@@ -124,6 +132,7 @@ def main(argv: list[str]) -> int:
     ap.add_argument("--prompt-file", default="", help="neues Prompt; leer = nur alt messen")
     ap.add_argument("--only-secret-labels", action="store_true")
     ap.add_argument("--skip-alt", action="store_true", help="nur das neue Prompt messen (alt liegt vor)")
+    ap.add_argument("--dump", default="", help="Einzelfaelle mit Antwort nach JSON (Fehleranalyse)")
     ap.add_argument("--json", default="")
     args = ap.parse_args(argv[1:])
 
@@ -133,11 +142,13 @@ def main(argv: list[str]) -> int:
     old = current_prompt(args.probe)
     res: dict[str, dict] = {}
     if not args.skip_alt:
-        res["alt"] = stats(rows, old, args.url, args.model, args.workers, args.probe)
+        res["alt"] = stats(rows, old, args.url, args.model, args.workers, args.probe,
+                           args.dump)
         print(line("alt", res["alt"]))
     if args.prompt_file:
         new = Path(args.prompt_file).read_text(encoding="utf-8").strip()
-        res["neu"] = stats(rows, new, args.url, args.model, args.workers, args.probe)
+        res["neu"] = stats(rows, new, args.url, args.model, args.workers, args.probe,
+                           args.dump)
         print(line("neu", res["neu"]))
     soll = PROBES[args.probe]["treffer_labels"]
     soll_total = sum(1 for r in rows if r["label"] in soll)

@@ -53,9 +53,11 @@ def test_sensitive_probe_sieht_vertrauliche_labels_als_soll_true(tmp_path, monke
         {"id": "1", "text": "c", "label": "Confidential", "set": "h14"},
         {"id": "2", "text": "r", "label": "Restricted", "set": "h14"},
         {"id": "3", "text": "i", "label": "Internal", "set": "h14"},
+        {"id": "4", "text": "s", "label": "Secret", "set": "h14"},
     ]
-    answers = {"c": True, "r": False, "i": True}
+    answers = {"c": True, "r": False, "i": True, "s": True}
     monkeypatch.setattr(sp, "ask", lambda prompt, text, url, model, key="secret": answers[text])
     st = sp.stats(rows, sp.current_prompt("sensitive"), "http://example.invalid", "m", 1,
                   probe="sensitive")
-    assert (st["treffer"], st["verpasst"], st["falsch"]) == (1, 1, 1)
+    # Secret zaehlt als vertraulich: ein Geheimnis ist erst recht nicht zur Weitergabe bestimmt.
+    assert (st["treffer"], st["verpasst"], st["falsch"]) == (2, 1, 1)

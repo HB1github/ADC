@@ -1,5 +1,7 @@
+pub mod passkey;
 pub mod request;
 pub mod token;
+pub mod verify;
 
 use crate::audit::sign::{AuditSigner, Ed25519Verifier};
 use crate::audit::{AuditLog, NewEntry};
@@ -69,14 +71,23 @@ fn check(
     Ok(())
 }
 
+/// Was ein Freigabeweg nach seiner eigenen Pruefung behauptet.
+struct Claim<'a> {
+    approver: &'a str,
+    method: &'static str,
+    nonce: &'a str,
+    proof: Value,
+}
+
 /// Pruefungen, die den Stand der Kette brauchen; liefert den Autor aus der Anfrage.
 fn check_against_chain<'a>(
     history: &'a [(String, Value)],
     req: &ApprovalRequest,
-    t: &ApprovalToken,
+    claim: &Claim,
 ) -> Result<&'a str, &'static str> {
     let used = history.iter().any(|(event, p)| {
-        event == "hitl_approved" && (p["proof"]["nonce"] == *t.nonce || p["nonce"] == *t.nonce)
+        event == "hitl_approved"
+            && (p["proof"]["nonce"] == claim.nonce || p["nonce"] == claim.nonce)
     });
     if used {
         return Err("replay");
@@ -87,15 +98,55 @@ fn check_against_chain<'a>(
         request::State::Open(p) => p,
     };
     let author = request::checked_author(stored, req.diff_hash)?;
-    if t.approver.starts_with("agent:") || t.approver == author {
+    // ADR-0035 E4: nur das Fortsetzen darf selbst angefragt und freigegeben werden.
+    let own_resume = req.issue_id.starts_with("control:resume:");
+    if claim.approver.starts_with("agent:") || (claim.approver == author && !own_resume) {
         return Err("self_approval");
     }
     Ok(author)
 }
 
-/// Prueft Token und Anfrage fail-closed und schreibt je Entscheidung einen signierten Audit-Eintrag
-/// (`hitl_approved` mit Nachweis / `hitl_rejected`). Anfrage, Autor und benutzte Nonces kommen aus der
-/// Kette, in derselben Schreibtransaktion wie der neue Eintrag. Audit-Fehler = Ablehnung.
+/// Schreibt je Entscheidung einen signierten Audit-Eintrag (`hitl_approved` mit Nachweis /
+/// `hitl_rejected`). Anfrage, Autor und benutzte Nonces kommen aus der Kette, in derselben
+/// Schreibtransaktion wie der neue Eintrag. Audit-Fehler = Ablehnung.
+fn decide(
+    log: &AuditLog,
+    signer: &dyn AuditSigner,
+    req: &ApprovalRequest,
+    claim: Claim,
+    mut verdict: Result<(), &'static str>,
+) -> Result<(), HitlError> {
+    log.append_with(signer, |conn| {
+        let history = request::history(conn)?;
+        let mut author = None;
+        if verdict.is_ok() {
+            match check_against_chain(&history, req, &claim) {
+                Ok(a) => author = Some(a.to_owned()),
+                Err(reason) => verdict = Err(reason),
+            }
+        }
+        let payload = match &author {
+            Some(author) => json!({
+                "v": 2, "issue_id": req.issue_id, "diff_hash": req.diff_hash, "author": author,
+                "approver": claim.approver, "method": claim.method, "proof": claim.proof,
+                "decision": "approved", "reason": null, "transition": "Awaiting HITL -> Approved",
+            }),
+            None => json!({
+                "v": 2, "issue_id": req.issue_id, "diff_hash": req.diff_hash,
+                "approver": claim.approver, "method": claim.method,
+                "decision": "rejected", "reason": verdict.err(), "transition": "Awaiting HITL -> Approved",
+            }),
+        };
+        Ok::<_, rusqlite::Error>(NewEntry {
+            event_type: if author.is_some() { "hitl_approved" } else { "hitl_rejected" }.into(),
+            actor: claim.approver.to_owned(),
+            payload: payload.to_string(),
+        })
+    })?;
+    verdict.map_err(HitlError::Rejected)
+}
+
+/// Token-Weg: prueft das Token fail-closed; Anfrage und Kette prueft `decide`.
 pub fn authorize(
     log: &AuditLog,
     signer: &dyn AuditSigner,
@@ -104,34 +155,12 @@ pub fn authorize(
     token: &ApprovalToken,
     now: u64,
 ) -> Result<(), HitlError> {
-    let mut verdict = check(policy, req, token, now);
-    log.append_with(signer, |conn| {
-        let history = request::history(conn)?;
-        let mut author = None;
-        if verdict.is_ok() {
-            match check_against_chain(&history, req, token) {
-                Ok(a) => author = Some(a.to_owned()),
-                Err(reason) => verdict = Err(reason),
-            }
-        }
-        let payload = match &author {
-            Some(author) => json!({
-                "v": 2, "issue_id": req.issue_id, "diff_hash": req.diff_hash, "author": author,
-                "approver": token.approver, "method": "token",
-                "proof": serde_json::from_str::<Value>(&token.to_json()).unwrap_or(Value::Null),
-                "decision": "approved", "reason": null, "transition": "Awaiting HITL -> Approved",
-            }),
-            None => json!({
-                "v": 2, "issue_id": req.issue_id, "diff_hash": req.diff_hash,
-                "approver": token.approver, "method": "token",
-                "decision": "rejected", "reason": verdict.err(), "transition": "Awaiting HITL -> Approved",
-            }),
-        };
-        Ok::<_, rusqlite::Error>(NewEntry {
-            event_type: if author.is_some() { "hitl_approved" } else { "hitl_rejected" }.into(),
-            actor: token.approver.clone(),
-            payload: payload.to_string(),
-        })
-    })?;
-    verdict.map_err(HitlError::Rejected)
+    let claim = Claim {
+        approver: &token.approver,
+        method: "token",
+        nonce: &token.nonce,
+        proof: serde_json::from_str(&token.to_json()).unwrap_or(Value::Null),
+    };
+    let verdict = check(policy, req, token, now);
+    decide(log, signer, req, claim, verdict)
 }

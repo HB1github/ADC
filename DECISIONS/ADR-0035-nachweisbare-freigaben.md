@@ -89,8 +89,8 @@ Die vorhandenen Freigaben haben keinen gespeicherten Nachweis und bleiben **nich
 
 1. [x] Abhaengigkeit pruefen (2026-11-26, Wegwerf-Kopie in der VM): `ring` 0.17.14 baut offline als Release; neu im Lockfile fuer Linux sind `ring`, `untrusted`, `getrandom` 0.2 (weitere Eintraege sind Windows-/WASI-Ziele). `cargo deny` offline: `bans`, `licenses`, `sources` und `advisories` ok (Advisory-DB Stand 2026-11-21; RUSTSEC-2025-0009 ist ab 0.17.12 behoben). Ins Repo kommt die Abhaengigkeit erst mit Schritt 3.
 2. [x] Anfrage v2 und `approve` mit Anfrage aus der Kette (B3, B4, B6), 2026-11-26. `approve` ignoriert ein uebergebenes `--author`; der Token-Nachweis steht unter `proof`.
-3. [ ] `approve-passkey` mit Testvektoren aus `webauthn.ts`; Sperre in `audit-append`.
-4. [ ] `verify-approvals`, einschliesslich Faelschungstests (fremder Schluessel, falscher Hash, doppelte Nonce, fehlender Nachweis).
+3. [x] `approve-passkey` mit Testvektoren aus `webauthn.ts`; Sperre in `audit-append`, 2026-11-26. Der Freigeber folgt aus der `credential_id` in `approvers.json` (`{rp_id, origin, approvers: {<name>: {passkeys: [{credential_id, spki}]}}}`); E4 gilt in der gemeinsamen Kettenpruefung. Den Zaehler `signCount` prueft nur das Plugin, gegen Wiederverwendung wirkt die Nonce.
+4. [x] `verify-approvals`, einschliesslich Faelschungstests (fremder Schluessel, falscher Hash, doppelte Nonce, fehlender Nachweis), 2026-11-26. `approvers.json` traegt je Freigeber zusaetzlich `ed25519` (Hex). Ausgabe `{ok, error, checked, approved, violations}`, Exit 1 bei Verstoss, `--from` ist Pflicht. Eine `hitl_denied` nach der Freigabe derselben Anfrage gilt als Verstoss (`conflicting_decision`); beim Ablauf gelten 60 s Spielraum zum Zeitstempel.
 5. [ ] Plugin ruft `adc-core` auf statt selbst zu schreiben; Fortsetzen erst nach Freigabe (B1, B7); `h6-approve.sh` anpassen.
 6. [ ] Bridge (B5) und Anker-Lauf; `approvers.json` auf dem Host.
 7. [ ] Gemeinsames Deployment, Stichtag setzen, je eine Probe-Freigabe per Token und Passkey (durch Hakan).

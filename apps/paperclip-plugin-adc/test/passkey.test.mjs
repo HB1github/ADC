@@ -53,7 +53,7 @@ test("Freigabe mit gueltiger Assertion; Challenge nur einmal verwendbar", async 
   const { svc, dev } = await setup();
   const { c, ch } = await ask(svc);
   const r = await svc.consume({ nonce: c.nonce, credentialId: dev.credentialId, assertion: dev.get(ch) });
-  assert.deepEqual(r, { ok: true, issue_id: "req-A", diff_hash: "sha256:aa" });
+  assert.deepEqual(r, { ok: true, issue_id: "req-A", diff_hash: "sha256:aa", expires: c.expires });
   assert.equal((await svc.consume({ nonce: c.nonce, credentialId: dev.credentialId, assertion: dev.get(ch, 2) })).reason, "replay");
 });
 test("abgelaufene Challenge abgelehnt", async () => {

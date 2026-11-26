@@ -139,6 +139,11 @@ const HINTS: [string, string][] = [
   ["wrong_approver", "Der Token wurde fuer eine andere Person ausgestellt (--approver)."],
   ["self_approval", "Selbstfreigabe ist nicht erlaubt."],
   ["approver_key_is_agent_key", "Dieser Schluessel gehoert einem Agenten/Dienst und darf nicht freigeben."],
+  ["wrong_credential", "Dieser Passkey ist nicht als Freigeber hinterlegt (approvers.json, Admin fragen)."],
+  ["unknown_request", "Zu dieser Freigabe gibt es keine Anfrage in der Kette. Bitte den Dialog neu oeffnen."],
+  ["already_decided", "Diese Anfrage ist schon entschieden. Bitte den Dialog neu oeffnen."],
+  ["resume_only_via_agents", "Fortsetzen wird auf der Seite ADC Agenten bzw. ADC Steuerung freigegeben, nicht hier."],
+  ["resume_request_mismatch", "Die Anfrage gehoert zu einem anderen Agenten. Bitte den Dialog neu oeffnen."],
   ["replay", "Dieser Token wurde schon benutzt. Erzeuge einen neuen."],
   ["not_a_board_user", "Nur angemeldete Board-Nutzer duerfen das."],
   ["user_not_allowed", "Dein Konto ist nicht freigeschaltet (Plugin-Konfiguration allowedUserIds, Admin fragen)."],
@@ -315,8 +320,22 @@ export function AdcDecisionsPage() {
 }
 
 type LastRun = { ts: number; status: string; data_class: string | null; tier: string | null; model: string | null };
-type Ag = { id: string; name: string; status: string; issue_id: string; diff_hash: string; runs_24h?: number; failed_24h?: number; last_run?: LastRun | null };
+type Ag = { id: string; name: string; status: string; runs_24h?: number; failed_24h?: number; last_run?: LastRun | null };
 type Ctl = { caps: Caps; agents: Ag[]; actions: { ts: number; actor: string; payload: Record<string, any> }[]; canWrite: boolean };
+
+type ResumeRq = { issue_id: string; diff_hash: string };
+/** Fortsetzen braucht eine Anfrage in der Kette; sie entsteht beim Oeffnen des Dialogs. */
+function useResumeRequest(agentId: string, onError: (msg: string) => void) {
+  const file = usePluginAction("resume-request");
+  const [rq, setRq] = useState<ResumeRq | null>(null);
+  const start = async () => {
+    setRq(null);
+    const r = (await file({ agentId })) as Res & ResumeRq;
+    if (r.ok) setRq({ issue_id: r.issue_id, diff_hash: r.diff_hash });
+    else onError(fail(r.message));
+  };
+  return { rq, start };
+}
 
 function AgentRow({ a, caps, done }: { a: Ag; caps: Caps; done: () => void }) {
   const pause = usePluginAction("agent-pause");
@@ -325,8 +344,9 @@ function AgentRow({ a, caps, done }: { a: Ag; caps: Caps; done: () => void }) {
   const [reason, setReason] = useState("");
   const [token, setToken] = useState("");
   const [msg, setMsg] = useState<string | null>(null);
+  const { rq, start } = useResumeRequest(a.id, setMsg);
   const go = async () => {
-    const r = (open === "pause" ? await pause({ agentId: a.id, reason }) : await resume({ agentId: a.id, reason, token })) as Res;
+    const r = (open === "pause" ? await pause({ agentId: a.id, reason }) : await resume({ agentId: a.id, reason, token, ...rq })) as Res;
     setMsg(r.ok ? "OK: " + r.message : fail(r.message));
     if (r.ok) { setOpen("none"); setReason(""); setToken(""); done(); }
   };
@@ -336,7 +356,7 @@ function AgentRow({ a, caps, done }: { a: Ag; caps: Caps; done: () => void }) {
         <Td>{a.name}</Td><Td>{a.status}</Td>
         <Td>
           {a.status !== "paused" && caps.pause && <button className={btn} onClick={() => setOpen("pause")}>Pausieren ...</button>}
-          {a.status === "paused" && caps.resume && <button className={btn} onClick={() => setOpen("resume")}>Fortsetzen ...</button>}
+          {a.status === "paused" && caps.resume && <button className={btn} onClick={() => { setOpen("resume"); setMsg(null); start(); }}>Fortsetzen ...</button>}
         </Td>
       </tr>
       {(open !== "none" || msg) && (
@@ -347,10 +367,10 @@ function AgentRow({ a, caps, done }: { a: Ag; caps: Caps; done: () => void }) {
               <input className="w-full rounded border p-2" value={reason} onChange={(e) => setReason(e.target.value)} />
               {open === "resume" && (
                 <>
-                  <pre className="rounded bg-accent p-2 text-xs whitespace-pre-wrap break-all">{signCmd(a.issue_id, a.diff_hash)}</pre>
+                  <pre className="rounded bg-accent p-2 text-xs whitespace-pre-wrap break-all">{rq ? signCmd(rq.issue_id, rq.diff_hash) : "Anfrage wird angelegt ..."}</pre>
                   <textarea className="w-full rounded border p-2 font-mono text-xs" rows={3} placeholder="Token" value={token} onChange={(e) => setToken(e.target.value)} />
                   <div className="text-xs text-muted-foreground">Oder ohne Terminal:</div>
-                  <PasskeyButton req={{ kind: "resume", agentId: a.id }} reason={reason} onResult={(r) => { setMsg(r.ok ? "OK: " + r.message : fail(r.message)); if (r.ok) { setOpen("none"); setReason(""); setToken(""); done(); } }} />
+                  {rq && <PasskeyButton req={{ kind: "resume", ...rq }} reason={reason} onResult={(r) => { setMsg(r.ok ? "OK: " + r.message : fail(r.message)); if (r.ok) { setOpen("none"); setReason(""); setToken(""); done(); } }} />}
                 </>
               )}
               <div className="flex gap-2"><button className={btn} onClick={go}>Bestaetigen</button><button className={btn} onClick={() => setOpen("none")}>Abbrechen</button></div>
@@ -419,8 +439,9 @@ function AgentCard({ a, caps, done }: { a: Ag; caps: Caps; done: () => void }) {
   const [token, setToken] = useState("");
   const [msg, setMsg] = useState<string | null>(null);
   const am = AMPEL(a);
+  const { rq, start } = useResumeRequest(a.id, setMsg);
   const go = async () => {
-    const r = (open === "pause" ? await pause({ agentId: a.id, reason }) : await resume({ agentId: a.id, reason, token })) as Res;
+    const r = (open === "pause" ? await pause({ agentId: a.id, reason }) : await resume({ agentId: a.id, reason, token, ...rq })) as Res;
     setMsg(r.ok ? "OK: " + r.message : fail(r.message));
     if (r.ok) { setOpen("none"); setReason(""); setToken(""); done(); }
   };
@@ -443,7 +464,7 @@ function AgentCard({ a, caps, done }: { a: Ag; caps: Caps; done: () => void }) {
       {open === "none" && (caps.pause || caps.resume) && (
         <div>
           {a.status !== "paused" && caps.pause && <button className={btn} onClick={() => { setOpen("pause"); setMsg(null); }}>Deaktivieren ...</button>}
-          {a.status === "paused" && caps.resume && <button className={btn} onClick={() => { setOpen("resume"); setMsg(null); }}>Aktivieren ...</button>}
+          {a.status === "paused" && caps.resume && <button className={btn} onClick={() => { setOpen("resume"); setMsg(null); start(); }}>Aktivieren ...</button>}
         </div>
       )}
       {open !== "none" && (
@@ -452,10 +473,10 @@ function AgentCard({ a, caps, done }: { a: Ag; caps: Caps; done: () => void }) {
           <input className="w-full rounded border p-2" value={reason} onChange={(e) => setReason(e.target.value)} />
           {open === "resume" && (
             <>
-              <pre className="rounded bg-accent p-2 text-xs whitespace-pre-wrap break-all">{signCmd(a.issue_id, a.diff_hash)}</pre>
+              <pre className="rounded bg-accent p-2 text-xs whitespace-pre-wrap break-all">{rq ? signCmd(rq.issue_id, rq.diff_hash) : "Anfrage wird angelegt ..."}</pre>
               <textarea className="w-full rounded border p-2 font-mono text-xs" rows={3} placeholder="Token" value={token} onChange={(e) => setToken(e.target.value)} />
               <div className="text-xs text-muted-foreground">Oder ohne Terminal:</div>
-              <PasskeyButton req={{ kind: "resume", agentId: a.id }} reason={reason} onResult={(r) => { setMsg(r.ok ? "OK: " + r.message : fail(r.message)); if (r.ok) { setOpen("none"); setReason(""); setToken(""); done(); } }} />
+              {rq && <PasskeyButton req={{ kind: "resume", ...rq }} reason={reason} onResult={(r) => { setMsg(r.ok ? "OK: " + r.message : fail(r.message)); if (r.ok) { setOpen("none"); setReason(""); setToken(""); done(); } }} />}
             </>
           )}
           <div className="flex gap-2"><button className={btn} onClick={go}>Bestaetigen</button><button className={btn} onClick={() => setOpen("none")}>Abbrechen</button></div>

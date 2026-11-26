@@ -4,6 +4,7 @@ import { registerHooks } from "node:module";
 
 registerHooks({
   resolve(specifier, context, next) {
+    if (specifier === "@paperclipai/plugin-sdk") return { url: new URL("./sdk-stub.mjs", import.meta.url).href, shortCircuit: true };
     if (specifier.startsWith(".") && specifier.endsWith(".js")) {
       const ts = new URL(specifier.slice(0, -3) + ".ts", context.parentURL);
       if (!existsSync(new URL(specifier, context.parentURL)) && existsSync(ts)) return next(ts.href, context);

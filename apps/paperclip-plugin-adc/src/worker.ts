@@ -7,6 +7,7 @@ import { definePlugin, runWorker } from "@paperclipai/plugin-sdk";
 import { capabilities, denyReason, ids, roleOf, type Action } from "./humanroles.js";
 import { createPasskeyService } from "./passkey.js";
 import { buildInbox, exportArgs, inboxExportArgs } from "./inbox.js";
+import { brainActivity } from "./brain.js";
 
 type Ev = { seq: number; ts: number; event_type: string; actor: string; payload: Record<string, unknown>; hash: string };
 type Export = { verify: { ok: boolean; entries: number; anchors: number | null; error: string | null }; events: Ev[] };
@@ -175,6 +176,16 @@ const plugin = definePlugin({
       );
     };
     const approverLabel = (cfg: Cfg, uid: string) => (ids(cfg.allowedUserIds)[0] === uid ? cfg.approverId || "hakan" : `board:${uid}`);
+    /** Second Brain (nur lesend): Indexzustand aus `adc-core brain-status`, Zugriffe aus der Audit-Kette. */
+    ctx.data.register("brain", async (params) => {
+      const cfg = await config(String(params.companyId ?? ""));
+      const index = cfg.brainIndex || join(dirname(cfg.auditDb ?? "."), "brain", "index.db");
+      const st = core(cfg, ["brain-status", "--index", index]);
+      return {
+        index, available: st.ok, error: st.ok ? null : st.out.slice(0, 200), status: st.ok ? JSON.parse(st.out) : null,
+        ...brainActivity(loadExport(cfg, -1, "broker_call").events, loadExport(cfg, -1, "brain_forget").events, Date.now()),
+      };
+    });
     ctx.data.register("passkey-status", async (params) => (await passkeys(String(params.userId ?? ""), String(params.companyId ?? ""))).status());
     ctx.actions.register("passkey-register-options", async (_p, actx) => {
       const denied = guard(await config(String((actx as any)?.companyId ?? "")), actx, "passkey");

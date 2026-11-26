@@ -522,7 +522,8 @@ const SKIP_TEXT: Record<string, string> = {
 
 /** Second Brain (nur lesend): Indexstand, Zugriffe der Agenten, blockierte Zugriffe, uebersprungene und auffaellige Notizen. */
 export function AdcBrainPage() {
-  const { data, loading, error, refresh } = usePluginData<Brain>("brain", {});
+  const ctx = useHostContext();
+  const { data, loading, error, refresh } = usePluginData<Brain>("brain", { companyId: ctx.companyId });
   if (loading) return <div className="p-6 text-sm">Lade ...</div>;
   if (error || !data) return <div className="p-6 text-sm">Fehler: {error?.message}</div>;
   const st = data.status;

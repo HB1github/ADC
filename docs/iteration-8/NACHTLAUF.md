@@ -387,3 +387,12 @@ FERTIG
   ADR-0031, GPU-Satz (Ollama auf dem Host, 100 % GPU, ~180 tok/s), Klassifizierer-Stand
   (13 versiegelte Sets, zuletzt 600/600, falsche Secret-Warnungen 41 -> 0), Iteration 8 mit
   Assistent/Sprache/Klassifizierer-Haertung, offene Punkte aktuell.
+- 02:05 **AK-O-Restpunkt geschlossen, ohne neue Messung.** Der offene Punkt "Holdout gegen die volle
+  Pipeline" ist mit den Runden 18-27 bereits erfuellt: `tools/rsi_loop.py --round` ruft
+  `holdout_pipeline.py` im Standardmodus gegen das deployte VM-Binary auf - also Regelstufe, Secret-
+  und Sensitivitaets-Stimme, Modell-Klassenstimme, Audit, mit dem Gate. 10 Runden, 6000 Faelle,
+  **5873 exakt = 97,9 %**, 0 Unterschreitungen, 0 Secret-Unterschreitungen, Gate 10/10. Damit ist
+  die 97,1 % aus dem F1-Screening durch eine Zahl aus dem Betriebspfad ersetzt. Offen bleibt allein
+  "freie Texte mit zwei unabhaengigen Labelern" (Holdout 28+). Beleg:
+  [AK_O_VOLLE_PIPELINE.md](AK_O_VOLLE_PIPELINE.md); `ci-local.sh` komplett (Rust in der VM + Python)
+  gruen.

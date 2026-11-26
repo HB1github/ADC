@@ -84,7 +84,7 @@ Die vorhandenen Freigaben haben keinen gespeicherten Nachweis und bleiben **nich
 4. Eintraege zwischen zwei Anker-Laeufen kann ein Angreifer noch entfernen.
 
 ## 7. Umsetzung (nach Annahme), je Schritt Test zuerst
-1. [ ] Abhaengigkeit pruefen: `ring` offline bauen, `cargo deny`. Scheitert das, hier neu entscheiden.
+1. [x] Abhaengigkeit pruefen (2026-11-26, Wegwerf-Kopie in der VM): `ring` 0.17.14 baut offline als Release; neu im Lockfile fuer Linux sind `ring`, `untrusted`, `getrandom` 0.2 (weitere Eintraege sind Windows-/WASI-Ziele). `cargo deny` offline: `bans`, `licenses`, `sources` und `advisories` ok (Advisory-DB Stand 2026-11-21; RUSTSEC-2025-0009 ist ab 0.17.12 behoben). Ins Repo kommt die Abhaengigkeit erst mit Schritt 3.
 2. [ ] Anfrage v2 und `approve` mit Anfrage aus der Kette (B3, B4, B6).
 3. [ ] `approve-passkey` mit Testvektoren aus `webauthn.ts`; Sperre in `audit-append`.
 4. [ ] `verify-approvals`, einschliesslich Faelschungstests (fremder Schluessel, falscher Hash, doppelte Nonce, fehlender Nachweis).
@@ -101,3 +101,14 @@ Die vorhandenen Freigaben haben keinen gespeicherten Nachweis und bleiben **nich
 | E4 | Fortsetzen: Anfrage und Freigabe durch dieselbe Person erlauben (heute faktisch so)? | ja, nur fuer `control:resume`; fuer alle anderen Anfragen bleibt Selbstfreigabe verboten |
 | E5 | Terminal-Token als Notfallweg behalten? | ja |
 | E6 | Option C (getrennte Benutzer) vormerken? | ja, als eigene Entscheidung nach B |
+
+## 9. Nachtrag 2026-11-26: dritter Freigabeweg (beim Umsetzen gefunden, in Abschnitt 1 uebersehen)
+`services/linear-bridge/bridge.py` hat einen eigenen Weg: `submit` schreibt `hitl_submitted` mit einem **vom Aufrufer gelieferten** `diff_hash` (ohne `hitl_request`), `approve` ruft danach `adc-core approve` und setzt Linear auf `Approved`. Mit 4.2 ("die Anfrage steht in der Kette") funktioniert er nicht mehr; die Bridge-Tests wuerden mit neu gebautem `adc-core` scheitern. In der Produktionskette gibt es am 2026-11-26 **keinen** `hitl_submitted`-Eintrag. `docs/iteration-8/ERSTE_AUFGABE.md` beschreibt: Freigaben bleiben im Plugin, Linear ist nur Anzeige.
+
+| | E7-a: Linear-Freigabeweg entfernen | E7-b: auf Anfrage v2 umstellen |
+|---|---|---|
+| Inhalt | `submit`/`approve` und `hitl_submitted` entfallen; Abgleich und Alarm "Approved ohne signierte Freigabe" bleiben | `submit` legt per `hitl-request` eine v2-Anfrage an; Linear zeigt den dort berechneten Hash |
+| Folge | ein Freigabeweg weniger; Status `Approved` in Linear gilt nie als Freigabe | zweite Oberflaeche zum Freigeben bleibt, mehr Code und Tests |
+
+Vorschlag: **E7-a**. Der Alarm muss dann `Approved` in Linear einer Freigabe zuordnen, die unter der Linear-ID angefragt wurde. **Offen (Hakan).** Schritt 2 beginnt erst danach.
+

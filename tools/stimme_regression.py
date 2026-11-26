@@ -10,8 +10,8 @@ Ausgabe: Anzahl geaenderter Endklassen, Richtung (hoch/runter), Faelle unter dem
 
 Aufruf (in der VM):
     python3 tools/stimme_regression.py --cases /tmp/subset.json \
-        --old ~/adc-wp1b/bin/adc-core --new ~/adc-build-it8/target/debug/adc-core \
-        --db run/audit.db --key run/audit.key --json /tmp/reg.json
+        --old ~/adc-wp1b/bin/adc-core --new ~/adc-build-it8/target/release/adc-core \
+        --db eval/audit.db --key eval/audit.key --json /tmp/reg.json
 """
 from __future__ import annotations
 
@@ -22,6 +22,8 @@ import sys
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+
+from audit_guard import require_eval_db
 
 RANK = {c: i for i, c in enumerate(["Public", "Internal", "Confidential", "Restricted", "Secret"])}
 
@@ -55,6 +57,7 @@ def main(argv: list[str]) -> int:
     ap.add_argument("--workers", type=int, default=4)
     ap.add_argument("--json", default="")
     args = ap.parse_args(argv[1:])
+    require_eval_db(args.db)
 
     cases = json.loads(Path(args.cases).read_text(encoding="utf-8"))
     print(f"Faelle {len(cases)}", file=sys.stderr)

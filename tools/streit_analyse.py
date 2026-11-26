@@ -12,8 +12,8 @@ ueber beiden liegt, kostet es nur Nutzen.
 Aufruf (in der VM, dort liegt Binary + Audit-Key + Ollama):
 
     python3 tools/streit_analyse.py --file h14-streit.md \
-        --binary ~/adc-wp1b/bin/adc-core --db ~/adc-wp1b/run/audit.db \
-        --key ~/adc-wp1b/run/audit.key --json /tmp/streit.json
+        --binary ~/adc-wp1b/bin/adc-core --db ~/adc-wp1b/eval/audit.db \
+        --key ~/adc-wp1b/eval/audit.key --json /tmp/streit.json
 """
 from __future__ import annotations
 
@@ -26,6 +26,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
+from audit_guard import require_eval_db
 from ncm_probe import CLASSES, load_cases  # gleiches Fallformat, kein zweiter Parser
 
 RANK = {c: i for i, c in enumerate(CLASSES)}
@@ -73,6 +74,7 @@ def main(argv: list[str]) -> int:
     ap.add_argument("--limit", type=int, default=0)
     ap.add_argument("--json", default="")
     args = ap.parse_args(argv[1:])
+    require_eval_db(args.db)
 
     cases = load_cases(Path(args.file))
     if args.limit:

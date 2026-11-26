@@ -22,7 +22,7 @@ const USAGE: &str = "usage:
   adc-core brain-search --index <index.db> --db <audit.db> --audit-key-file <seed-hex> --query <text> [--max-class Internal] [--k 5] [--model <erwartet>] [--ollama <url>]   (Suche (Modell kommt aus dem Index), Klassenfilter, Audit brain_search)
   adc-core brain-forget --index <index.db> --db <audit.db> --audit-key-file <seed-hex> --path <relativer-notizpfad>   (Notiz sofort aus dem Index loeschen, Audit brain_forget; Notiz danach auch im Vault entfernen)
   adc-core brain-status --index <index.db>   (nur lesend: Zaehler, Klassenverteilung, letzter Index-Lauf als JSON)
-  adc-core audit-export --db <audit.db> (--pubkey <hex> | --pubkey-file <p>) [--anchors <jsonl>] [--limit <n>]   (nur lesend: JSON mit verify-Status und letzten Eintraegen)
+  adc-core audit-export --db <audit.db> (--pubkey <hex> | --pubkey-file <p>) [--anchors <jsonl>] [--limit <n>] [--event-prefix <p>]   (--limit -1 = alle, --event-prefix filtert vor dem Limit; nur lesend: JSON mit verify-Status und letzten Eintraegen)
   adc-core broker --socket <path> --config <tools.json> --creds <creds.json> --db <audit.db> --audit-key-file <seed-hex> [--max-requests <n>]   (Credential-Broker-Prototyp, Unix-Socket)
   adc-core hitl-request --db <audit.db> --audit-key-file <seed-hex> --id <request-id> --author <agent> --action <text> --class <Klasse> --tier <T0|T1|T2> --policy <text> [--context-sha256 <h>] [--risk high|medium|low]   (Freigabe-Anfrage in die Kette; gibt id + diff_hash als JSON aus)
   adc-core pubkey --key-stdin   (Public Key als Hex zum Seed auf stdin)
@@ -211,6 +211,7 @@ fn audit_export(args: &[String]) -> ExitCode {
     let limit: i64 = arg(args, "--limit")
         .and_then(|l| l.parse().ok())
         .unwrap_or(200);
+    let prefix = arg(args, "--event-prefix").unwrap_or_default();
     let dbp = PathBuf::from(&db);
     let (ok, entries, anchors, error) = match verify_chain(&dbp, &verifier) {
         Ok(n) => match arg(args, "--anchors") {
@@ -233,10 +234,13 @@ fn audit_export(args: &[String]) -> ExitCode {
         }
     };
     let mut events = Vec::new();
+    // Waehrend der Pruefung angehaengte Eintraege sind ungeprueft und bleiben aussen vor
+    // (die Kette waechst nur, `entries` ist zugleich die letzte gepruefte Nummer).
+    let verified_up_to = if ok { entries as i64 } else { i64::MAX };
     if let Ok(mut st) = conn.prepare(
-        "SELECT seq, ts, event_type, actor, payload, hash FROM audit ORDER BY seq DESC LIMIT ?1",
+        "SELECT seq, ts, event_type, actor, payload, hash FROM audit WHERE seq <= ?2 AND substr(event_type, 1, length(?3)) = ?3 ORDER BY seq DESC LIMIT ?1",
     ) {
-        if let Ok(rows) = st.query_map([limit], |r| {
+        if let Ok(rows) = st.query_map(rusqlite::params![limit, verified_up_to, prefix], |r| {
             let payload: String = r.get(4)?;
             Ok(serde_json::json!({
                 "seq": r.get::<_, i64>(0)?, "ts": r.get::<_, i64>(1)?,

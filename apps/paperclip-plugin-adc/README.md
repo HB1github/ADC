@@ -2,6 +2,8 @@
 
 Zeigt im Paperclip-UI die signierte ADC-Audit-Kette: `verify`-/Anker-Status, Laeufe (Agent, Status, Datenklasse, Tier, Modell, Klassifizierungsgrund), Klassifizierungs-Statistik, letzte Eintraege. Seite `/<company-prefix>/adc` und Dashboard-Widget. Schreibt nichts; ruft nur `adc-core audit-export` (Lesezugriff) auf.
 
+Tests ohne Build (Node 24, laeuft auch in `tools/ci-local.sh` und der CI): `node --import ./test/ts-resolve.mjs --test test/*.test.mjs`. Die Bundle-Pruefungen in `pages.test.mjs` brauchen `dist/` und werden sonst uebersprungen.
+
 Installation (Dev, VM; Plugin in `packages/plugins/examples/adc-audit-view` kopieren, bauen):
 1. `npm run build` im Plugin-Ordner. Das ist `tsc` **plus** `node scripts/build-ui.mjs`: der Host importiert
    `dist/ui/index.js` als Blob-URL und kann relative Importe (`./board.js`) dort nicht aufloesen, deshalb wird

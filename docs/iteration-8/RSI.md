@@ -67,5 +67,11 @@ tools/rsi_loop.py --pin        # Pins nach bewusster Aenderung neu setzen
 Der Messlauf schreibt in ein eigenes Test-Audit (`~/rsi/rsi.db`), der Runden-Eintrag geht in die
 Produktionskette – so bleibt `verify` auf der Produktions-DB vollständig.
 
+### Messdatenbank und Sperre
+
+Messlaeufe (`holdout_pipeline.py`, `stimme_regression.py`, `streit_analyse.py`, Sprachprobe `adc-classify-one.py`) schreiben nie in die Produktionskette; `tools/audit_guard.py` lehnt jede `.../run/audit.db` ab. Fuer Handlaeufe gibt es in der VM `~/adc-wp1b/eval/` (`audit.key` nur dort, `audit.pub`, `audit.db`). Pruefen: `adc-core verify --db ~/adc-wp1b/eval/audit.db --pubkey-file ~/adc-wp1b/eval/audit.pub`.
+
+**Neu gepinnt am 2026-11-26** (Freigabe Hakan): `holdout_pipeline.py`, nur Import und Aufruf der Sperre; Messlogik, Generator, Seal und Gate unveraendert (vor dem Eingriff stimmten alle vier Pins).
+
 Ergebnis je Runde: `docs/iteration-8/RSI_RUNDE_<n>.md` mit Konfusionslage je Klasse und den
 Fehlerfamilien (Richtung + Vorlagenpräfix), die den nächsten Eingriff nahelegen.

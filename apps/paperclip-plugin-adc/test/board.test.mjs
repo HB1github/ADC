@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { boardColumns } from "../dist/ui/board-logic.js";
+import { boardColumns } from "../src/ui/board-logic.ts";
 
 const item = (issue_id, status, decided_ts = null) => ({ issue_id, diff_hash: "h" + issue_id, status, decided_ts });
 const inbox = (verify, decided) => ({ verify, pending: [item("1", "offen")], decided });

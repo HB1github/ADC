@@ -9,8 +9,17 @@ Ein Anker ist ein signierter Checkpoint der Audit-Kette: Zaehler `n`, Kopf-Hash 
 - Intervall-Empfehlung: nach jedem Iterations-/Release-Abschluss und mindestens taeglich bei aktivem Betrieb; zusaetzlich vor jedem Backup/Restore.
 - Verifikation nutzt denselben Public Key wie die Kette (`--pubkey`).
 
-## Wer signiert
+## Wer signiert (Anker im Repo)
 Der Signaturschluessel gehoert Hakan und wird per HITL eingesetzt; der Agent erzeugt und signiert keine Anker und hat keinen Zugriff auf den Schluessel. Tests nutzen nur Wegwerf-Schluessel.
+
+## Automatische Host-Anker (zweiter Weg, Entscheidung Hakan 2026-11-26)
+Zusaetzlich zu Hakans Ankern setzt ein Host-Timer stuendlich eigene (`tools/audit_anchor_host.py`, Units `infrastructure/systemd/adc-anchor.{service,timer}`). Er nutzt einen **eigenen Anker-Schluessel nur auf dem Host** (`~/adc-secrets/anchor.seed`, 0600) - weder Hakans Schluessel noch den der VM. Der Host holt eine Kopie der Datenbank und prueft sie selbst mit einem hinterlegten `adc-core` und dem bei der Einrichtung hinterlegten Public Key der Kette; Anker liegen in `~/adc-anchor/anchors.jsonl`.
+
+- Einrichten (einmalig): `tools/audit_anchor_host.py init`, dann `tools/audit_anchor_host.py run`.
+- Timer: beide Unit-Dateien nach `~/.config/systemd/user/` kopieren, `systemctl --user daemon-reload`, `systemctl --user enable --now adc-anchor.timer`.
+- Stand: `tools/audit_anchor_host.py status`; Log `~/adc-anchor/anchor.log`. Exit 1 / `ALARM`: Kette oder Anker passen nicht - nichts loeschen, `~/adc-anchor` sichern, untersuchen. Exit 2 / `FEHLER`: nicht pruefbar (z. B. VM aus).
+- Neues `adc-core` mit geaendertem Kettenformat: Binary bewusst nach `~/adc-anchor/bin/` kopieren (wird nie automatisch aktualisiert).
+- Grenzen: schuetzt, solange der Host nicht uebernommen ist. Eintraege seit dem letzten Anker sind ungeschuetzt. Liefert die VM einen alten Stand, faellt das erst auf, wenn er kuerzer als der letzte Anker ist. Die Anker liegen bisher nur auf diesem Rechner.
 
 ## Restrisiko
 Wird die Anker-Datei lokal gekuerzt (letzter Anker fehlt) oder werden Kette und Anker gemeinsam gekuerzt, meldet `verify` nichts. Erkennbar nur ueber die Git-Historie (`git log -p SECURITY/anchors/audit_anchors.jsonl`) bzw. die Remote-Kopie. Wer den Signaturschluessel besitzt, kann gueltige Anker fuer eine neu geschriebene Kette erzeugen.

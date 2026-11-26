@@ -26,20 +26,8 @@ remote() { ssh -i "$SSH_KEY" -p "$SSH_PORT" "$SSH_TARGET" "$@"; }
 
 echo "[1/5] Anfrage $issue suchen"
 read -r hash author < <(
-  remote "$CORE audit-export --db $DB --pubkey-file ~/adc-wp1b/run/audit.pub --limit 1000" \
-  | python3 -c '
-import json,sys
-d=json.load(sys.stdin)
-req={}; decided=set()
-for e in sorted(d["events"], key=lambda x:x["seq"]):
-    p=e["payload"] if isinstance(e["payload"],dict) else json.loads(e["payload"])
-    if e["event_type"]=="hitl_request": req[p.get("issue_id")]=p
-    elif e["event_type"] in ("hitl_approved","hitl_denied","hitl_rejected"): decided.add(p.get("issue_id"))
-i=sys.argv[1]
-if i not in req: sys.exit(f"keine Anfrage {i} in der Kette")
-if i in decided: sys.exit(f"{i} ist bereits entschieden")
-print(req[i]["diff_hash"], req[i]["author"])
-' "$issue"
+  remote "$CORE audit-export --db $DB --pubkey-file ~/adc-wp1b/run/audit.pub --limit -1 --event-prefix hitl_" \
+  | python3 "$(dirname "$0")/hitl_pending.py" "$issue"
 )
 [ -n "${hash:-}" ] || { echo "Anfrage nicht gefunden oder schon entschieden" >&2; exit 1; }
 echo "      diff_hash: $hash"

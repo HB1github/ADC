@@ -241,7 +241,7 @@ export function DecisionCard({ it, caps, done, initialMode }: { it: Item; caps: 
   const submit = async () => {
     const r = (mode === "approve"
       ? await approve({ issue_id: it.issue_id, diff_hash: it.diff_hash, token: text })
-      : await deny({ issue_id: it.issue_id, reason: text })) as Res;
+      : await deny({ issue_id: it.issue_id, diff_hash: it.diff_hash, reason: text })) as Res;
     setMsg(r.ok ? "OK: " + (r.message || "gespeichert") : fail(r.message));
     if (r.ok) { setMode("none"); setText(""); done(); }
   };
@@ -522,7 +522,8 @@ const SKIP_TEXT: Record<string, string> = {
 
 /** Second Brain (nur lesend): Indexstand, Zugriffe der Agenten, blockierte Zugriffe, uebersprungene und auffaellige Notizen. */
 export function AdcBrainPage() {
-  const { data, loading, error, refresh } = usePluginData<Brain>("brain", {});
+  const ctx = useHostContext();
+  const { data, loading, error, refresh } = usePluginData<Brain>("brain", { companyId: ctx.companyId });
   if (loading) return <div className="p-6 text-sm">Lade ...</div>;
   if (error || !data) return <div className="p-6 text-sm">Fehler: {error?.message}</div>;
   const st = data.status;

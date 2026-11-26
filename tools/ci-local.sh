@@ -31,6 +31,20 @@ if [ "$WHAT" = all ]; then
   fi
 fi
 
+if [ "$WHAT" = all ]; then
+  step "Plugin (node:test ohne Build)"
+  NODE_TEST='node --import ./test/ts-resolve.mjs --test test/*.test.mjs'
+  if command -v node >/dev/null && [ "$(node -p 'process.versions.node.split(".")[0]')" -ge 24 ]; then
+    (cd apps/paperclip-plugin-adc && run bash -c "$NODE_TEST"; exit "$fail") || fail=1
+  elif "${SSH[@]}" true 2>/dev/null; then
+    rsync -a --delete --exclude node_modules --exclude dist -e "ssh -i $KEY -p 2223" \
+      apps/paperclip-plugin-adc/ deb@127.0.0.1:~/adc-build-it8/apps/paperclip-plugin-adc/ || fail=1
+    run "${SSH[@]}" "export PATH=\$HOME/opt/node-v24.22.3-linux-x64/bin:\$PATH; cd ~/adc-build-it8/apps/paperclip-plugin-adc && $NODE_TEST"
+  else
+    echo "[UEBERSPRUNGEN] Plugin: weder Node 24 noch VM erreichbar"; fail=1
+  fi
+fi
+
 step "Python (ruff, pytest, Rollen, Vault, BPMN)"
 [ -x "$PY" ] || { echo "[FEHLER] $PY fehlt (python3 -m venv .venv && .venv/bin/pip install ruff==0.17.6 pytest==9.2.0 jsonschema pyyaml)"; exit 1; }
 if [ ! -x "$ROOT/target/debug/adc-core" ] && "${SSH[@]}" true 2>/dev/null; then

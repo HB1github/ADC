@@ -1,8 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createHash, generateKeyPairSync, sign } from "node:crypto";
-import { createPasskeyService } from "../dist/passkey.js";
-import { challengeFor } from "../dist/webauthn.js";
+import { createPasskeyService } from "../src/passkey.ts";
+import { challengeFor } from "../src/webauthn.ts";
 
 const RP = "localhost", ORIGIN = "http://localhost:3100";
 const sha = (b) => createHash("sha256").update(b).digest();

@@ -435,9 +435,9 @@ pub fn read_note(
         return Err("path_invalid");
     }
     let conn = open_index(index).map_err(|_| "index_unavailable")?;
-    let class: String = conn
-        .query_row("SELECT class FROM notes WHERE path = ?1", [rel], |r| {
-            r.get(0)
+    let (class, sha): (String, String) = conn
+        .query_row("SELECT class, sha FROM notes WHERE path = ?1", [rel], |r| {
+            Ok((r.get(0)?, r.get(1)?))
         })
         .map_err(|_| "not_indexed")?;
     let class = DataClass::parse(&class).unwrap_or(DataClass::Restricted);
@@ -445,6 +445,9 @@ pub fn read_note(
         return Err("class_too_high");
     }
     let text = std::fs::read_to_string(vault.join(p)).map_err(|_| "not_indexed")?;
+    if hex_sha(&text) != sha {
+        return Err("index_stale");
+    }
     Ok((class, text))
 }
 

@@ -31,6 +31,7 @@ Modellunabhängige, multi-agentische Unternehmensplattform mit Human-in-the-Loop
 
 ## Link-Index
 
+- **Neu hier? [Einstieg](docs/EINSTIEG.md)**
 - [Gebrauchsanweisung](docs/GEBRAUCHSANWEISUNG.md) · [Abnahme Iteration 5](docs/iteration-5/ABNAHMEPROTOKOLL.md) · [H6-Anleitung](docs/iteration-5/H6_ANLEITUNG.md) · [Abnahme Iteration 4](docs/iteration-4/ABNAHMEPROTOKOLL.md) · [Changelog](CHANGELOG.md) · [PR-Entwuerfe](docs/iteration-4/PR_ENTWUERFE.md)
 
 - [Architektur](ARCHITECTURE.md)

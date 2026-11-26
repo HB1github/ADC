@@ -29,6 +29,7 @@ AUDIT_KEY = os.environ.get("ADC_WORKER_AUDIT_KEY_FILE", "/home/deb/adc-wp1b/run/
 AUDIT_ON = os.environ.get("ADC_WORKER_AUDIT", "1") != "0"
 ROLES = {"research", "qm", "ceo", "project_management"}
 MAX_COMMENT = 12000
+MAX_ATTEMPTS = 3
 HINT = ("Schreibe einfach, was du moechtest, z. B. 'Wettervorhersage fuer morgen in Muenchen', 'Wichtigste Nachrichten heute', "
         "'Recherchiere zu Quantencomputing' oder 'Bitcoin Kursverlauf seit 2021' (Rolle research).")
 HELP = """**Das kann ich (lokal, ohne Cloud):**
@@ -332,6 +333,10 @@ def handle(task: dict) -> tuple[bool, str, str]:
     return True, out.strip(), "done"
 
 
+class PostError(RuntimeError):
+    """Das Ergebnis ist nicht in der Aufgabe angekommen."""
+
+
 def post(task: dict, ok: bool, text: str, status: str = "") -> None:
     head = f"**{task['role']} (ADC-Worker, lokal, Entwurf: bitte pruefen)**\n\n" if ok else f"**{task['role']} (ADC-Worker)**\n\n"
     body = head + (text[:MAX_COMMENT] + ("\n\n[gekuerzt]" if len(text) > MAX_COMMENT else ""))
@@ -340,8 +345,12 @@ def post(task: dict, ok: bool, text: str, status: str = "") -> None:
     remote = f"/tmp/adc-comment-{task['identifier']}.md"
     subprocess.run(["scp", "-q", "-i", KEY, "-P", "2223", f.name, f"deb@127.0.0.1:{remote}"], check=True, timeout=60)
     Path(f.name).unlink()
-    vm("python3", "adc-wp1b/infrastructure/vm/adc_tasks.py", "comment", task["id"], remote)
-    vm("python3", "adc-wp1b/infrastructure/vm/adc_tasks.py", "status", task["id"], status or ("done" if ok else "cancelled"))
+    r = vm("python3", "adc-wp1b/infrastructure/vm/adc_tasks.py", "comment", task["id"], remote)
+    if r.returncode != 0:
+        raise PostError(f"Kommentar nicht gespeichert: {r.stderr.strip()[-200:]}")
+    r = vm("python3", "adc-wp1b/infrastructure/vm/adc_tasks.py", "status", task["id"], status or ("done" if ok else "cancelled"))
+    if r.returncode != 0:  # Kommentar steht schon: nicht wiederholen, sonst doppelt
+        print(f"  Status der Aufgabe {task['identifier']} nicht gesetzt: {r.stderr.strip()[-200:]}", file=sys.stderr, flush=True)
     vm("rm", "-f", remote)
 
 
@@ -365,13 +374,17 @@ def once() -> int:
             continue  # schon bearbeitet, kein neuer Kommentar des Nutzers
         print(f"{time.strftime('%H:%M:%S')} {task['identifier']} ({task['role']}){' Folgefrage' if follow else ''}: {task['title'][:60]}",
               flush=True)
+        attempts = state.setdefault("attempts", {})
+        key = f"{task['id']}:{sha(task['comments'][-1] if task['comments'] else '')[:12]}"  # neuer Kommentar = neuer Anlauf
+        if attempts.get(key, 0) >= MAX_ATTEMPTS:
+            continue
         actor = f"worker:{task['role']}"
         if not audit("worker_run_start", actor, {"run_id": task["identifier"], "followup": follow,
                                                  "title_sha256": sha(task["title"]),
                                                  "description_sha256": sha(task["description"] or "")}):
             print("  -> Audit nicht erreichbar: Aufgabe bleibt offen (fail-closed)", flush=True)
             return 1
-        state[task["id"]] = time.strftime("%FT%T")
+        attempts[key] = attempts.get(key, 0) + 1  # vor dem Lauf gezaehlt: auch Abstuerze sind begrenzt
         save_state(state)
         try:
             if follow:
@@ -380,7 +393,17 @@ def once() -> int:
                 ok, text, status = handle(task)
         except (OSError, subprocess.SubprocessError, ValueError) as e:
             ok, text, status = False, f"Interner Fehler im Worker: {e}", ""
-        post(task, ok, text, status)
+        try:
+            post(task, ok, text, status)
+        except (PostError, OSError, subprocess.SubprocessError) as e:
+            audit("worker_run_end", actor, {"run_id": task["identifier"], "ok": False, "status": "post_failed",
+                                            "out_sha256": sha(text)})
+            gave_up = " Gebe auf; ein neuer Kommentar startet einen neuen Anlauf." if attempts[key] >= MAX_ATTEMPTS else ""
+            print(f"  -> nicht zugestellt (Versuch {attempts[key]}/{MAX_ATTEMPTS}): {e}{gave_up}", file=sys.stderr, flush=True)
+            continue
+        state[task["id"]] = time.strftime("%FT%T")
+        attempts.pop(key)
+        save_state(state)
         audit("worker_run_end", actor, {"run_id": task["identifier"], "ok": ok,
                                         "status": status or ("done" if ok else "cancelled"),
                                         "out_sha256": sha(text)})

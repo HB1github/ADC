@@ -6,9 +6,13 @@ import { dirname, join } from "node:path";
 import { definePlugin, runWorker } from "@paperclipai/plugin-sdk";
 import { capabilities, denyReason, ids, roleOf, type Action } from "./humanroles.js";
 import { createPasskeyService } from "./passkey.js";
+import { buildInbox, exportArgs, inboxExportArgs } from "./inbox.js";
+import { brainActivity } from "./brain.js";
 
 type Ev = { seq: number; ts: number; event_type: string; actor: string; payload: Record<string, unknown>; hash: string };
 type Export = { verify: { ok: boolean; entries: number; anchors: number | null; error: string | null }; events: Ev[] };
+
+export { buildInbox };
 
 const str = (v: unknown) => (typeof v === "string" ? v : null);
 
@@ -52,36 +56,13 @@ const resumeRequest = (agentId: string) => {
   return { issue_id: id, diff_hash: sha(JSON.stringify({ id, action: "resume", agent: agentId })) };
 };
 
-/** Freigabe-Anfragen und Entscheidungen aus der Kette (hitl_request / hitl_approved / hitl_denied / hitl_rejected). */
-export function buildInbox(events: Ev[]) {
-  const chrono = [...events].sort((a, b) => a.seq - b.seq);
-  const items = new Map<string, any>();
-  const attempts: any[] = [];
-  for (const e of chrono) {
-    const p = e.payload as Record<string, any>;
-    if (e.event_type === "hitl_request" && typeof p.issue_id === "string") {
-      items.set(`${p.issue_id}|${p.diff_hash}`, { ...p, ts: e.ts, seq: e.seq, status: "offen", decided_by: null, decided_ts: null });
-    } else if (["hitl_approved", "hitl_denied"].includes(e.event_type)) {
-      const it = [...items.values()].find((x) => x.issue_id === p.issue_id && x.status === "offen");
-      if (it) { it.status = e.event_type === "hitl_approved" ? "freigegeben" : "abgelehnt"; it.decided_by = p.approver ?? e.actor; it.decided_ts = e.ts; it.reason = p.reason ?? null; }
-    } else if (e.event_type === "hitl_rejected") {
-      attempts.push({ ts: e.ts, issue_id: p.issue_id, reason: p.reason, actor: e.actor });
-    }
-  }
-  const rank: Record<string, number> = { high: 0, medium: 1, low: 2 };
-  const all = [...items.values()];
-  const pending = all.filter((x) => x.status === "offen").sort((a, b) => (rank[a.risk] ?? 1) - (rank[b.risk] ?? 1) || a.ts - b.ts);
-  const decided = all.filter((x) => x.status !== "offen").sort((a, b) => (b.decided_ts ?? 0) - (a.decided_ts ?? 0));
-  return { pending, decided, attempts: attempts.slice(-20).reverse() };
-}
-
-function loadExport(cfg: Cfg, limit: number): Export {
-  if (!cfg.auditDb || !cfg.pubkeyFile) throw new Error("Plugin-Konfiguration: auditDb und pubkeyFile setzen");
-  const args = ["audit-export", "--db", cfg.auditDb, "--pubkey-file", cfg.pubkeyFile, "--limit", String(limit)];
-  if (cfg.anchorsFile) args.push("--anchors", cfg.anchorsFile);
-  const out = execFileSync(cfg.coreBin || "adc-core", args, { encoding: "utf8", timeout: 20000 });
+function runExport(cfg: Cfg, args: string[]): Export {
+  // Der Standardpuffer (1 MB) reicht fuer die vollstaendige Freigabe-Historie nicht auf Dauer.
+  const out = execFileSync(cfg.coreBin || "adc-core", args, { encoding: "utf8", timeout: 20000, maxBuffer: 32 * 1024 * 1024 });
   return JSON.parse(out) as Export;
 }
+const loadExport = (cfg: Cfg, limit: number, eventPrefix?: string) => runExport(cfg, exportArgs(cfg, limit, eventPrefix));
+const loadInbox = (cfg: Cfg) => runExport(cfg, inboxExportArgs(cfg));
 
 /** Fasst Eintraege je run_id zu einem Lauf zusammen (Klasse, Tier, Modell, Status). */
 export function groupRuns(events: Ev[]) {
@@ -128,7 +109,7 @@ const plugin = definePlugin({
     };
     ctx.data.register("inbox", async (params) => {
       const cfg = await config(String(params.companyId ?? ""));
-      const ex = loadExport(cfg, 1000);
+      const ex = loadInbox(cfg);
       return { ...buildInbox(ex.events), verify: ex.verify, caps: capabilities(roleOf(cfg, String(params.userId ?? ""))) };
     });
     ctx.data.register("agents", async (params) => {
@@ -147,7 +128,7 @@ const plugin = definePlugin({
         };
         return { id: a.id, name: a.name, status: a.status, ...stats, ...resumeRequest(a.id) };
       });
-      const events = ex.events.filter((e) => e.event_type === "control_action").slice(0, 30);
+      const events = loadExport(cfg, 30, "control_action").events;
       const caps = capabilities(roleOf(cfg, String(params.userId ?? "")));
       return { agents, actions: events, canWrite: !!ids(cfg.allowedUserIds).length && (caps.pause || caps.approve), caps };
     });
@@ -159,7 +140,7 @@ const plugin = definePlugin({
       if (denied) return { ok: false, message: denied };
       if (!cfg.auditKeyFile || !cfg.approverPubkeyFile) return { ok: false, message: "Plugin-Konfiguration: auditKeyFile/approverPubkeyFile fehlen" };
       const id = String(params.issue_id ?? ""), hash = String(params.diff_hash ?? ""), token = String(params.token ?? "");
-      const item = buildInbox(loadExport(cfg, 1000).events).pending.find((x) => x.issue_id === id && x.diff_hash === hash);
+      const item = buildInbox(loadInbox(cfg).events).pending.find((x) => x.issue_id === id && x.diff_hash === hash);
       if (!item) return { ok: false, message: "unbekannte oder bereits entschiedene Anfrage" };
       const r = core(cfg, ["approve", "--db", cfg.auditDb!, "--audit-key-file", cfg.auditKeyFile, "--approver-pubkey-file", cfg.approverPubkeyFile,
         "--approver-id", cfg.approverId || "hakan", "--issue", id, "--diff-hash", hash, "--author", item.author, "--token-stdin"], token);
@@ -171,9 +152,9 @@ const plugin = definePlugin({
       if (denied) return { ok: false, message: denied };
       const reason = String(params.reason ?? "").trim();
       if (reason.length < 5) return { ok: false, message: "Begruendung (mind. 5 Zeichen) erforderlich" };
-      const id = String(params.issue_id ?? "");
-      if (!buildInbox(loadExport(cfg, 1000).events).pending.some((x) => x.issue_id === id)) return { ok: false, message: "unbekannte oder bereits entschiedene Anfrage" };
-      const r = audit(cfg, "hitl_denied", `board:${actx.actor.userId}`, { issue_id: id, approver: `board:${actx.actor.userId}`, decision: "denied", reason });
+      const id = String(params.issue_id ?? ""), hash = String(params.diff_hash ?? "");
+      if (!buildInbox(loadInbox(cfg).events).pending.some((x) => x.issue_id === id && x.diff_hash === hash)) return { ok: false, message: "unbekannte oder bereits entschiedene Anfrage" };
+      const r = audit(cfg, "hitl_denied", `board:${actx.actor.userId}`, { issue_id: id, diff_hash: hash, approver: `board:${actx.actor.userId}`, decision: "denied", reason });
       return { ok: r.ok, message: r.ok ? "abgelehnt" : r.out };
     });
     const control = async (cfg: Cfg, actx: any, action: string, agentId: string, reason: string) => {
@@ -195,6 +176,16 @@ const plugin = definePlugin({
       );
     };
     const approverLabel = (cfg: Cfg, uid: string) => (ids(cfg.allowedUserIds)[0] === uid ? cfg.approverId || "hakan" : `board:${uid}`);
+    /** Second Brain (nur lesend): Indexzustand aus `adc-core brain-status`, Zugriffe aus der Audit-Kette. */
+    ctx.data.register("brain", async (params) => {
+      const cfg = await config(String(params.companyId ?? ""));
+      const index = cfg.brainIndex || join(dirname(cfg.auditDb ?? "."), "brain", "index.db");
+      const st = core(cfg, ["brain-status", "--index", index]);
+      return {
+        index, available: st.ok, error: st.ok ? null : st.out.slice(0, 200), status: st.ok ? JSON.parse(st.out) : null,
+        ...brainActivity(loadExport(cfg, -1, "broker_call").events, loadExport(cfg, -1, "brain_forget").events, Date.now()),
+      };
+    });
     ctx.data.register("passkey-status", async (params) => (await passkeys(String(params.userId ?? ""), String(params.companyId ?? ""))).status());
     ctx.actions.register("passkey-register-options", async (_p, actx) => {
       const denied = guard(await config(String((actx as any)?.companyId ?? "")), actx, "passkey");
@@ -223,7 +214,7 @@ const plugin = definePlugin({
         issue_id = rq.issue_id; diff_hash = rq.diff_hash;
       } else {
         issue_id = String(params.issue_id ?? ""); diff_hash = String(params.diff_hash ?? "");
-        if (!buildInbox(loadExport(cfg, 1000).events).pending.some((x) => x.issue_id === issue_id && x.diff_hash === diff_hash)) return { ok: false, message: "unbekannte oder bereits entschiedene Anfrage" };
+        if (!buildInbox(loadInbox(cfg).events).pending.some((x) => x.issue_id === issue_id && x.diff_hash === diff_hash)) return { ok: false, message: "unbekannte oder bereits entschiedene Anfrage" };
       }
       const r = await (await passkeys(String(actx.actor.userId), String((actx as any)?.companyId ?? ""))).challenge({ issue_id, diff_hash });
       return r.ok ? r : { ok: false, message: r.reason };
@@ -248,7 +239,7 @@ const plugin = definePlugin({
         await control(cfg, actx, "resume", agentId, reason);
         return { ok: true, message: "fortgesetzt" };
       }
-      const item = buildInbox(loadExport(cfg, 1000).events).pending.find((x) => x.issue_id === r.issue_id && x.diff_hash === r.diff_hash);
+      const item = buildInbox(loadInbox(cfg).events).pending.find((x) => x.issue_id === r.issue_id && x.diff_hash === r.diff_hash);
       if (!item) return { ok: false, message: "unbekannte oder bereits entschiedene Anfrage" };
       const w = audit(cfg, "hitl_approved", approver, { issue_id: r.issue_id, diff_hash: r.diff_hash, author: item.author, approver, decision: "approved", reason: null, method: "passkey", transition: "Awaiting HITL -> Approved" });
       return { ok: w.ok, message: w.ok ? "freigegeben" : w.out };

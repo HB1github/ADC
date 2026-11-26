@@ -591,3 +591,33 @@ fn failed_rebuild_keeps_old_index_usable() {
     assert!(!q(&f, &e(), Some("bge-m3")).unwrap().is_empty());
     assert!(!f.index.with_extension("db.new").exists());
 }
+
+/// Die Klasse stammt aus dem Index: Aendert sich die Datei danach, darf der neue Text nicht unter
+/// der alten Klasse ausgeliefert werden.
+#[test]
+fn read_note_denies_a_note_changed_since_indexing() {
+    let f = fx();
+    note(
+        &f.vault,
+        "10-Operations/p.md",
+        "Internal",
+        "# Plan\nWartung.\n",
+    );
+    run(&f, &e());
+    let read = || {
+        adc_core::brain::read_note(
+            &f.index,
+            &f.vault,
+            "10-Operations/p.md",
+            DataClass::Internal,
+        )
+    };
+    assert!(read().is_ok());
+    note(
+        &f.vault,
+        "10-Operations/p.md",
+        "Restricted",
+        "# Plan\nStellenabbau im Werk.\n",
+    );
+    assert_eq!(read().unwrap_err(), "index_stale");
+}

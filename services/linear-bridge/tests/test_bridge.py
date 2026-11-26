@@ -56,6 +56,53 @@ class FakeAudit:
         return [p for e, p in self.entries if e == t]
 
 
+class NetworkFailures(unittest.TestCase):
+    """Ein Aussetzer bei Linear darf den Dienst nicht beenden; Audit-Fehler bleiben fail-closed."""
+
+    def test_network_errors_become_linear_errors(self):
+        lin = bridge.Linear("lin_api_x", url="http://linear.invalid")
+        for error in (TimeoutError("read timed out"), bridge.urllib.error.URLError("down"),
+                      bridge.http.client.IncompleteRead(b"")):
+            with mock.patch.object(bridge.urllib.request, "urlopen", side_effect=error), \
+                    self.assertRaises(bridge.LinearError):
+                lin.gql("query{x}")
+
+    def test_unusable_answers_become_linear_errors(self):
+        lin = bridge.Linear("lin_api_x", url="http://linear.invalid")
+        for body in (b"<html>502</html>", b"{}"):
+            answer = mock.MagicMock()
+            answer.__enter__.return_value.read.return_value = body
+            with mock.patch.object(bridge.urllib.request, "urlopen", return_value=answer), \
+                    self.assertRaises(bridge.LinearError):
+                lin.gql("query{x}")
+
+    def poll(self, outcomes, *args):
+        sleeps = []
+
+        def sleep(seconds):
+            sleeps.append(seconds)
+            if len(sleeps) >= len(outcomes):
+                raise KeyboardInterrupt
+
+        with mock.patch.object(bridge, "build", return_value=(None, None, None)), \
+                mock.patch.object(bridge, "poll_once", side_effect=outcomes) as once, \
+                mock.patch.object(bridge.time, "sleep", sleep), \
+                mock.patch.dict(os.environ, {"ADC_BRIDGE_STATE": ""}), mock.patch("sys.stdout"), mock.patch("sys.stderr"):
+            try:
+                return bridge.main(["poll", *args]), once.call_count
+            except KeyboardInterrupt:
+                return "laeuft weiter", once.call_count
+
+    def test_poll_loop_survives_a_linear_outage(self):
+        self.assertEqual(self.poll([bridge.LinearError("down"), ([], [])]), ("laeuft weiter", 2))
+
+    def test_poll_loop_still_stops_on_audit_errors(self):
+        self.assertEqual(self.poll([bridge.AuditError("down"), ([], [])]), (2, 1))
+
+    def test_single_poll_reports_the_outage(self):
+        self.assertEqual(self.poll([bridge.LinearError("down")], "--once"), (2, 1))
+
+
 class GatewayPolicy(unittest.TestCase):
     def test_every_mutation_is_audited_before_and_after(self):
         lin, aud = FakeLinear(), FakeAudit()

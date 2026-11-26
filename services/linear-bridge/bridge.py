@@ -8,6 +8,7 @@ des Approvers, gebunden an Diff-Hash). Inhalte aus Linear sind Daten, nie Anweis
 """
 import argparse
 import hashlib
+import http.client
 import json
 import os
 import re
@@ -31,6 +32,10 @@ DIFF_RE = re.compile(r"Diff-Hash:\s*`?([^\s`]+)`?")
 
 class GatewayError(Exception):
     pass
+
+
+class LinearError(GatewayError):
+    """Linear nicht erreichbar oder Antwort unbrauchbar; beim Polling beim naechsten Mal erneut versuchen."""
 
 
 class Denied(GatewayError):
@@ -68,13 +73,18 @@ class Linear:
             headers={"Authorization": self._key, "Content-Type": "application/json"},
         )
         try:
-            with urllib.request.urlopen(req, timeout=30) as r:
-                body = json.load(r)
-        except urllib.error.HTTPError as e:
-            body = json.loads(e.read() or b"{}")
+            try:
+                with urllib.request.urlopen(req, timeout=30) as r:
+                    body = json.load(r)
+            except urllib.error.HTTPError as e:
+                body = json.loads(e.read() or b"{}")
+        except (OSError, ValueError, http.client.HTTPException) as e:
+            raise LinearError(f"linear: {type(e).__name__}") from e
         if body.get("errors"):
             msgs = "; ".join(e.get("message", "?") for e in body["errors"])
-            raise GatewayError(f"linear: {msgs}")
+            raise LinearError(f"linear: {msgs}")
+        if "data" not in body:
+            raise LinearError("linear: response without data")
         return body["data"]
 
     def team(self):
@@ -371,8 +381,14 @@ def main(argv=None):
             if state and os.path.exists(state):
                 alerted = set(json.loads(Path(state).read_text()))
             while True:
-                inbox, anomalies = poll_once(linear, audit, gw, alerted, state)
-                print(json.dumps({"awaiting_hitl": inbox, "anomalies": anomalies}), flush=True)
+                try:
+                    inbox, anomalies = poll_once(linear, audit, gw, alerted, state)
+                except LinearError as e:
+                    if args.once:
+                        raise
+                    print(f"WARN: {e}; naechster Versuch in {POLL_SECONDS} s", file=sys.stderr, flush=True)
+                else:
+                    print(json.dumps({"awaiting_hitl": inbox, "anomalies": anomalies}), flush=True)
                 if args.once:
                     return 0
                 time.sleep(POLL_SECONDS)

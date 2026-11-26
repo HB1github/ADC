@@ -1,6 +1,13 @@
 """Tests fuer die Aufgaben-Zuordnung des ADC-Workers (ohne VM, ohne Netz)."""
+import json
+import subprocess
+import tempfile
 import unittest
+from pathlib import Path
+from typing import ClassVar
+from unittest import mock
 
+import adc_worker
 from adc_worker import extract_urls, followup_kind, is_worker_comment, route
 
 
@@ -48,6 +55,61 @@ class T(unittest.TestCase):
     def test_short_task_unsupported(self):
         self.assertEqual(route("project_management", "Mach mal", "", [])[0], "unsupported")
         self.assertEqual(route("research", "Hallo", "kurz", [])[0], "unsupported")
+
+
+class Delivery(unittest.TestCase):
+    """Erledigt ist eine Aufgabe erst, wenn das Ergebnis angekommen ist (SSH/Audit/Agent sind ersetzt)."""
+
+    task: ClassVar[dict] = {"id": "t1", "identifier": "ADC-1", "role": "qm", "title": "T", "description": "d", "comments": []}
+
+    def setUp(self):
+        d = tempfile.TemporaryDirectory()
+        self.addCleanup(d.cleanup)
+        self.failing: set[str] = set()
+        self.calls: list[str] = []
+        self.runs = 0
+
+        def vm(*args):
+            cmd = args[2] if len(args) > 2 else args[0]
+            self.calls.append(cmd)
+            out = json.dumps([self.task]) if cmd == "list" else ""
+            return subprocess.CompletedProcess(args, 1 if cmd in self.failing else 0, out, "kaputt")
+
+        def handle(_task):
+            self.runs += 1
+            return True, "Ergebnis", "done"
+
+        for name, value in (("vm", vm), ("handle", handle), ("audit", lambda *a: True),
+                            ("STATE", Path(d.name) / "state.json")):
+            p = mock.patch.object(adc_worker, name, value)
+            p.start()
+            self.addCleanup(p.stop)
+        p = mock.patch.object(adc_worker.subprocess, "run", lambda *a, **k: subprocess.CompletedProcess(a, 0, "", ""))
+        p.start()
+        self.addCleanup(p.stop)
+
+    def test_failed_comment_is_retried_and_status_untouched(self):
+        self.failing = {"comment"}
+        adc_worker.once()
+        self.assertNotIn("status", self.calls)
+        self.failing = set()
+        adc_worker.once()
+        adc_worker.once()
+        self.assertEqual(self.runs, 2)
+
+    def test_permanent_failure_stops_after_three_attempts(self):
+        self.failing = {"comment"}
+        for _ in range(6):
+            adc_worker.once()
+        self.assertEqual(self.runs, 3)
+
+    def test_failed_status_does_not_post_twice(self):
+        self.failing = {"status"}
+        with mock.patch("sys.stderr") as err:
+            adc_worker.once()
+            adc_worker.once()
+        self.assertEqual(self.calls.count("comment"), 1)
+        self.assertIn("Status", "".join(str(c.args[0]) for c in err.write.call_args_list))
 
 
 if __name__ == "__main__":

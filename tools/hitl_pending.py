@@ -20,7 +20,9 @@ def pending(events: list[dict], issue: str) -> tuple[str, str]:
             if p["diff_hash"] not in open_hashes:
                 open_hashes.append(p["diff_hash"])
         elif e["event_type"] in ("hitl_approved", "hitl_denied"):
-            hit = next((h for h in open_hashes if p.get("diff_hash") in (None, h)), None)
+            # Nur Ablehnungen im Altbestand kommen ohne diff_hash; eine Freigabe muss passen.
+            any_hash = (None,) if e["event_type"] == "hitl_denied" else ()
+            hit = next((h for h in open_hashes if p.get("diff_hash") in (*any_hash, h)), None)
             if hit:
                 open_hashes.remove(hit)
     if not requests:

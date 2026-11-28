@@ -6,10 +6,12 @@ use std::process::ExitCode;
 
 use adc_core::audit::sign::Ed25519Signer;
 use adc_core::audit::AuditLog;
+use adc_core::hitl::passkey::{authorize_passkey, Approvers, PasskeyAssertion};
+use adc_core::hitl::request::{file_request, NewRequest};
 use adc_core::hitl::token::ApprovalToken;
+use adc_core::hitl::verify::verify_approvals;
 use adc_core::hitl::{authorize, ApprovalPolicy, ApprovalRequest, HitlError};
 use ed25519_dalek::{SigningKey, VerifyingKey};
-use sha2::Digest;
 use std::io::Read;
 
 const USAGE: &str = "usage:
@@ -28,7 +30,9 @@ const USAGE: &str = "usage:
   adc-core pubkey --key-stdin   (Public Key als Hex zum Seed auf stdin)
   adc-core sign-approval --issue <id> --diff-hash <h> --approver <id> --ttl-secs <n> --key-stdin   (Seed als Hex auf stdin)
   adc-core approve --db <audit.db> --audit-key-file <seed-hex> (--approver-pubkey <hex> | --approver-pubkey-file <p>)
-                   [--approver-id hakan] --issue <id> --diff-hash <h> --author <a> (--token-stdin | --token-file <p>)";
+                   [--approver-id hakan] --issue <id> --diff-hash <h> (--token-stdin | --token-file <p>)   (Anfrage und Autor kommen aus der Kette)
+  adc-core approve-passkey --db <audit.db> --audit-key-file <seed-hex> --approvers <approvers.json> --issue <id> --diff-hash <h>   (Assertion als JSON auf stdin)
+  adc-core verify-approvals --db <audit.db> (--pubkey <hex> | --pubkey-file <p>) --approvers <approvers.json> --from <seq>   (nur lesend: prueft Kette und jede Freigabe ab <seq>; JSON, Exit 1 bei Verstoss)";
 
 fn arg(args: &[String], name: &str) -> Option<String> {
     args.iter()
@@ -333,32 +337,37 @@ fn hitl_request(args: &[String]) -> ExitCode {
         return ExitCode::from(2);
     };
     let risk = arg(args, "--risk").unwrap_or_else(|| "medium".into());
-    let canon =
-        serde_json::json!({"id": id, "action": action, "class": class, "tier": tier}).to_string();
-    let diff_hash = format!(
-        "sha256:{}",
-        hex::encode(sha2::Sha256::digest(canon.as_bytes()))
-    );
-    let payload = serde_json::json!({
-        "issue_id": id, "diff_hash": diff_hash, "author": author, "action": action, "class": class,
-        "tier": tier, "policy": policy, "risk": risk, "context_sha256": arg(args, "--context-sha256"),
-    });
-    match AuditLog::open(&PathBuf::from(db)).and_then(|l| {
-        l.append(
-            &Ed25519Signer::new(key),
-            "hitl_request",
-            &author,
-            &payload.to_string(),
-        )
-    }) {
-        Ok(_) => {
+    let context = arg(args, "--context-sha256").unwrap_or_default();
+    let request = NewRequest {
+        id: &id,
+        author: &author,
+        action: &action,
+        class: &class,
+        tier: &tier,
+        policy: &policy,
+        risk: &risk,
+        context_sha256: &context,
+    };
+    let log = match AuditLog::open(&PathBuf::from(db)) {
+        Ok(l) => l,
+        Err(e) => {
+            eprintln!("ERROR: {e}");
+            return ExitCode::from(2);
+        }
+    };
+    match file_request(&log, &Ed25519Signer::new(key), &request) {
+        Ok(diff_hash) => {
             println!(
                 "{}",
                 serde_json::json!({"issue_id": id, "diff_hash": diff_hash})
             );
             ExitCode::SUCCESS
         }
-        Err(e) => {
+        Err(HitlError::Rejected(r)) => {
+            eprintln!("REJECTED: {r}");
+            ExitCode::from(1)
+        }
+        Err(HitlError::Db(e)) => {
             eprintln!("ERROR: {e}");
             ExitCode::from(2)
         }
@@ -376,6 +385,11 @@ fn audit_append(args: &[String]) -> ExitCode {
         eprintln!("{USAGE}");
         return ExitCode::from(2);
     };
+    // Freigabe und Anfrage schreiben nur die Befehle, die sie pruefen (ADR-0035).
+    if ["hitl_approved", "hitl_request"].contains(&ev.as_str()) {
+        eprintln!("REJECTED: reserved_event_type");
+        return ExitCode::from(1);
+    }
     match AuditLog::open(&PathBuf::from(db))
         .and_then(|l| l.append(&Ed25519Signer::new(key), &ev, &actor, &payload))
     {
@@ -443,6 +457,76 @@ fn sign_approval(args: &[String]) -> ExitCode {
     ExitCode::SUCCESS
 }
 
+fn report_decision(issue: &str, result: Result<(), HitlError>) -> ExitCode {
+    match result {
+        Ok(()) => {
+            println!("APPROVED: {issue}");
+            ExitCode::SUCCESS
+        }
+        Err(HitlError::Rejected(r)) => {
+            eprintln!("REJECTED: {r}");
+            ExitCode::from(1)
+        }
+        Err(HitlError::Db(e)) => {
+            eprintln!("ERROR: {e}");
+            ExitCode::from(2)
+        }
+    }
+}
+
+fn load_approvers(args: &[String]) -> Option<Approvers> {
+    let path = arg(args, "--approvers")?;
+    Approvers::from_json(&std::fs::read_to_string(path).ok()?)
+}
+
+fn verify_approvals_cmd(args: &[String]) -> ExitCode {
+    let pk = arg(args, "--pubkey")
+        .or_else(|| arg(args, "--pubkey-file").and_then(|p| std::fs::read_to_string(p).ok()))
+        .and_then(|h| {
+            let b: [u8; 32] = hex::decode(h.trim()).ok()?.try_into().ok()?;
+            VerifyingKey::from_bytes(&b).ok()
+        });
+    let from = arg(args, "--from").and_then(|f| f.parse::<i64>().ok());
+    let (Some(db), Some(pk), Some(approvers), Some(from)) =
+        (arg(args, "--db"), pk, load_approvers(args), from)
+    else {
+        eprintln!("{USAGE}");
+        return ExitCode::from(2);
+    };
+    let result = verify_approvals(&PathBuf::from(db), &pk, &approvers, from);
+    println!("{result}");
+    ExitCode::from(u8::from(result["ok"] != true))
+}
+
+fn approve_passkey(args: &[String]) -> ExitCode {
+    let approvers = load_approvers(args);
+    let (Some(db), Some(key), Some(approvers), Some(issue), Some(hash)) = (
+        arg(args, "--db"),
+        audit_key(args),
+        approvers,
+        arg(args, "--issue"),
+        arg(args, "--diff-hash"),
+    ) else {
+        eprintln!("{USAGE}");
+        return ExitCode::from(2);
+    };
+    let Some(assertion) = PasskeyAssertion::from_json(&read_stdin()) else {
+        eprintln!("ERROR: malformed_assertion");
+        return ExitCode::from(2);
+    };
+    let Ok(log) = AuditLog::open(&PathBuf::from(db)) else {
+        eprintln!("ERROR: cannot open audit db");
+        return ExitCode::from(2);
+    };
+    let req = ApprovalRequest {
+        issue_id: &issue,
+        diff_hash: &hash,
+    };
+    let signer = Ed25519Signer::new(key);
+    let result = authorize_passkey(&log, &signer, &approvers, &req, &assertion, now_secs());
+    report_decision(&issue, result)
+}
+
 fn approve(args: &[String]) -> ExitCode {
     let pk = arg(args, "--approver-pubkey").or_else(|| {
         arg(args, "--approver-pubkey-file").and_then(|p| std::fs::read_to_string(p).ok())
@@ -456,13 +540,12 @@ fn approve(args: &[String]) -> ExitCode {
     } else {
         arg(args, "--token-file").and_then(|p| std::fs::read_to_string(p).ok())
     };
-    let (Some(db), Some(key), Some(approver_key), Some(issue), Some(hash), Some(author), Some(src)) = (
+    let (Some(db), Some(key), Some(approver_key), Some(issue), Some(hash), Some(src)) = (
         arg(args, "--db"),
         audit_key(args),
         approver_key,
         arg(args, "--issue"),
         arg(args, "--diff-hash"),
-        arg(args, "--author"),
         token_src,
     ) else {
         eprintln!("{USAGE}");
@@ -487,30 +570,16 @@ fn approve(args: &[String]) -> ExitCode {
     let req = ApprovalRequest {
         issue_id: &issue,
         diff_hash: &hash,
-        author: &author,
     };
-    match authorize(
-        &db,
+    let result = authorize(
         &log,
         &Ed25519Signer::new(key),
         &policy,
         &req,
         &token,
         now_secs(),
-    ) {
-        Ok(()) => {
-            println!("APPROVED: {issue}");
-            ExitCode::SUCCESS
-        }
-        Err(HitlError::Rejected(r)) => {
-            eprintln!("REJECTED: {r}");
-            ExitCode::from(1)
-        }
-        Err(HitlError::Db(e)) => {
-            eprintln!("ERROR: {e}");
-            ExitCode::from(2)
-        }
-    }
+    );
+    report_decision(&issue, result)
 }
 
 fn brain_client(args: &[String]) -> adc_core::router::client::OllamaClient {
@@ -692,6 +761,8 @@ fn main() -> ExitCode {
         Some("pubkey") => pubkey(),
         Some("sign-approval") => sign_approval(&args),
         Some("approve") => approve(&args),
+        Some("approve-passkey") => approve_passkey(&args),
+        Some("verify-approvals") => verify_approvals_cmd(&args),
         _ => {
             eprintln!("{USAGE}");
             ExitCode::from(2)

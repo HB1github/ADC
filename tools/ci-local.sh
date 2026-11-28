@@ -26,6 +26,8 @@ if [ "$WHAT" = all ]; then
       --exclude .ruff_cache --exclude .pytest_cache --exclude .obsidian --exclude '*.pdf' \
       -e "ssh -i $KEY -p 2223" ./ deb@127.0.0.1:~/adc-build-it8/ || fail=1
     run "${SSH[@]}" 'cd ~/adc-build-it8 && . ~/.cargo/env && cargo fmt --check && cargo clippy --workspace -- -D warnings && cargo test --workspace'
+    # Python testet gegen genau diesen Stand; target/debug bleibt die Kopie der Runtime.
+    mkdir -p target/ci && scp -q -i "$KEY" -P 2223 deb@127.0.0.1:adc-build-it8/target/debug/adc-core target/ci/adc-core || fail=1
   else
     echo "[UEBERSPRUNGEN] Rust: weder cargo noch VM erreichbar"; fail=1
   fi
@@ -34,12 +36,13 @@ fi
 if [ "$WHAT" = all ]; then
   step "Plugin (node:test ohne Build)"
   NODE_TEST='node --import ./test/ts-resolve.mjs --test test/*.test.mjs'
+  # approvals.test.mjs laeuft gegen das eben gepruefte adc-core.
   if command -v node >/dev/null && [ "$(node -p 'process.versions.node.split(".")[0]')" -ge 24 ]; then
-    (cd apps/paperclip-plugin-adc && run bash -c "$NODE_TEST"; exit "$fail") || fail=1
+    (cd apps/paperclip-plugin-adc && ADC_CORE_BIN=${ADC_CORE_BIN:-$ROOT/target/debug/adc-core} run bash -c "$NODE_TEST"; exit "$fail") || fail=1
   elif "${SSH[@]}" true 2>/dev/null; then
     rsync -a --delete --exclude node_modules --exclude dist -e "ssh -i $KEY -p 2223" \
       apps/paperclip-plugin-adc/ deb@127.0.0.1:~/adc-build-it8/apps/paperclip-plugin-adc/ || fail=1
-    run "${SSH[@]}" "export PATH=\$HOME/opt/node-v24.22.3-linux-x64/bin:\$PATH; cd ~/adc-build-it8/apps/paperclip-plugin-adc && $NODE_TEST"
+    run "${SSH[@]}" "export PATH=\$HOME/opt/node-v24.22.3-linux-x64/bin:\$PATH; cd ~/adc-build-it8/apps/paperclip-plugin-adc && ADC_CORE_BIN=\$HOME/adc-build-it8/target/debug/adc-core $NODE_TEST"
   else
     echo "[UEBERSPRUNGEN] Plugin: weder Node 24 noch VM erreichbar"; fail=1
   fi
@@ -51,7 +54,9 @@ if [ ! -x "$ROOT/target/debug/adc-core" ] && "${SSH[@]}" true 2>/dev/null; then
   mkdir -p "$ROOT/target/debug"
   scp -q -i "$KEY" -P 2223 deb@127.0.0.1:~/adc-wp1b/bin/adc-core "$ROOT/target/debug/adc-core" && chmod +x "$ROOT/target/debug/adc-core"
 fi
-export ADC_CORE_BIN=${ADC_CORE_BIN:-$ROOT/target/debug/adc-core}
+CI_CORE=$ROOT/target/ci/adc-core
+[ -x "$CI_CORE" ] && ! command -v cargo >/dev/null || CI_CORE=$ROOT/target/debug/adc-core
+export ADC_CORE_BIN=${ADC_CORE_BIN:-$CI_CORE}
 run "$PY" -m ruff check services/linear-bridge tests infrastructure/vm
 run "$PY" -m pytest -q services/linear-bridge tests/schema tests/brain tests/roles tests/tools infrastructure/vm
 run "$PY" tests/roles/build_roles.py --check

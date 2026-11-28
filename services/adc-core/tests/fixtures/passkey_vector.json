@@ -1,0 +1,18 @@
+{
+  "rp_id": "localhost",
+  "origin": "http://localhost:3100",
+  "spki": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE_Ir1UsYZXtzM5DB6mwr5K5_qeDmJr3jLI7yy8MSFe9741tU-S2A3M9CP-oO_YBJw0F1BDLDkNSbKdQWTUrSxXw",
+  "issue_id": "control:resume:ä \"x\"\\\n\u0001 </",
+  "diff_hash": "sha256:abc",
+  "expires": 1800000600,
+  "nonce": "00ff",
+  "challenge": "u-okOdHC7Aauw9nTjWl8s9VFnXwn6wpj9EuCjeX14a4",
+  "assertion": {
+    "credential_id": "cred-1",
+    "authenticator_data": "SZYN5YgOjGh0NBcPZHZgW4_krrmihjLHmVzzuoMdl2MFAAAABw",
+    "client_data_json": "eyJ0eXBlIjoid2ViYXV0aG4uZ2V0IiwiY2hhbGxlbmdlIjoidS1va09kSEM3QWF1dzluVGpXbDhzOVZGblh3bjZ3cGo5RXVDamVYMTRhNCIsIm9yaWdpbiI6Imh0dHA6Ly9sb2NhbGhvc3Q6MzEwMCIsImNyb3NzT3JpZ2luIjpmYWxzZX0",
+    "signature": "MEUCIDxRw8WeGp8FVctwe5Y7c1NJPo594JaEDx7EibGpvR5rAiEArvbm8MaQm3kAs_xnmVqtPPQQZwxFbYxdM_J_H6gTRPM",
+    "nonce": "00ff",
+    "expires": 1800000600
+  }
+}

@@ -5,15 +5,21 @@ Der Host verlaesst sich nicht auf Pruefergebnisse aus der VM: Er holt eine Kopie
 sie selbst (hinterlegter Public Key der Kette, hinterlegtes `adc-core`) gegen alle frueheren Anker und haengt
 erst dann einen neuen an. Der Anker-Schluessel liegt nur auf dem Host und kommt nie in die VM.
 
+Freigaben (ADR-0035): sobald `approvals.from` (Stichtag als Eintragsnummer) im Anker-Ordner liegt, prueft jeder
+Lauf auf derselben Kopie alle Freigaben ab dort gegen die `approvers.json` des Hosts (nur von Hand pflegen).
+
 Aufruf:  audit_anchor_host.py init     einmalig: Schluessel erzeugen, `adc-core` und Public Key der Kette hinterlegen
          audit_anchor_host.py run      pruefen und, falls die Kette gewachsen ist, ankern (Timer)
          audit_anchor_host.py status   letzter Anker
-Exit-Code von run: 0 ok, 1 Kette oder Anker passen nicht (untersuchen, nichts loeschen), 2 nicht pruefbar.
+         audit_anchor_host.py fingerprints   Fingerabdruecke der Schluessel in approvers.json (zum Vergleichen)
+Exit-Code von run: 0 ok, 1 Kette, Anker oder eine Freigabe passen nicht (untersuchen, nichts loeschen), 2 nicht pruefbar.
 Grenzen: Eintraege nach dem letzten Anker sind noch ungeschuetzt; eine VM, die alte Staende ausliefert, faellt
 erst auf, wenn die Kopie kuerzer als der letzte Anker ist.
 Env: ADC_ANCHOR_DIR (~/adc-anchor), ADC_ANCHOR_KEY_FILE (~/adc-secrets/anchor.seed), ADC_VM_KEY.
 """
+import base64
 import fcntl
+import hashlib
 import json
 import os
 import secrets
@@ -61,6 +67,14 @@ class Config:
     def anchors(self) -> Path:
         return self.directory / "anchors.jsonl"
 
+    @property
+    def approvers(self) -> Path:
+        return self.directory / "approvers.json"
+
+    @property
+    def cutoff(self) -> Path:
+        return self.directory / "approvals.from"
+
     @classmethod
     def from_env(cls) -> "Config":
         home = Path.home()
@@ -93,6 +107,39 @@ def last_anchor(cfg: Config) -> dict | None:
     return json.loads(lines[-1]) if lines else None
 
 
+def check_approvals(cfg: Config, copy: Path) -> tuple[int, str]:
+    """Prueft die Freigaben ab dem Stichtag mit den Schluesseln des Hosts; ohne Stichtag nur ein Hinweis."""
+    if not cfg.cutoff.exists():
+        return 0, "Freigaben ungeprueft (kein Stichtag)"
+    cutoff = cfg.cutoff.read_text().strip()
+    if not (cutoff.isdigit() and int(cutoff) > 0 and cfg.approvers.is_file()):
+        return 2, f"Freigaben nicht pruefbar: {cfg.cutoff.name} braucht eine Eintragsnummer und {cfg.approvers.name}"
+    r = subprocess.run([str(cfg.core), "verify-approvals", "--db", str(copy), "--pubkey-file", str(cfg.audit_pub),
+                        "--approvers", str(cfg.approvers), "--from", cutoff], capture_output=True, text=True, check=False)
+    try:
+        report = json.loads(r.stdout)
+        if r.returncode == 0 and report["ok"] is True:
+            return 0, f"Freigaben ok ({report['checked']} geprueft)"
+        if r.returncode == 1:
+            found = "; ".join(f"seq {v['seq']} {v['issue_id']} {v['reason']}" for v in report["violations"])
+            return 1, f"Freigaben ungueltig: {found or report['error']}"
+    except (ValueError, KeyError, TypeError):
+        pass
+    return 2, f"Freigaben nicht pruefbar (Exit {r.returncode}): approvers.json und hinterlegtes adc-core pruefen"
+
+
+def fingerprints(path: Path) -> list[str]:
+    """SHA-256 je Schluessel: ueber die 32 Bytes (Ed25519) bzw. das SPKI in DER (Passkey, wie in der Oberflaeche)."""
+    lines = []
+    for name, entry in json.loads(path.read_text())["approvers"].items():
+        if "ed25519" in entry:
+            lines.append(f"{name}  token    {hashlib.sha256(bytes.fromhex(entry['ed25519'])).hexdigest()}")
+        for k in entry.get("passkeys", []):
+            der = base64.urlsafe_b64decode(k["spki"] + "=" * (-len(k["spki"]) % 4))
+            lines.append(f"{name}  passkey  {hashlib.sha256(der).hexdigest()}  {k['credential_id']}")
+    return lines
+
+
 def run(cfg: Config, fetch) -> tuple[int, str]:
     """`fetch(pfad)` legt eine Kopie der Audit-Datenbank unter `pfad` ab."""
     if not (cfg.core.is_file() and cfg.audit_pub.is_file() and cfg.key.is_file()):
@@ -112,14 +159,16 @@ def run(cfg: Config, fetch) -> tuple[int, str]:
             return check.returncode, (check.stderr or check.stdout).strip()
         summary = check.stdout.strip()
         entries = int(summary.split()[1])
+        code, approvals = check_approvals(cfg, copy)
         previous = last_anchor(cfg)
         if previous and previous["n"] == entries:
-            return 0, f"{summary}; unveraendert seit dem letzten Anker"
+            return code, f"{summary}; unveraendert seit dem letzten Anker; {approvals}"
+        # Auch bei ungueltiger Freigabe ankern: die Kette stimmt, und der Beleg soll nicht entfernbar sein.
         made = subprocess.run([str(cfg.core), "anchor", "--db", str(copy), "--key-file", str(cfg.key),
                                "--out", str(cfg.anchors)], capture_output=True, text=True, check=False)
         if made.returncode != 0:
             return 2, made.stderr.strip()
-        return 0, f"{summary}; neuer Anker bei {json.loads(made.stdout)['n']}"
+        return code, f"{summary}; neuer Anker bei {json.loads(made.stdout)['n']}; {approvals}"
 
 
 def ssh(command: str, **kw) -> subprocess.CompletedProcess:
@@ -152,13 +201,20 @@ def main(argv: list[str]) -> int:
         label = {0: "", 1: "ALARM: "}.get(code, "FEHLER: ")  # Erfolgsmeldungen beginnen schon mit "OK:"
         print(f"{time.strftime('%F %T')} {label}{message}", flush=True)
         if code == 1 and shutil.which("notify-send"):
-            subprocess.run(["notify-send", "-u", "critical", "ADC: Audit-Kette passt nicht zum Anker", message],
+            subprocess.run(["notify-send", "-u", "critical", "ADC: Audit-Alarm (Kette, Anker oder Freigabe)", message],
                            check=False)
         return code
     if mode == "status":
         a = last_anchor(cfg)
         print(f"letzter Anker: Eintrag {a['n']}, {time.strftime('%F %T', time.localtime(a['ts'] / 1000))}" if a
               else "noch kein Anker")
+        return 0
+    if mode == "fingerprints":
+        try:
+            print("\n".join(fingerprints(cfg.approvers)))
+        except (OSError, ValueError, KeyError, TypeError) as e:
+            print(f"{cfg.approvers} nicht lesbar: {type(e).__name__}", file=sys.stderr)
+            return 2
         return 0
     print(__doc__, file=sys.stderr)
     return 2

@@ -21,5 +21,16 @@ Zusaetzlich zu Hakans Ankern setzt ein Host-Timer stuendlich eigene (`tools/audi
 - Neues `adc-core` mit geaendertem Kettenformat: Binary bewusst nach `~/adc-anchor/bin/` kopieren (wird nie automatisch aktualisiert).
 - Grenzen: schuetzt, solange der Host nicht uebernommen ist. Eintraege seit dem letzten Anker sind ungeschuetzt. Liefert die VM einen alten Stand, faellt das erst auf, wenn er kuerzer als der letzte Anker ist. Die Anker liegen bisher nur auf diesem Rechner.
 
+## Freigaben nachpruefen (ADR-0035)
+Derselbe Lauf prueft auf derselben Kopie jede Freigabe ab dem Stichtag (`adc-core verify-approvals`), mit den Schluesseln, die der **Host** hinterlegt hat. Ein Verstoss ist `ALARM` (Exit 1); die Kette wird trotzdem geankert, damit der Beleg nicht entfernbar ist. Solange `approvals.from` fehlt, meldet jeder Lauf `Freigaben ungeprueft`.
+
+Einrichten, nur von Hand:
+1. `~/adc-anchor/approvers.json` anlegen:
+   `{"rp_id": "localhost", "origin": "http://localhost:3100", "approvers": {"hakan": {"ed25519": "<Hex>", "passkeys": [{"credential_id": "...", "spki": "..."}]}}}`.
+   `ed25519` leitet Hakan selbst ab: `target/debug/adc-core pubkey --key-stdin < ~/adc-secrets/hakan_approver.seed` (der Wert stammt so nicht aus der VM; er muss `run/demo-approver.pub` in der VM entsprechen). Den Passkey-Eintrag zeigt die Seite ADC Steuerung.
+2. `tools/audit_anchor_host.py fingerprints` ausfuehren und den Passkey-Fingerabdruck mit dem auf der Seite vergleichen. Beide Anzeigen stammen aus der VM: der Vergleich deckt Uebertragungsfehler auf und setzt voraus, dass die VM beim Uebernehmen vertrauenswuerdig ist.
+3. Ein `adc-core` mit `verify-approvals` bewusst nach `~/adc-anchor/bin/` kopieren.
+4. Zuletzt den Stichtag setzen: `echo <naechste Eintragsnummer> > ~/adc-anchor/approvals.from`. Das schaltet die Pruefung ein.
+
 ## Restrisiko
 Wird die Anker-Datei lokal gekuerzt (letzter Anker fehlt) oder werden Kette und Anker gemeinsam gekuerzt, meldet `verify` nichts. Erkennbar nur ueber die Git-Historie (`git log -p SECURITY/anchors/audit_anchors.jsonl`) bzw. die Remote-Kopie. Wer den Signaturschluessel besitzt, kann gueltige Anker fuer eine neu geschriebene Kette erzeugen.

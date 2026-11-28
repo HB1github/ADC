@@ -120,3 +120,92 @@ def test_manipulated_anchor_file_is_reported(setup):
 def test_missing_setup_is_an_error(tmp_path):
     cfg = host.Config(tmp_path / "leer", tmp_path / "kein.seed")
     assert host.run(cfg, lambda dest: shutil.copy("x", dest))[0] == 2
+
+
+def approve(chain, issue: str, hakan: str):
+    """Echte Anfrage und Token-Freigabe, wie `adc-core` sie in der VM schreibt."""
+    def core(*args, stdin=None):
+        return subprocess.run([CORE, *args], input=stdin, capture_output=True, text=True, check=True).stdout.strip()
+
+    db, key = ["--db", str(chain.db)], ["--audit-key-file", str(chain.key)]
+    rq = json.loads(core("hitl-request", *db, *key, "--id", issue, "--author", "agent:qm", "--action", "deploy",
+                         "--class", "Internal", "--tier", "T0", "--policy", "p1"))
+    token = core("sign-approval", "--issue", issue, "--diff-hash", rq["diff_hash"], "--approver", "hakan",
+                 "--ttl-secs", "900", "--key-stdin", stdin=hakan)
+    pub = core("pubkey", "--key-stdin", stdin=hakan)
+    core("approve", *db, *key, "--approver-pubkey", pub, "--issue", issue, "--diff-hash", rq["diff_hash"],
+         "--token-stdin", stdin=token)
+    return pub
+
+
+def trust(cfg, ed25519: str):
+    cfg.approvers.write_text(json.dumps({"rp_id": "localhost", "origin": "http://localhost:3100",
+                                         "approvers": {"hakan": {"ed25519": ed25519}}}))
+
+
+def test_without_a_cutoff_approvals_are_not_checked(setup):
+    cfg, chain, _ = setup
+    approve(chain, "HAK-1", os.urandom(32).hex())
+    code, message = host.run(cfg, chain.fetch)
+    assert (code, "Freigaben ungeprueft" in message) == (0, True)
+
+
+def test_approvals_are_checked_against_the_keys_on_the_host(setup):
+    cfg, chain, _ = setup
+    trust(cfg, approve(chain, "HAK-1", os.urandom(32).hex()))
+    cfg.cutoff.write_text("1\n")
+    code, message = host.run(cfg, chain.fetch)
+    assert (code, "Freigaben ok (1 geprueft)" in message) == (0, True), message
+
+
+def test_an_approval_the_host_does_not_trust_is_an_alarm_and_still_anchored(setup):
+    cfg, chain, _ = setup
+    trusted = approve(chain, "HAK-1", os.urandom(32).hex())
+    approve(chain, "HAK-2", os.urandom(32).hex())  # die VM hat einem fremden Schluessel vertraut
+    trust(cfg, trusted)
+    cfg.cutoff.write_text("1")
+    for _ in range(2):  # der Alarm bleibt, auch wenn die Kette nicht mehr waechst
+        code, message = host.run(cfg, chain.fetch)
+        assert code == 1, message
+        assert "HAK-2" in message and "invalid_signature" in message and "HAK-1" not in message
+    assert len(anchors(cfg)) == 1  # der Beleg ist gegen spaeteres Entfernen geschuetzt
+
+
+def test_entries_before_the_cutoff_are_not_an_alarm(setup):
+    cfg, chain, _ = setup
+    approve(chain, "ALT-1", os.urandom(32).hex())
+    trust(cfg, approve(chain, "HAK-1", os.urandom(32).hex()))
+    cfg.cutoff.write_text("6")  # 3 Eintraege, dann ALT-1 (4, 5), dann HAK-1 (6, 7)
+    code, message = host.run(cfg, chain.fetch)
+    assert (code, "(1 geprueft)" in message) == (0, True), message
+
+
+@pytest.mark.parametrize("cutoff", ["1", "", "gestern", "0"])
+def test_a_cutoff_without_usable_settings_is_an_error_not_a_silent_pass(setup, cutoff):
+    cfg, chain, _ = setup
+    if cutoff != "1":
+        trust(cfg, chain.pub)
+    cfg.cutoff.write_text(cutoff)
+    assert host.run(cfg, chain.fetch)[0] == 2
+
+
+def test_an_outdated_core_cannot_pass_the_approval_check(setup):
+    cfg, chain, _ = setup
+    trust(cfg, approve(chain, "HAK-1", os.urandom(32).hex()))
+    cfg.cutoff.write_text("1")
+    cfg.core.unlink()
+    cfg.core.write_text(f'#!/bin/sh\n[ "$1" = verify-approvals ] && {{ echo usage >&2; exit 2; }}\nexec {CORE} "$@"\n')
+    cfg.core.chmod(0o755)
+    code, message = host.run(cfg, chain.fetch)
+    assert (code, "Freigaben nicht pruefbar" in message) == (2, True), message
+
+
+def test_fingerprints_of_the_host_approvers(tmp_path):
+    vector = json.loads((ROOT / "services/adc-core/tests/fixtures/passkey_vector.json").read_text())
+    path = tmp_path / "approvers.json"
+    path.write_text(json.dumps({"approvers": {"hakan": {
+        "ed25519": "00" * 32, "passkeys": [{"credential_id": "cred-1", "spki": vector["spki"]}]}}}))
+    assert host.fingerprints(path) == [
+        "hakan  token    66687aadf862bd776c8fc18b8e9f8e20089714856ee233b3902a591d0d5f2925",
+        "hakan  passkey  bf201a9020bf8ed938291fcd1dcaf3e1a4af3b49ea233e6aa9dbf38021dd06d0  cred-1",
+    ]

@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { createHash } from "node:crypto";
+import { createHash, randomBytes } from "node:crypto";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
@@ -27,7 +27,7 @@ function voiceError(e: any): string {
 /** Nur lesend: ruft `adc-core audit-export` auf (verify + letzte Eintraege), nie Schreibzugriff auf die Kette. */
 type Cfg = {
   auditDb?: string; pubkeyFile?: string; anchorsFile?: string; coreBin?: string;
-  auditKeyFile?: string; approverPubkeyFile?: string; approverId?: string; allowedUserIds?: string;
+  auditKeyFile?: string; approverPubkeyFile?: string; approversFile?: string; approverId?: string; allowedUserIds?: string;
   brainIndex?: string; operatorUserIds?: string; passkeyRpId?: string; passkeyOrigin?: string; passkeyAllowReplace?: string;
   assistantScript?: string; assistantRole?: string; assistantMaxClass?: string; sessionsDir?: string;
   brainSocket?: string; rolesFile?: string; toolsFile?: string; pythonBin?: string;
@@ -51,10 +51,12 @@ function guard(cfg: Cfg, ctx: { actor: { type: string; userId: string | null } }
 }
 
 const sha = (s: string) => "sha256:" + createHash("sha256").update(s).digest("hex");
-const resumeRequest = (agentId: string) => {
-  const id = `control:resume:${agentId}`;
-  return { issue_id: id, diff_hash: sha(JSON.stringify({ id, action: "resume", agent: agentId })) };
-};
+/** `control:resume:<agent>:<nonce>`; nur beim Agenten freigeben, sonst waere die Freigabe verbraucht, ohne fortzusetzen. */
+const RESUME_PREFIX = "control:resume:";
+const resumeAgent = (issueId: string) => /^control:resume:([^:]+):[0-9a-f]+$/.exec(issueId)?.[1];
+/** Meldung einer Aktion; ein fehlender Audit-Eintrag darf nicht untergehen. */
+const withAudit = (message: string, w: { ok: boolean; out: string }) =>
+  w.ok ? message : `${message}, ACHTUNG: Audit-Eintrag fehlt (${w.out.slice(0, 120)})`;
 
 function runExport(cfg: Cfg, args: string[]): Export {
   // Der Standardpuffer (1 MB) reicht fuer die vollstaendige Freigabe-Historie nicht auf Dauer.
@@ -63,6 +65,15 @@ function runExport(cfg: Cfg, args: string[]): Export {
 }
 const loadExport = (cfg: Cfg, limit: number, eventPrefix?: string) => runExport(cfg, exportArgs(cfg, limit, eventPrefix));
 const loadInbox = (cfg: Cfg) => runExport(cfg, inboxExportArgs(cfg));
+const openRequests = (cfg: Cfg) => buildInbox(loadInbox(cfg).events).pending;
+const isOpen = (cfg: Cfg, issueId: string, diffHash: string) => openRequests(cfg).some((x) => x.issue_id === issueId && x.diff_hash === diffHash);
+
+/** Token-Weg: adc-core prueft und schreibt; Anfrage und Autor kommen dort aus der Kette. */
+function approveToken(cfg: Cfg, issueId: string, diffHash: string, token: string) {
+  if (!cfg.auditKeyFile || !cfg.approverPubkeyFile) return { ok: false, out: "Plugin-Konfiguration: auditKeyFile/approverPubkeyFile fehlen" };
+  return core(cfg, ["approve", "--db", cfg.auditDb!, "--audit-key-file", cfg.auditKeyFile, "--approver-pubkey-file", cfg.approverPubkeyFile,
+    "--approver-id", cfg.approverId || "hakan", "--issue", issueId, "--diff-hash", diffHash, "--token-stdin"], token);
+}
 
 /** Fasst Eintraege je run_id zu einem Lauf zusammen (Klasse, Tier, Modell, Status). */
 export function groupRuns(events: Ev[]) {
@@ -126,7 +137,7 @@ const plugin = definePlugin({
           failed_24h: mine.filter((r) => r.end_ts >= day && r.status === "fehlgeschlagen").length,
           last_run: last ? { ts: last.end_ts, status: last.status, data_class: last.data_class, tier: last.tier, model: last.model } : null,
         };
-        return { id: a.id, name: a.name, status: a.status, ...stats, ...resumeRequest(a.id) };
+        return { id: a.id, name: a.name, status: a.status, ...stats };
       });
       const events = loadExport(cfg, 30, "control_action").events;
       const caps = capabilities(roleOf(cfg, String(params.userId ?? "")));
@@ -138,12 +149,10 @@ const plugin = definePlugin({
       const cfg = await config(String((actx as any)?.companyId ?? ""));
       const denied = guard(cfg, actx, "approve");
       if (denied) return { ok: false, message: denied };
-      if (!cfg.auditKeyFile || !cfg.approverPubkeyFile) return { ok: false, message: "Plugin-Konfiguration: auditKeyFile/approverPubkeyFile fehlen" };
-      const id = String(params.issue_id ?? ""), hash = String(params.diff_hash ?? ""), token = String(params.token ?? "");
-      const item = buildInbox(loadInbox(cfg).events).pending.find((x) => x.issue_id === id && x.diff_hash === hash);
-      if (!item) return { ok: false, message: "unbekannte oder bereits entschiedene Anfrage" };
-      const r = core(cfg, ["approve", "--db", cfg.auditDb!, "--audit-key-file", cfg.auditKeyFile, "--approver-pubkey-file", cfg.approverPubkeyFile,
-        "--approver-id", cfg.approverId || "hakan", "--issue", id, "--diff-hash", hash, "--author", item.author, "--token-stdin"], token);
+      const id = String(params.issue_id ?? ""), hash = String(params.diff_hash ?? "");
+      if (id.startsWith(RESUME_PREFIX)) return { ok: false, message: "resume_only_via_agents" };
+      if (!isOpen(cfg, id, hash)) return { ok: false, message: "unbekannte oder bereits entschiedene Anfrage" };
+      const r = approveToken(cfg, id, hash, String(params.token ?? ""));
       return { ok: r.ok, message: r.out };
     });
     ctx.actions.register("deny", async (params, actx) => {
@@ -153,7 +162,7 @@ const plugin = definePlugin({
       const reason = String(params.reason ?? "").trim();
       if (reason.length < 5) return { ok: false, message: "Begruendung (mind. 5 Zeichen) erforderlich" };
       const id = String(params.issue_id ?? ""), hash = String(params.diff_hash ?? "");
-      if (!buildInbox(loadInbox(cfg).events).pending.some((x) => x.issue_id === id && x.diff_hash === hash)) return { ok: false, message: "unbekannte oder bereits entschiedene Anfrage" };
+      if (!isOpen(cfg, id, hash)) return { ok: false, message: "unbekannte oder bereits entschiedene Anfrage" };
       const r = audit(cfg, "hitl_denied", `board:${actx.actor.userId}`, { issue_id: id, diff_hash: hash, approver: `board:${actx.actor.userId}`, decision: "denied", reason });
       return { ok: r.ok, message: r.ok ? "abgelehnt" : r.out };
     });
@@ -161,7 +170,7 @@ const plugin = definePlugin({
       const companyId = actx.companyId as string;
       if (action === "pause") await ctx.agents.pause(agentId, companyId);
       else await ctx.agents.resume(agentId, companyId);
-      audit(cfg, "control_action", `board:${actx.actor.userId}`, { action, agent_id: agentId, reason });
+      return audit(cfg, "control_action", `board:${actx.actor.userId}`, { action, agent_id: agentId, reason });
     };
     /** Passkey je Nutzer; der erste Admin der Konfiguration besitzt den Altbestand (globaler Eintrag aus Iteration 4/5) und gilt als `approverId`. */
     const passkeys = async (uid: string, companyId?: string) => {
@@ -175,7 +184,6 @@ const plugin = definePlugin({
         { userId: uid, legacy },
       );
     };
-    const approverLabel = (cfg: Cfg, uid: string) => (ids(cfg.allowedUserIds)[0] === uid ? cfg.approverId || "hakan" : `board:${uid}`);
     /** Second Brain (nur lesend): Indexzustand aus `adc-core brain-status`, Zugriffe aus der Audit-Kette. */
     ctx.data.register("brain", async (params) => {
       const cfg = await config(String(params.companyId ?? ""));
@@ -202,20 +210,32 @@ const plugin = definePlugin({
       audit(cfg, "passkey_registered", `board:${actx.actor.userId}`, { credential_sha256: sha(String((params as any).credentialId)) });
       return { ok: true, message: "Passkey registriert" };
     });
-    /** Challenge nur fuer echte, noch offene Anfragen (Freigabe) bzw. fuer das Fortsetzen eines Agenten. */
+    /** Legt die Fortsetzen-Anfrage in die Kette; eine offene desselben Nutzers wird wiederverwendet. */
+    ctx.actions.register("resume-request", async (params, actx) => {
+      const cfg = await config(String((actx as any)?.companyId ?? ""));
+      const denied = guard(cfg, actx, "resume");
+      if (denied) return { ok: false, message: denied };
+      if (!cfg.auditKeyFile) return { ok: false, message: "Plugin-Konfiguration: auditKeyFile fehlt" };
+      const agentId = String(params.agentId ?? "");
+      if (!/^[\w-]+$/.test(agentId)) return { ok: false, message: "ungueltige Agenten-ID" };
+      const prefix = `${RESUME_PREFIX}${agentId}:`, author = `board:${actx.actor.userId}`;
+      const open = openRequests(cfg).find((x) => x.issue_id.startsWith(prefix) && x.author === author);
+      if (open) return { ok: true, issue_id: open.issue_id, diff_hash: open.diff_hash };
+      const r = core(cfg, ["hitl-request", "--db", cfg.auditDb!, "--audit-key-file", cfg.auditKeyFile, "--id", prefix + randomBytes(8).toString("hex"),
+        "--author", author, "--action", `resume agent ${agentId}`, "--class", "Internal", "--tier", "T0", "--policy", "control:resume (ADR-0035 E4)", "--risk", "medium"]);
+      return r.ok ? { ok: true, ...(JSON.parse(r.out) as { issue_id: string; diff_hash: string }) } : { ok: false, message: r.out };
+    });
+    /** Challenge nur fuer echte, noch offene Anfragen. */
     ctx.actions.register("passkey-challenge", async (params, actx) => {
       const cfg = await config(String((actx as any)?.companyId ?? ""));
       const denied = guard(cfg, actx, "approve");
       if (denied) return { ok: false, message: denied };
-      let issue_id: string, diff_hash: string;
-      if (params.kind === "resume") {
+      const issue_id = String(params.issue_id ?? ""), diff_hash = String(params.diff_hash ?? "");
+      if (issue_id.startsWith(RESUME_PREFIX)) {
+        if (params.kind !== "resume") return { ok: false, message: "resume_only_via_agents" };
         if (String(params.reason ?? "").trim().length < 5) return { ok: false, message: "Begruendung (mind. 5 Zeichen) erforderlich" };
-        const rq = resumeRequest(String(params.agentId));
-        issue_id = rq.issue_id; diff_hash = rq.diff_hash;
-      } else {
-        issue_id = String(params.issue_id ?? ""); diff_hash = String(params.diff_hash ?? "");
-        if (!buildInbox(loadInbox(cfg).events).pending.some((x) => x.issue_id === issue_id && x.diff_hash === diff_hash)) return { ok: false, message: "unbekannte oder bereits entschiedene Anfrage" };
       }
+      if (!isOpen(cfg, issue_id, diff_hash)) return { ok: false, message: "unbekannte oder bereits entschiedene Anfrage" };
       const r = await (await passkeys(String(actx.actor.userId), String((actx as any)?.companyId ?? ""))).challenge({ issue_id, diff_hash });
       return r.ok ? r : { ok: false, message: r.reason };
     });
@@ -223,26 +243,26 @@ const plugin = definePlugin({
       const cfg = await config(String((actx as any)?.companyId ?? ""));
       const denied = guard(cfg, actx, "approve");
       if (denied) return { ok: false, message: denied };
-      const r = await (await passkeys(String(actx.actor.userId), String((actx as any)?.companyId ?? ""))).consume({ nonce: String(params.nonce ?? ""), credentialId: String(params.credentialId ?? ""), assertion: params.assertion as any });
-      const approver = approverLabel(cfg, String(actx.actor.userId));
+      const assertion = params.assertion as { authenticatorData: string; clientDataJSON: string; signature: string };
+      const nonce = String(params.nonce ?? ""), credentialId = String(params.credentialId ?? "");
+      const r = await (await passkeys(String(actx.actor.userId), String((actx as any)?.companyId ?? ""))).consume({ nonce, credentialId, assertion });
       if (!r.ok) {
         audit(cfg, "hitl_rejected", `board:${actx.actor.userId}`, { issue_id: String(params.issue_id ?? "?"), decision: "rejected", reason: r.reason, method: "passkey" });
         return { ok: false, message: r.reason };
       }
-      const resume = r.issue_id.startsWith("control:resume:");
-      if (resume) {
-        const agentId = r.issue_id.slice("control:resume:".length);
-        const reason = String(params.reason ?? "").trim();
-        if (r.diff_hash !== resumeRequest(agentId).diff_hash) return { ok: false, message: "diff_hash_mismatch" };
-        if (reason.length < 5) return { ok: false, message: "Begruendung (mind. 5 Zeichen) erforderlich" };
-        audit(cfg, "hitl_approved", approver, { issue_id: r.issue_id, diff_hash: r.diff_hash, author: `board:${actx.actor.userId}`, approver, decision: "approved", reason: null, method: "passkey", transition: "Awaiting HITL -> Approved" });
-        await control(cfg, actx, "resume", agentId, reason);
-        return { ok: true, message: "fortgesetzt" };
-      }
-      const item = buildInbox(loadInbox(cfg).events).pending.find((x) => x.issue_id === r.issue_id && x.diff_hash === r.diff_hash);
-      if (!item) return { ok: false, message: "unbekannte oder bereits entschiedene Anfrage" };
-      const w = audit(cfg, "hitl_approved", approver, { issue_id: r.issue_id, diff_hash: r.diff_hash, author: item.author, approver, decision: "approved", reason: null, method: "passkey", transition: "Awaiting HITL -> Approved" });
-      return { ok: w.ok, message: w.ok ? "freigegeben" : w.out };
+      const agentId = resumeAgent(r.issue_id);
+      const reason = String(params.reason ?? "").trim();
+      if (agentId && reason.length < 5) return { ok: false, message: "Begruendung (mind. 5 Zeichen) erforderlich" };
+      if (!cfg.auditKeyFile || !cfg.approversFile) return { ok: false, message: "Plugin-Konfiguration: auditKeyFile/approversFile fehlen" };
+      // Die Freigabe prueft und schreibt allein adc-core; Freigeber ist, wem der Passkey in approvers.json gehoert.
+      const w = core(cfg, ["approve-passkey", "--db", cfg.auditDb!, "--audit-key-file", cfg.auditKeyFile, "--approvers", cfg.approversFile,
+        "--issue", r.issue_id, "--diff-hash", r.diff_hash], JSON.stringify({
+        credential_id: credentialId, authenticator_data: assertion.authenticatorData, client_data_json: assertion.clientDataJSON,
+        signature: assertion.signature, nonce, expires: r.expires,
+      }));
+      if (!w.ok) return { ok: false, message: w.out };
+      if (!agentId) return { ok: true, message: "freigegeben" };
+      return { ok: true, message: withAudit("fortgesetzt", await control(cfg, actx, "resume", agentId, reason)) };
     });
     /** Chat: klassifiziert und sucht in der VM; der Worker rechnet nicht selbst und schreibt keine Ketten-Eintraege. */
     ctx.actions.register("chat", async (params, actx) => {
@@ -361,8 +381,7 @@ const plugin = definePlugin({
       if (denied) return { ok: false, message: denied };
       const reason = String(params.reason ?? "").trim();
       if (reason.length < 5) return { ok: false, message: "Begruendung (mind. 5 Zeichen) erforderlich" };
-      await control(cfg, actx, "pause", String(params.agentId), reason);
-      return { ok: true, message: "pausiert" };
+      return { ok: true, message: withAudit("pausiert", await control(cfg, actx, "pause", String(params.agentId), reason)) };
     });
     ctx.actions.register("agent-resume", async (params, actx) => {
       const cfg = await config(String((actx as any)?.companyId ?? ""));
@@ -370,14 +389,13 @@ const plugin = definePlugin({
       if (denied) return { ok: false, message: denied };
       const reason = String(params.reason ?? "").trim();
       if (reason.length < 5) return { ok: false, message: "Begruendung (mind. 5 Zeichen) erforderlich" };
-      const agentId = String(params.agentId);
-      const rq = resumeRequest(agentId);
-      // Risikoerhoehende Aktion: nur mit gueltigem signiertem Token (wie HITL-Freigabe), Autor = Board-Nutzer.
-      const r = core(cfg, ["approve", "--db", cfg.auditDb!, "--audit-key-file", cfg.auditKeyFile!, "--approver-pubkey-file", cfg.approverPubkeyFile!,
-        "--approver-id", cfg.approverId || "hakan", "--issue", rq.issue_id, "--diff-hash", rq.diff_hash, "--author", `board:${actx.actor.userId}`, "--token-stdin"], String(params.token ?? ""));
+      const agentId = String(params.agentId ?? ""), id = String(params.issue_id ?? ""), hash = String(params.diff_hash ?? "");
+      if (resumeAgent(id) !== agentId) return { ok: false, message: "resume_request_mismatch" };
+      if (!isOpen(cfg, id, hash)) return { ok: false, message: "unbekannte oder bereits entschiedene Anfrage" };
+      // Risikoerhoehende Aktion: fortgesetzt wird erst nach der Freigabe in der Kette.
+      const r = approveToken(cfg, id, hash, String(params.token ?? ""));
       if (!r.ok) return { ok: false, message: r.out };
-      await control(cfg, actx, "resume", agentId, reason);
-      return { ok: true, message: "fortgesetzt" };
+      return { ok: true, message: withAudit("fortgesetzt", await control(cfg, actx, "resume", agentId, reason)) };
     });
     ctx.actions.register("kill-switch", async (params, actx) => {
       const cfg = await config(String((actx as any)?.companyId ?? ""));
@@ -387,9 +405,10 @@ const plugin = definePlugin({
       if (reason.length < 5) return { ok: false, message: "Begruendung (mind. 5 Zeichen) erforderlich" };
       const companyId = actx.companyId as string;
       const agents = (await ctx.agents.list({ companyId })).filter((a: any) => a.status !== "paused" && a.status !== "terminated");
-      for (const a of agents) await control(cfg, actx, "pause", a.id, `kill-switch: ${reason}`);
-      audit(cfg, "control_action", `board:${actx.actor.userId}`, { action: "kill_switch", agents: agents.length, reason });
-      return { ok: true, message: `${agents.length} Agenten pausiert` };
+      const written = [];
+      for (const a of agents) written.push(await control(cfg, actx, "pause", a.id, `kill-switch: ${reason}`));
+      written.push(audit(cfg, "control_action", `board:${actx.actor.userId}`, { action: "kill_switch", agents: agents.length, reason }));
+      return { ok: true, message: withAudit(`${agents.length} Agenten pausiert`, written.find((w) => !w.ok) ?? { ok: true, out: "" }) };
     });
     ctx.data.register("overview", async (params) => {
       const limit = typeof params.limit === "number" ? params.limit : 300;

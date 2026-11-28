@@ -4,6 +4,9 @@
 #   tools/h6-approve.sh <issue_id>            # freigeben, dann Replay-Probe
 #   tools/h6-approve.sh <issue_id> --nur-token  # nur Token erzeugen und anzeigen
 #
+# Fortsetzen eines Agenten (control:resume:...) nur mit --nur-token: das Token gehoert in den
+# Dialog "Fortsetzen". Im Terminal freigegeben waere es verbraucht, ohne den Agenten fortzusetzen.
+#
 # Der private Schluessel wird nie angezeigt und nie kopiert: er geht per stdin in den
 # Signaturbefehl. Freigeben ist eine risikoerhoehende Aktion – nur Hakan entscheidet das.
 set -euo pipefail
@@ -20,6 +23,10 @@ APPR_PUB='~/adc-wp1b/run/demo-approver.pub'
 issue=${1:-}
 mode=${2:-}
 [ -n "$issue" ] || { echo "Aufruf: tools/h6-approve.sh <issue_id> [--nur-token]" >&2; exit 2; }
+if [[ $issue == control:resume:* && $mode != --nur-token ]]; then
+  echo "Fortsetzen-Anfrage: mit --nur-token aufrufen und das Token im Dialog 'Fortsetzen' einfuegen" >&2
+  exit 2
+fi
 [ -f "$SEED" ] || { echo "Schluessel fehlt: $SEED" >&2; exit 2; }
 
 remote() { ssh -i "$SSH_KEY" -p "$SSH_PORT" "$SSH_TARGET" "$@"; }
@@ -48,7 +55,7 @@ fi
 
 echo "[3/5] Freigeben"
 if remote "$CORE approve --db $DB --audit-key-file $AUDIT_KEY --approver-pubkey-file $APPR_PUB \
-     --approver-id hakan --issue '$issue' --diff-hash '$hash' --author '$author' --token-stdin" \
+     --approver-id hakan --issue '$issue' --diff-hash '$hash' --token-stdin" \
      < /tmp/token.json; then
   echo "      freigegeben"
 else
@@ -58,7 +65,7 @@ fi
 
 echo "[4/5] Replay-Probe: derselbe Token muss scheitern"
 if remote "$CORE approve --db $DB --audit-key-file $AUDIT_KEY --approver-pubkey-file $APPR_PUB \
-     --approver-id hakan --issue '$issue' --diff-hash '$hash' --author '$author' --token-stdin" \
+     --approver-id hakan --issue '$issue' --diff-hash '$hash' --token-stdin" \
      < /tmp/token.json 2>&1; then
   echo "      [FEHLER] Replay wurde angenommen" >&2
   exit 1

@@ -81,6 +81,8 @@ for k in (audit_key, appr_key):
 _, appr_pub = core("pubkey", "--key-stdin", inp=appr_key.read_text())
 _, audit_pub = core("pubkey", "--key-stdin", inp=audit_key.read_text())
 (WORK / "approver.pub").write_text(appr_pub)
+(WORK / "approvers.json").write_text(json.dumps({"rp_id": "localhost", "origin": "http://localhost:3100",
+                                                 "approvers": {"hakan": {"ed25519": appr_pub}}}))
 (WORK / "audit.pub").write_text(audit_pub)
 db = WORK / "audit.db"
 if db.exists():
@@ -99,7 +101,7 @@ pid = api("POST", "/api/plugins/install", {"packageName": PLUGIN_DIR, "isLocalPa
 def configure(allowed):
     api("POST", f"/api/plugins/{pid}/config", {"companyId": CID, "configJson": {
         "auditDb": str(db), "pubkeyFile": str(WORK / "audit.pub"), "coreBin": CORE, "auditKeyFile": str(audit_key),
-        "approverPubkeyFile": str(WORK / "approver.pub"), "approverId": "hakan", "allowedUserIds": allowed}})
+        "approverPubkeyFile": str(WORK / "approver.pub"), "approversFile": str(WORK / "approvers.json"), "approverId": "hakan", "allowedUserIds": allowed}})
 
 
 def data(key, params=None):
@@ -110,6 +112,14 @@ def data(key, params=None):
 def action(key, params):
     r = api("POST", f"/api/plugins/{pid}/actions/{key}", {"companyId": CID, "params": params})
     return r.get("data", r)
+
+
+def resume(agent_id, reason, with_token=True):
+    """Fortsetzen: erst die Anfrage in der Kette anlegen, dann mit Token ueber sie entscheiden."""
+    rq = action("resume-request", {"agentId": agent_id})
+    token = sign(appr_key, rq["issue_id"], rq["diff_hash"]) if with_token else ""
+    return action("agent-resume", {"agentId": agent_id, "reason": reason, "issue_id": rq["issue_id"],
+                                   "diff_hash": rq["diff_hash"], "token": token})
 
 
 def request(rid, text, risk):
@@ -164,16 +174,15 @@ r = action("agent-pause", {"agentId": tgt["id"], "reason": ""})
 check("Pause ohne Begruendung verweigert", r.get("ok") is False)
 r = action("agent-pause", {"agentId": tgt["id"], "reason": "Test: Pause per Plugin"})
 check("Pause wirkt", r.get("ok") is True and wait_status(tgt["id"], True), str(r))
-rq = next(x for x in data("agents", {"companyId": CID})["agents"] if x["id"] == tgt["id"])
-r = action("agent-resume", {"agentId": tgt["id"], "reason": "Test: ohne Token", "token": ""})
+r = resume(tgt["id"], "Test: ohne Token", with_token=False)
 check("Resume ohne Token abgelehnt", r.get("ok") is False and wait_status(tgt["id"], True, 4), str(r))
-r = action("agent-resume", {"agentId": tgt["id"], "reason": "Test: mit Token", "token": sign(appr_key, rq["issue_id"], rq["diff_hash"])})
+r = resume(tgt["id"], "Test: mit Token")
 check("Resume mit Hakan-Token wirkt", r.get("ok") is True and wait_status(tgt["id"], False), str(r))
 r = action("kill-switch", {"reason": "Test: Kill-Switch"})
 agents_after = data("agents", {"companyId": CID})["agents"]
 check("Kill-Switch pausiert alle", r.get("ok") is True and all(wait_status(x["id"], True) for x in agents_after), str(r))
 for x in agents_after:  # aufraeumen: einzeln mit Token fortsetzen
-    action("agent-resume", {"agentId": x["id"], "reason": "Test: aufraeumen", "token": sign(appr_key, x["issue_id"], x["diff_hash"])})
+    resume(x["id"], "Test: aufraeumen")
 check("Aufraeumen: keiner pausiert", all(wait_status(x["id"], False) for x in agents_after))
 check("control_action-Eintraege sichtbar", len(data("agents", {"companyId": CID})["actions"]) >= 4)
 

@@ -10,8 +10,9 @@ export function buildInbox(events: Ev[]) {
     if (e.event_type === "hitl_request" && typeof p.issue_id === "string") {
       items.set(`${p.issue_id}|${p.diff_hash}`, { ...p, ts: e.ts, seq: e.seq, status: "offen", decided_by: null, decided_ts: null });
     } else if (["hitl_approved", "hitl_denied"].includes(e.event_type)) {
-      // Ohne diff_hash (Ablehnungen im Altbestand) bleibt nur die ID.
-      const it = [...items.values()].find((x) => x.issue_id === p.issue_id && (p.diff_hash == null || x.diff_hash === p.diff_hash) && x.status === "offen");
+      // Nur Ablehnungen im Altbestand kommen ohne diff_hash; eine Freigabe muss passen.
+      const anyHash = p.diff_hash == null && e.event_type === "hitl_denied";
+      const it = [...items.values()].find((x) => x.issue_id === p.issue_id && (anyHash || x.diff_hash === p.diff_hash) && x.status === "offen");
       if (it) { it.status = e.event_type === "hitl_approved" ? "freigegeben" : "abgelehnt"; it.decided_by = p.approver ?? e.actor; it.decided_ts = e.ts; it.reason = p.reason ?? null; }
     } else if (e.event_type === "hitl_rejected") {
       attempts.push({ ts: e.ts, issue_id: p.issue_id, reason: p.reason, actor: e.actor });

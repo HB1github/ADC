@@ -1,5 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { createHash, generateKeyPairSync, sign } from "node:crypto";
 import { createPasskeyService } from "../src/passkey.ts";
 import { challengeFor } from "../src/webauthn.ts";
@@ -53,7 +54,7 @@ test("Freigabe mit gueltiger Assertion; Challenge nur einmal verwendbar", async 
   const { svc, dev } = await setup();
   const { c, ch } = await ask(svc);
   const r = await svc.consume({ nonce: c.nonce, credentialId: dev.credentialId, assertion: dev.get(ch) });
-  assert.deepEqual(r, { ok: true, issue_id: "req-A", diff_hash: "sha256:aa" });
+  assert.deepEqual(r, { ok: true, issue_id: "req-A", diff_hash: "sha256:aa", expires: c.expires });
   assert.equal((await svc.consume({ nonce: c.nonce, credentialId: dev.credentialId, assertion: dev.get(ch, 2) })).reason, "replay");
 });
 test("abgelaufene Challenge abgelehnt", async () => {
@@ -126,4 +127,13 @@ test("Altbestand: der erste Admin uebernimmt den frueheren globalen Passkey", as
   const c = await owner.challenge({ issue_id: "req-A", diff_hash: "sha256:aa" });
   const ch = { issue_id: "req-A", diff_hash: "sha256:aa", expires: c.expires, nonce: c.nonce };
   assert.equal((await owner.consume({ nonce: c.nonce, credentialId: dev.credentialId, assertion: dev.get(ch, 3) })).ok, true);
+});
+
+test("Status liefert Public Key und Fingerabdruck fuer die Host-Datei (gleicher Wert wie auf dem Host)", async () => {
+  const store = mem();
+  const vector = JSON.parse(readFileSync(new URL("../../../services/adc-core/tests/fixtures/passkey_vector.json", import.meta.url)));
+  await store.set("passkey", { credentialId: "cred-1", publicKeySpki: vector.spki, signCount: 0 });
+  const s = await createPasskeyService(store, { rpId: RP, origin: ORIGIN, allowReplace: false }).status();
+  assert.equal(s.publicKeySpki, vector.spki);
+  assert.equal(s.fingerprint, "bf201a9020bf8ed938291fcd1dcaf3e1a4af3b49ea233e6aa9dbf38021dd06d0");
 });

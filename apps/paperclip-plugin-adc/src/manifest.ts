@@ -18,6 +18,7 @@ const manifest: PaperclipPluginManifestV1 = {
       coreBin: { type: "string", title: "adc-core Binary", default: "adc-core" },
       auditKeyFile: { type: "string", title: "Audit-Schluesseldatei (Server-Key fuer Eintraege)", description: "Seed-Hex-Datei des System-Audit-Schluessels (nicht Hakans Schluessel)." },
       approverPubkeyFile: { type: "string", title: "Public Key des Freigebenden (Hakan)", description: "Hex-Public-Key; der Server prueft Freigabe-Token nur damit." },
+      approversFile: { type: "string", title: "Hinterlegte Freigeber (approvers.json)", description: "Kopie in der VM mit rp_id, origin und je Freigeber ed25519/passkeys; adc-core prueft Passkey-Freigaben damit." },
       approverId: { type: "string", title: "Freigebender (ID)", default: "hakan" },
       brainIndex: { type: "string", title: "Second-Brain-Index (Pfad)", description: "Standard: <Ordner der Audit-DB>/brain/index.db (nur lesend)." },
       passkeyRpId: { type: "string", title: "Passkey rpId", description: "Hostname der Seite (Standard localhost; WebAuthn akzeptiert keine IP-Adresse).", default: "localhost" },
